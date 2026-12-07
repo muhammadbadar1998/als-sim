@@ -35,6 +35,21 @@ func (s *Server) handleState(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, s.runner.StateView())
 }
 
+func (s *Server) handleHistory(w http.ResponseWriter, r *http.Request) {
+	limit := queryInt(r, "limit", 1200)
+	if limit < 1 {
+		limit = 1
+	}
+	if limit > 4000 {
+		limit = 4000
+	}
+	samples := s.runner.History()
+	if len(samples) > limit {
+		samples = samples[len(samples)-limit:]
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"samples": samples})
+}
+
 func (s *Server) handleParamsGet(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"module": s.runner.ModuleInfo(),

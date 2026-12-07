@@ -47,6 +47,17 @@ go run ./cmd/als-sim -addr 127.0.0.1:8080 -work-dir .kilo/work -seed 1 -log-form
 3. **Engineering and Agent Progress:** reads `.kilo/work/PLAN.md`, `PROGRESS.md`, `ISSUES.md`,
    `OPTIMIZATIONS.md`, `SIMPLIFICATIONS.md`, and `ABSTRACTIONS.md` through `/api/work`.
 
+## Demo
+
+The Live tab has a Hypothesis demo panel. The Healthy, ALS-like, SNPH release, and Dual rescue
+buttons each run 120 s and add a row to the comparison table. Run key comparison averages the four
+scenarios over three seeds. Run phase map jumps to Config and starts the 5x5, 5-replicate, 120 s
+sweep at 800 mitochondria. The NMJ status card shows whether distal ATP is above the survival
+threshold, and the speed control reaches 16x.
+
+Suggested flow: run the key comparison, compare the ALS-like row with SNPH release, then run the
+phase map and open the CSV.
+
 ## Logging
 
 The server emits one structured event per line. `-log-format json|text` and
@@ -58,7 +69,7 @@ parameter and preset actions, sweeps, and work-doc failures all emit events. The
 ## API
 
 - `GET /api/health`, `GET /api/version`
-- `GET /api/state`
+- `GET /api/state`, `GET /api/history?limit=`
 - `GET /api/params`, `POST /api/params`
 - `GET /api/preset`, `POST /api/preset`
 - `GET /api/presets`, `POST /api/presets/{name}`

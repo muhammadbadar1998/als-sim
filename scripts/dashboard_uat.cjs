@@ -44,14 +44,29 @@ fs.mkdirSync(artifacts, { recursive: true });
     const paramCount = await page.locator('.param-input').count();
     check(paramCount >= 21, 'param inputs ' + paramCount);
 
-    await page.fill('#sw-stmn2-steps', '3');
-    await page.fill('#sw-snph-steps', '3');
-    await page.fill('#sw-duration', '5');
-    await page.fill('#sw-replicates', '1');
-    await page.fill('#sw-mito', '100');
-    await page.getByRole('button', { name: 'Start sweep' }).click();
-    await page.waitForFunction(() => document.getElementById('sweep-state')?.textContent?.includes('Sweep complete'), null, { timeout: 60000 }).catch(() => {});
-    check(((await page.locator('#sweep-state').textContent()) || '').includes('Sweep complete'), 'sweep did not complete');
+    await page.getByRole('tab', { name: 'Live simulation' }).click();
+    const survival = (await page.locator('#survival-text').textContent()) || '';
+    check(/Survives|Starving/.test(survival), 'survival status missing');
+    const demoButtons = await page.locator('[data-demo]').count();
+    check(demoButtons === 4, 'demo scenario buttons ' + demoButtons);
+    await page.locator('[data-demo="baseline"]').click();
+    await page.waitForFunction(() => document.getElementById('demo-state')?.textContent?.includes('complete'), null, { timeout: 60000 }).catch(() => {});
+    check(((await page.locator('#demo-state').textContent()) || '').includes('complete'), 'single demo scenario did not complete');
+    check((await page.locator('#compare-body tr').count()) >= 1, 'comparison row missing after single scenario');
+
+    await page.locator('#btn-compare').click();
+    await page.waitForFunction(() => document.getElementById('demo-state')?.textContent?.includes('Key comparison complete'), null, { timeout: 120000 }).catch(() => {});
+    check(((await page.locator('#demo-state').textContent()) || '').includes('Key comparison complete'), 'comparison did not complete');
+    const compareRows = await page.locator('#compare-body tr').count();
+    check(compareRows === 4, 'comparison rows ' + compareRows);
+    const verdicts = await page.locator('#compare-body tr td:last-child').allTextContents();
+    check(verdicts.length === 4 && verdicts.every((v) => v === 'Survives' || v === 'Collapse'), 'comparison verdicts missing');
+    check(verdicts.includes('Survives'), 'comparison shows no surviving scenario');
+    await page.screenshot({ path: path.join(artifacts, 'comparison.png'), fullPage: true });
+
+    await page.locator('#btn-phase').click();
+    await page.waitForFunction(() => document.getElementById('sweep-state')?.textContent?.includes('Sweep complete'), null, { timeout: 120000 }).catch(() => {});
+    check(((await page.locator('#sweep-state').textContent()) || '').includes('Sweep complete'), 'phase map did not complete');
     let csvVisible = true;
     try {
       await page.locator('#csv-link').waitFor({ state: 'visible', timeout: 30000 });
@@ -73,7 +88,7 @@ fs.mkdirSync(artifacts, { recursive: true });
       if (!nonBlank) await page.waitForTimeout(200);
     }
     check(nonBlank, 'heatmap blank');
-    await page.screenshot({ path: path.join(artifacts, 'sweep.png'), fullPage: true });
+    await page.screenshot({ path: path.join(artifacts, 'phase-map.png'), fullPage: true });
 
     await page.getByRole('tab', { name: 'Engineering progress' }).click();
     await page.waitForSelector('#docnav .docbtn', { state: 'visible' });

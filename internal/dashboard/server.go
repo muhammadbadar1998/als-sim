@@ -79,6 +79,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/health", s.handleHealth)
 	s.mux.HandleFunc("GET /api/version", s.handleVersion)
 	s.mux.HandleFunc("GET /api/state", s.handleState)
+	s.mux.HandleFunc("GET /api/history", s.handleHistory)
 	s.mux.HandleFunc("GET /api/params", s.handleParamsGet)
 	s.mux.HandleFunc("POST /api/params", s.handleParamsPost)
 	s.mux.HandleFunc("GET /api/preset", s.handlePresetGet)

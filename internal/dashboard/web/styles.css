@@ -378,6 +378,64 @@ summary:focus-visible {
   color: var(--text);
 }
 
+.stat.survival .stat-value {
+  font-size: 0.95rem;
+}
+
+.stat.survival.is-ok .stat-value {
+  color: var(--accent);
+}
+
+.stat.survival.is-error .stat-value {
+  color: var(--danger);
+}
+
+.demo {
+  margin-bottom: 16px;
+}
+
+.demo-copy {
+  margin: 0 0 10px;
+}
+
+.tablewrap {
+  overflow-x: auto;
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.compare-table th,
+.compare-table td {
+  border-bottom: 1px solid var(--border);
+  padding: 8px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.compare-table th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.compare-table td.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.verdict-ok {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.verdict-bad {
+  color: var(--danger);
+  font-weight: 600;
+}
+
 .legend {
   display: flex;
   gap: 16px;

@@ -115,3 +115,23 @@ Tier: T2 execution on the existing T3 design.
 - [DONE] `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok` and `dashboard uat: ok`;
   screenshots in `output/uat/`; no browser console errors.
 - [DONE] Added `make uat` and documented the gate in `WORKFLOW.md`, `README.md`, and `AGENTS.md`.
+
+## 2026-12-07 Demo/MVP Plan
+
+- [PLAN] Target: interactive demo for 2026-12-08. Demo panel, 4-scenario x 3-seed comparison,
+  phase-map shortcut, history backfill, survival status, 16x speed, and UAT coverage. See
+  `PLAN.md` for deliverables and the verification ledger.
+
+## 2026-12-07 Demo/MVP Delivered
+
+- [DONE] Added the Live-tab demo panel with Healthy, ALS-like, SNPH release, and Dual rescue.
+- [DONE] Added the key comparison: four scenarios averaged over three seeds with a verdict table.
+- [DONE] Added the phase-map shortcut: 5x5, 5 replicates, 120 s, 800 mitochondria.
+- [DONE] Added `/api/history` and chart backfill so a 120 s run shows its trajectory.
+- [DONE] Added the NMJ survival status card and raised the speed control to 16x.
+- [DONE] Extended `scripts/dashboard_uat.sh` to cover the demo, comparison, phase map, and survival.
+- [OBSERVED] `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok`; `dashboard uat: ok`.
+- [OBSERVED] `bash scripts/verify.sh` -> `verify: ok`.
+- [OBSERVED] `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.
+- [NOTE] The comparison averages three seeds; results remain model observations, not validated
+  biology.

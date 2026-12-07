@@ -15,6 +15,8 @@ const state = {
   specs: [],
   values: {},
   presets: [],
+  threshold: 1.5,
+  demoBusy: false,
   es: null,
   sweep: { id: null, es: null, timer: null },
   work: null,
@@ -117,7 +119,7 @@ function applyStatus(s) {
 function pushSeries(key, value) {
   const arr = state.series[key];
   arr.push(Number(value) || 0);
-  if (arr.length > 240) arr.shift();
+  if (arr.length > 1200) arr.shift();
 }
 
 function applyTelemetry(t) {
@@ -130,9 +132,23 @@ function applyTelemetry(t) {
   setText($('stat-jam'), fix(t.jam_density, 3));
   setText($('stat-mh'), fix(t.mean_mito_health, 3));
   setText($('stat-count'), String(t.mito_count || 0));
+  setSurvival(t);
   pushSeries('atp', t.distal_atp);
   pushSeries('integrity', t.mean_track_integrity);
   pushSeries('jam', t.jam_density);
+}
+
+function setSurvival(t) {
+  const card = $('survival');
+  const text = $('survival-text');
+  const label = $('survival-label');
+  if (!card || !text) return;
+  const atp = Number(t.distal_atp) || 0;
+  const ok = atp >= state.threshold;
+  text.textContent = (ok ? 'Survives ' : 'Starving ') + fix(atp, 2);
+  card.classList.toggle('is-ok', ok);
+  card.classList.toggle('is-error', !ok);
+  if (label) label.textContent = 'NMJ status, threshold ' + fix(state.threshold, 2);
 }
 
 function currentFrame() {
@@ -262,6 +278,26 @@ function renderCharts() {
   drawSeries('chart-jam', state.series.jam, '#d9a441');
 }
 
+function applyHistory(samples) {
+  if (!Array.isArray(samples)) return;
+  state.series = { atp: [], integrity: [], jam: [] };
+  for (const t of samples) {
+    state.series.atp.push(Number(t.distal_atp) || 0);
+    state.series.integrity.push(Number(t.mean_track_integrity) || 0);
+    state.series.jam.push(Number(t.jam_density) || 0);
+  }
+  renderCharts();
+}
+
+async function refreshHistory() {
+  try {
+    const hist = await getJSON('/api/history?limit=1200');
+    if (hist && Array.isArray(hist.samples)) applyHistory(hist.samples);
+  } catch (e) {
+    /* keep the current chart series */
+  }
+}
+
 function updateScrubber() {
   const r = $('scrub');
   if (!r) return;
@@ -287,12 +323,23 @@ function renderAll() {
 
 async function loadInitial() {
   try {
-    const res = await Promise.all([getJSON('/api/state'), getJSON('/api/kymograph?limit=600')]);
+    const res = await Promise.all([
+      getJSON('/api/state'),
+      getJSON('/api/kymograph?limit=600'),
+      getJSON('/api/params').catch(() => null),
+      getJSON('/api/history?limit=1200').catch(() => null),
+    ]);
     const st = res[0];
     const ky = res[1];
+    const params = res[2];
+    const hist = res[3];
+    if (params && params.values && Number.isFinite(Number(params.values.nmj_survival_threshold))) {
+      state.threshold = Number(params.values.nmj_survival_threshold);
+    }
     applyStatus(st.status);
     applyTelemetry(st.telemetry);
     if (ky && Array.isArray(ky.frames)) state.kymo = ky.frames;
+    if (hist && Array.isArray(hist.samples)) applyHistory(hist.samples);
     setStatus('live-state', '', null);
     renderAll();
   } catch (e) {
@@ -379,6 +426,9 @@ async function loadParams() {
     const data = await getJSON('/api/params');
     state.specs = data.specs || [];
     state.values = data.values || {};
+    if (state.values.nmj_survival_threshold != null) {
+      state.threshold = Number(state.values.nmj_survival_threshold);
+    }
     buildParams();
     setStatus('params-state', '', null);
   } catch (e) {
@@ -438,6 +488,9 @@ async function applyPreset() {
   try {
     const res = await postJSON('/api/presets/' + encodeURIComponent(sel.value), {});
     if (res.values) state.values = res.values;
+    if (state.values.nmj_survival_threshold != null) {
+      state.threshold = Number(state.values.nmj_survival_threshold);
+    }
     if (res.status) applyStatus(res.status);
     buildParams();
     const preset = state.presets.find((p) => p.name === sel.value);
@@ -522,6 +575,9 @@ async function applyParams(values, statusId, okMsg) {
   try {
     const res = await postJSON('/api/params', { params: values });
     if (res.values) state.values = res.values;
+    if (state.values.nmj_survival_threshold != null) {
+      state.threshold = Number(state.values.nmj_survival_threshold);
+    }
     if (res.status) applyStatus(res.status);
     setStatus(statusId, okMsg || 'Applied.', 'ok');
     return true;
@@ -836,6 +892,134 @@ function renderDoc(name) {
   root.appendChild(body);
 }
 
+const DEMO_SCENARIOS = [
+  { name: 'baseline', label: 'Healthy' },
+  { name: 'stmn2-loss-snph-brake', label: 'ALS-like: STMN2 loss + SNPH brake' },
+  { name: 'stmn2-loss-snph-release', label: 'SNPH release with STMN2 loss' },
+  { name: 'dual-rescue', label: 'Dual rescue' },
+];
+const DEMO_SECONDS = 120;
+const DEMO_SEEDS = 3;
+
+function telemetryMean(samples) {
+  const keys = ['distal_atp', 'nmj_health', 'dying_back', 'mean_track_integrity', 'jam_density', 'mito_count'];
+  const out = {};
+  const n = samples.length || 1;
+  for (const key of keys) {
+    let sum = 0;
+    for (const t of samples) sum += Number(t[key]) || 0;
+    out[key] = sum / n;
+  }
+  out.mito_count = Math.round(out.mito_count);
+  return out;
+}
+
+async function runScenario(name, seed) {
+  if (Number.isFinite(seed)) {
+    await postJSON('/api/control', { action: 'seed', seed });
+  }
+  await postJSON('/api/presets/' + encodeURIComponent(name), {});
+  await postJSON('/api/control', { action: 'reset' });
+  await postJSON('/api/control', { action: 'step', seconds: DEMO_SECONDS });
+  const st = await getJSON('/api/state');
+  applyStatus(st.status);
+  applyTelemetry(st.telemetry);
+  return st.telemetry;
+}
+
+function addCompareRow(label, t, n) {
+  const body = $('compare-body');
+  if (!body) return;
+  let row = null;
+  for (const candidate of body.querySelectorAll('tr')) {
+    if (candidate.dataset.row === label) {
+      row = candidate;
+      break;
+    }
+  }
+  if (!row) {
+    row = document.createElement('tr');
+    row.dataset.row = label;
+    for (let i = 0; i < 7; i++) row.appendChild(document.createElement('td'));
+    body.appendChild(row);
+  }
+  const cells = row.children;
+  cells[0].textContent = label + (n > 1 ? ' (n=' + n + ')' : '');
+  cells[1].textContent = fix(t.distal_atp, 2);
+  cells[2].textContent = fix(t.nmj_health, 2);
+  cells[3].textContent = fix(t.dying_back, 2);
+  cells[4].textContent = fix(t.mean_track_integrity, 2);
+  cells[5].textContent = fix(t.jam_density, 2);
+  const ok = (Number(t.distal_atp) || 0) >= state.threshold && (Number(t.nmj_health) || 0) >= 0.5;
+  cells[6].textContent = ok ? 'Survives' : 'Collapse';
+  cells[6].className = ok ? 'verdict-ok' : 'verdict-bad';
+  for (let i = 1; i <= 5; i++) cells[i].className = 'num';
+}
+
+async function runDemoScenario(name, label) {
+  if (state.demoBusy) return;
+  state.demoBusy = true;
+  setStatus('demo-state', 'Running ' + label + ' for ' + DEMO_SECONDS + ' s...', null);
+  try {
+    const t = await runScenario(name, null);
+    addCompareRow(label, t, 1);
+    await refreshHistory();
+    renderAll();
+    setStatus('demo-state', label + ' complete.', 'ok');
+  } catch (e) {
+    setStatus('demo-state', 'Scenario failed: ' + e.message, 'error');
+  } finally {
+    state.demoBusy = false;
+  }
+}
+
+async function runComparison() {
+  if (state.demoBusy) return;
+  state.demoBusy = true;
+  const base = Number((state.status && state.status.seed) || 1);
+  try {
+    for (const scenario of DEMO_SCENARIOS) {
+      const samples = [];
+      for (let k = 0; k < DEMO_SEEDS; k++) {
+        setStatus('demo-state', 'Comparing ' + scenario.label + ', seed ' + (base + k) + ' of ' + DEMO_SEEDS + '...', null);
+        samples.push(await runScenario(scenario.name, base + k));
+      }
+      addCompareRow(scenario.label, telemetryMean(samples), DEMO_SEEDS);
+    }
+    await refreshHistory();
+    renderAll();
+    setStatus('demo-state', 'Key comparison complete: 4 scenarios, ' + DEMO_SEEDS + ' seeds each.', 'ok');
+  } catch (e) {
+    setStatus('demo-state', 'Comparison failed: ' + e.message, 'error');
+  } finally {
+    state.demoBusy = false;
+  }
+}
+
+function runPhaseMap() {
+  selectTab('config');
+  const values = {
+    'sw-stmn2-min': '0.05',
+    'sw-stmn2-max': '0.95',
+    'sw-stmn2-steps': '5',
+    'sw-snph-min': '0.05',
+    'sw-snph-max': '0.95',
+    'sw-snph-steps': '5',
+    'sw-duration': '120',
+    'sw-replicates': '5',
+    'sw-mito': '800',
+    'sw-seed': '7',
+  };
+  for (const [id, value] of Object.entries(values)) {
+    const el = $(id);
+    if (el) el.value = value;
+  }
+  const form = $('sweep-form');
+  if (form) form.requestSubmit();
+  const progress = $('sweep-progress');
+  if (progress) progress.scrollIntoView({ block: 'center' });
+}
+
 function init() {
   initTabs();
   initControls();
@@ -856,6 +1040,14 @@ function init() {
   });
   $('sweep-form').addEventListener('submit', startSweep);
   $('btn-work-refresh').addEventListener('click', loadWork);
+  document.querySelectorAll('[data-demo]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const scenario = DEMO_SCENARIOS.find((s) => s.name === btn.dataset.demo);
+      runDemoScenario(btn.dataset.demo, scenario ? scenario.label : btn.dataset.demo);
+    });
+  });
+  $('btn-compare').addEventListener('click', runComparison);
+  $('btn-phase').addEventListener('click', runPhaseMap);
 
   selectTab('live');
   loadInitial();

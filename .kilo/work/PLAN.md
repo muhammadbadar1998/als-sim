@@ -144,3 +144,56 @@ Observed output from the implementation slice:
 - [2026-12-07] [OBSERVED] No browser console errors; live, preset, sweep, heatmap, CSV,
   engineering, and controls passed.
 - [2026-12-07] [DONE] The earlier un-runnable browser gate is closed.
+
+## Status Update 2026-12-07
+
+- [DONE] M0-M6 implemented and verified.
+- [DONE] M7 calibrated; the replicated 5x5 phase sweep is recorded.
+- [DONE] M8 hardening and the Playwright browser gate completed.
+- [OPEN] Demo/MVP polish for the 2026-12-08 presentation.
+
+## Demo/MVP 2026-12-08
+
+Goal: a 5-minute interactive demo for non-specialists, using only real engine data.
+
+Deliverables:
+- [ ] Demo panel on the Live tab with Healthy, ALS-like, SNPH release, and Dual rescue; each runs
+  120 s and adds a comparison row with a survives/collapse verdict.
+- [ ] Run key comparison: four scenarios x three seeds, mean readouts.
+- [ ] Run phase map: jumps to Config and starts a 5x5, 5-replicate, 120 s, 800-mito sweep.
+- [ ] `/api/history` and chart backfill so a 120 s run shows its trajectory.
+- [ ] Live survival status and a 16x speed control.
+- [ ] Playwright UAT covers the demo panel, comparison, phase map, and survival status.
+
+Definition of done:
+- [ ] `bash scripts/verify.sh` -> `verify: ok`.
+- [ ] `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.
+- [ ] `bash scripts/dashboard_uat.sh` -> `dashboard uat: ok`.
+- [ ] Demo phase map completes and renders.
+- [ ] No browser console errors.
+
+Out of scope: new biological mechanisms, persistence, auth, deployment.
+
+Tier: T2.
+
+Verification ledger:
+| Deliverable | Command | Expected | Observed |
+|---|---|---|---|
+| History API | `go test ./internal/dashboard -run TestHistoryAPI` | bounded samples | TODO |
+| Demo panel | `bash scripts/dashboard_uat.sh` | comparison rows and verdicts | TODO |
+| Phase map | `bash scripts/dashboard_uat.sh` | heatmap renders | TODO |
+| Full gate | `bash scripts/verify.sh` | `verify: ok` | TODO |
+
+## Demo/MVP Done 2026-12-07
+
+- [DONE] Demo panel with Healthy, ALS-like, SNPH release, and Dual rescue.
+- [DONE] Key comparison: 4 scenarios x 3 seeds with mean readouts and verdicts.
+- [DONE] Phase map shortcut: 5x5, 5 replicates, 120 s, 800 mitochondria.
+- [DONE] `/api/history` and chart backfill.
+- [DONE] Live survival status and 16x speed control.
+- [DONE] Playwright UAT covers the demo, comparison, phase map, and survival status.
+- Observed:
+  - `go test ./internal/dashboard -run TestHistoryAPI` -> ok.
+  - `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok`; `dashboard uat: ok`.
+  - `bash scripts/verify.sh` -> `verify: ok`.
+  - `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.

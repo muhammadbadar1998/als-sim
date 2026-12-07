@@ -25,6 +25,10 @@ echo "state"
 curl -fsS "$BASE/api/state" >"$TMP/state.json"
 grep -q '"telemetry"' "$TMP/state.json"
 
+echo "history"
+curl -fsS "$BASE/api/history?limit=5" >"$TMP/history.json"
+grep -q '"samples"' "$TMP/history.json"
+
 echo "sse"
 curl -fsS -N --max-time 3 "$BASE/api/stream" >"$TMP/stream.txt" || true
 grep -q 'event: telemetry' "$TMP/stream.txt"

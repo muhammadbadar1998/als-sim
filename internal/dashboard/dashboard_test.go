@@ -434,6 +434,26 @@ func TestKymographAPI(t *testing.T) {
 	}
 }
 
+func TestHistoryAPI(t *testing.T) {
+	ts := newTestServer(t)
+	var payload struct {
+		Samples []engine.Telemetry `json:"samples"`
+	}
+	if code := getJSON(t, ts.Client(), ts.URL+"/api/history?limit=5", &payload); code != http.StatusOK {
+		t.Fatalf("history status: %d", code)
+	}
+	if len(payload.Samples) == 0 {
+		t.Fatal("history returned no samples")
+	}
+	if len(payload.Samples) > 5 {
+		t.Fatalf("history limit ignored: %d", len(payload.Samples))
+	}
+	last := payload.Samples[len(payload.Samples)-1]
+	if last.Step < 0 {
+		t.Fatalf("history step: %d", last.Step)
+	}
+}
+
 func TestSweepLifecycle(t *testing.T) {
 	ts := newTestServer(t)
 	client := ts.Client()
