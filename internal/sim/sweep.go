@@ -5,8 +5,8 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/muadba/als-sim/internal/bio"
-	"github.com/muadba/als-sim/internal/engine"
+	"github.com/muhammadbadar1998/als-sim/internal/bio"
+	"github.com/muhammadbadar1998/als-sim/internal/engine"
 )
 
 // SweepConfig is a STMN2 x SNPH grid sweep request.

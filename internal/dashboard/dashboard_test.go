@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/muadba/als-sim/internal/bio"
-	"github.com/muadba/als-sim/internal/dashboard"
-	"github.com/muadba/als-sim/internal/engine"
+	"github.com/muhammadbadar1998/als-sim/internal/bio"
+	"github.com/muhammadbadar1998/als-sim/internal/dashboard"
+	"github.com/muhammadbadar1998/als-sim/internal/engine"
 )
 
 func writeWorkDocs(t *testing.T, dir string) {

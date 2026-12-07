@@ -3,7 +3,7 @@ package bio
 import (
 	"math"
 
-	"github.com/muadba/als-sim/internal/engine"
+	"github.com/muhammadbadar1998/als-sim/internal/engine"
 )
 
 const basalATP = float32(3.0)

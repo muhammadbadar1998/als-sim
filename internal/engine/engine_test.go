@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/muadba/als-sim/internal/engine"
+	"github.com/muhammadbadar1998/als-sim/internal/engine"
 )
 
 func TestRNGDeterministic(t *testing.T) {

@@ -11,9 +11,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/muadba/als-sim/internal/dashboard"
-	"github.com/muadba/als-sim/internal/engine"
-	"github.com/muadba/als-sim/internal/sim"
+	"github.com/muhammadbadar1998/als-sim/internal/dashboard"
+	"github.com/muhammadbadar1998/als-sim/internal/engine"
+	"github.com/muhammadbadar1998/als-sim/internal/sim"
 )
 
 func main() {

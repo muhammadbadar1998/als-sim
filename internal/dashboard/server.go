@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/muadba/als-sim/internal/engine"
+	"github.com/muhammadbadar1998/als-sim/internal/engine"
 )
 
 // Version is the dashboard and simulator version.

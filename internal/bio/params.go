@@ -1,6 +1,6 @@
 package bio
 
-import "github.com/muadba/als-sim/internal/engine"
+import "github.com/muhammadbadar1998/als-sim/internal/engine"
 
 // Parameter keys shared by the module, the dashboard, and the sweep runner.
 const (

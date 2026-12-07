@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/muadba/als-sim/internal/engine"
-	"github.com/muadba/als-sim/internal/sim"
+	"github.com/muhammadbadar1998/als-sim/internal/engine"
+	"github.com/muhammadbadar1998/als-sim/internal/sim"
 )
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {

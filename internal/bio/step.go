@@ -1,6 +1,6 @@
 package bio
 
-import "github.com/muadba/als-sim/internal/engine"
+import "github.com/muhammadbadar1998/als-sim/internal/engine"
 
 // Step advances the ALS biology by one fixed timestep.
 func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {

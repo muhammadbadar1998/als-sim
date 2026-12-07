@@ -3,8 +3,8 @@ package bio_test
 import (
 	"testing"
 
-	"github.com/muadba/als-sim/internal/bio"
-	"github.com/muadba/als-sim/internal/engine"
+	"github.com/muhammadbadar1998/als-sim/internal/bio"
+	"github.com/muhammadbadar1998/als-sim/internal/engine"
 )
 
 func newModule(t *testing.T, overrides map[string]float64) *bio.Module {

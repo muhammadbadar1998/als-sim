@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/muadba/als-sim/internal/sim"
+	"github.com/muhammadbadar1998/als-sim/internal/sim"
 )
 
 // SweepProgress is one progress event.

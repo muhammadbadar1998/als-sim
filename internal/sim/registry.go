@@ -1,8 +1,8 @@
 package sim
 
 import (
-	"github.com/muadba/als-sim/internal/bio"
-	"github.com/muadba/als-sim/internal/engine"
+	"github.com/muhammadbadar1998/als-sim/internal/bio"
+	"github.com/muhammadbadar1998/als-sim/internal/engine"
 )
 
 type registration struct {
