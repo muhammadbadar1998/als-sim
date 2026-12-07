@@ -294,6 +294,32 @@ Phase 15 accept-or-retune decisions after the revised screen:
 
 No parameter default was changed in this phase.
 
+## Global sensitivity screen
+
+The Explore global sensitivity job samples all live parameters jointly with a Latin
+hypercube over the bounded low/high steps and ranks Pearson and Spearman correlations with
+distal ATP. A 64-sample screen completed in 16.0 s using the Healthy preset.
+
+Top absolute Spearman correlations:
+
+| Rank | Parameter | Evidence class | Pearson r | Spearman r |
+|---:|---|---|---:|---:|
+| 1 | `atp_decay` | `output_unit` | -0.351 | -0.424 |
+| 2 | `atp_production` | `output_unit` | +0.275 | +0.382 |
+| 3 | `nmj_demand` | `output_unit` | -0.212 | -0.289 |
+| 4 | `dynein_slow` | `literature_range` | -0.230 | -0.288 |
+| 5 | `kinesin_fast` | `literature_range` | +0.306 | +0.251 |
+| 6 | `snph_release` | `model_proxy` | -0.108 | -0.248 |
+| 7 | `fission_rate` | `reference_informed` | +0.228 | +0.237 |
+| 8 | `health_decay` | `reference_informed` | -0.240 | -0.230 |
+| 9 | `track_catastrophe` | `reference_informed` | -0.246 | -0.217 |
+| 10 | `stress_production` | `model_proxy` | -0.025 | -0.209 |
+
+The global screen tempers the one-at-a-time ranking. Output-unit bookkeeping still dominates.
+Among literature-range parameters, motor speeds rank highest. `stmn2` is only +0.089 by
+Spearman across the joint sample, so the selected goal should not be read as a claim that
+STMN2 alone dominates the joint parameter space.
+
 ## Bootstrap phase-boundary intervals
 
 Sweep boundary points now include bootstrap 95% CIs from 1000 deterministic binomial

@@ -407,3 +407,12 @@ Tier: T2 execution on the existing T3 design.
 - [OBSERVED] Fresh 5 x 5 x 10 sweep: 250 runs in 14.0 s. Boundary CIs are wide
   (for example SNPH 0.27: 0.20 with CI 0.05 to 0.64), so the boundary remains grid-limited.
 - [NOTE] No commit or Draft PR yet for this branch.
+
+## 2026-12-07 Global Sensitivity
+
+- [DONE] Added Latin-hypercube global sensitivity over live parameters with Pearson and
+  Spearman correlations, exposed in Explore and via `POST /api/sensitivity/global`.
+- [OBSERVED] 64-sample screen in 16.0 s. Strongest Spearman correlations are `atp_decay`
+  -0.424, `atp_production` +0.382, `nmj_demand` -0.289, `dynein_slow` -0.288, and
+  `kinesin_fast` +0.251. `stmn2` is +0.089 across the joint sample.
+- [NOTE] No commit or Draft PR yet for this branch.

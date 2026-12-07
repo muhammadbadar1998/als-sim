@@ -380,6 +380,34 @@
           </table>
         </div>
       </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Global sensitivity</h2>
+          <span class="hint">Latin hypercube over live parameters.</span>
+        </div>
+        <p class="hint">Each sample draws every live parameter inside its bounded low/high step. Rank correlations screen which sampled parameters move with distal ATP across the joint space. This is stronger than one-at-a-time, but still not a causal estimate.</p>
+        <form id="sens-global-form" class="formgrid">
+          <label for="sens-global-samples">Samples<input id="sens-global-samples" type="number" min="16" max="128" step="1" value="64"></label>
+          <label for="sens-global-duration">Duration (s)<input id="sens-global-duration" type="number" min="1" max="600" step="1" value="120"></label>
+          <label for="sens-global-seed">Base seed<input id="sens-global-seed" type="number" min="1" step="1" value="1"></label>
+          <button id="btn-sens-global-start" class="btn primary span-all" type="submit">Run global sensitivity</button>
+        </form>
+        <p class="status-line" id="sens-global-state" aria-live="polite">No global sensitivity run yet.</p>
+        <div class="progresswrap">
+          <progress id="sens-global-progress" value="0" max="1" aria-label="Global sensitivity progress"></progress>
+          <span class="hint" id="sens-global-progress-label">idle</span>
+        </div>
+        <div class="btnrow">
+          <button id="btn-sens-global-cancel" class="btn danger" type="button" hidden>Cancel global sensitivity</button>
+        </div>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">Rank</th><th scope="col">Parameter</th><th scope="col">Evidence</th><th scope="col">Pearson r</th><th scope="col">Spearman r</th></tr></thead>
+            <tbody id="sens-global-body"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <section class="tabpanel hidden" id="tab-runs" role="tabpanel" aria-labelledby="tab-runs-btn">

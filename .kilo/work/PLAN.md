@@ -346,3 +346,11 @@ Verification ledger:
 - [OBSERVED] Fresh 5 x 5 x 10 sweep in 14.0 s; intervals are wide and grid-limited.
 - [OPEN] Next: stronger global sensitivity and the Phase 17 benchmark refresh.
 - [NOTE] No commit or Draft PR yet for this branch.
+
+## Global Sensitivity Done 2026-12-07
+
+- [DONE] Latin-hypercube global sensitivity with Pearson/Spearman ranking in Explore.
+- [OBSERVED] 64-sample screen in 16.0 s; output-unit parameters dominate and `stmn2` is weak
+  across the joint sample (+0.089 Spearman).
+- [OPEN] Next: Phase 17 benchmark refresh with all mechanisms enabled.
+- [NOTE] No commit or Draft PR yet for this branch.

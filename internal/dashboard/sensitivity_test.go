@@ -84,6 +84,81 @@ func TestSummarizeSensitivityKnownValues(t *testing.T) {
 	}
 }
 
+func TestGlobalSensitivityRequestShape(t *testing.T) {
+	req := dashboard.GlobalSensitivityRequest(16, 1, 1)
+	if req.Label != "sensitivity-global" || len(req.Steps) != 16 {
+		t.Fatalf("request: %+v", req)
+	}
+	for _, s := range req.Steps {
+		if s.Seed != 1 {
+			t.Fatalf("global samples must share the engine seed: %+v", s)
+		}
+		if len(s.Overrides) == 0 {
+			t.Fatalf("missing overrides: %+v", s)
+		}
+	}
+	again := dashboard.GlobalSensitivityRequest(16, 1, 1)
+	for i := range req.Steps {
+		for k, v := range req.Steps[i].Overrides {
+			if again.Steps[i].Overrides[k] != v {
+				t.Fatalf("LHS not deterministic at sample %d key %q", i, k)
+			}
+		}
+	}
+}
+
+func TestSummarizeGlobalSensitivity(t *testing.T) {
+	steps := make([]dashboard.DemoStep, 3)
+	results := make([]dashboard.DemoResult, 3)
+	for i := 0; i < 3; i++ {
+		steps[i].Overrides = map[string]float64{"stmn2": float64(i)}
+		results[i] = dashboard.DemoResult{DistalATP: float64(i), Threshold: 1.5}
+	}
+	res := dashboard.SummarizeGlobalSensitivity(steps, results)
+	if len(res.Effects) == 0 {
+		t.Fatal("missing effects")
+	}
+	byKey := map[string]dashboard.GlobalSensitivityEffect{}
+	for _, e := range res.Effects {
+		byKey[e.Key] = e
+	}
+	if byKey["stmn2"].Spearman < 0.999999 {
+		t.Fatalf("stmn2 spearman: %+v", byKey["stmn2"])
+	}
+	for i := 1; i < len(res.Effects); i++ {
+		if res.Effects[i].AbsoluteSpearman > res.Effects[i-1].AbsoluteSpearman+1e-12 {
+			t.Fatalf("effects not ranked: %+v", res.Effects)
+		}
+	}
+}
+
+func TestGlobalSensitivityJob(t *testing.T) {
+	ts := newTestServer(t)
+	client := ts.Client()
+	var started dashboard.DemoStatus
+	code := postJSON(t, client, ts.URL+"/api/sensitivity/global", map[string]any{
+		"samples": 16, "base_seed": 1, "duration_s": 1,
+	}, &started)
+	if code != http.StatusAccepted {
+		t.Fatalf("global sensitivity start: %d", code)
+	}
+	st := waitDemoStatus(t, client, ts.URL, started.ID)
+	if st.Status != "done" {
+		t.Fatalf("status: %s (%s)", st.Status, st.Error)
+	}
+	if st.GlobalSensitivity == nil {
+		t.Fatal("missing global sensitivity payload")
+	}
+	if len(st.GlobalSensitivity.Effects) < 30 {
+		t.Fatalf("effects: %d", len(st.GlobalSensitivity.Effects))
+	}
+	for _, e := range st.GlobalSensitivity.Effects {
+		if e.Spearman < -1.000001 || e.Spearman > 1.000001 {
+			t.Fatalf("spearman out of range: %+v", e)
+		}
+	}
+}
+
 func TestSensitivityJob(t *testing.T) {
 	ts := newTestServer(t)
 	client := ts.Client()
