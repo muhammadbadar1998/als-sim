@@ -340,3 +340,9 @@ Tier: T2 execution on the existing T3 design.
   observed evidence before any demo or README goal rewrite.
 - [2026-12-07] [DONE] Commit `4540774` pushed to `feat/eda-explore`. Draft PR:
   https://github.com/muhammadbadar1998/als-sim/pull/8.
+- [2026-12-07] [DONE] PR #8 merged into `main` as `a830fe1`; local `main` synced and contains
+  `50d25db`. Post-merge checks on `main`: `gofmt -l .` empty, `go vet ./...` pass,
+  `go test ./...` pass, `bash scripts/verify.sh` -> `verify: ok`,
+  `BASE_URL=http://127.0.0.1:18082 bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`,
+  `bash scripts/dashboard_uat.sh` -> `dashboard uat: ok`.
+- [OPEN] Goal-definition gate remains the next decision; no Phase 14 or Phase 15 work started.
