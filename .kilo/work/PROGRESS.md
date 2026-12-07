@@ -269,3 +269,21 @@ Tier: T2 execution on the existing T3 design.
 - [NOTE] No commit or Draft PR yet for this branch.
 - [2026-12-07] [DONE] Commit `775d237` pushed to `feat/motor-kinetics`. Draft PR:
   https://github.com/muhammadbadar1998/als-sim/pull/5.
+
+## 2026-12-07 Phase 12b Combined Calcium and ROS Stress Field
+
+- [TIER] T3 design, T2 implementation.
+- [DONE] Added a per-bin `Stress` field and `StressTemp`; added the `MeanStress` observable and
+  metric.
+- [DONE] Added `stress_production` 0.005 a.u./ATP, `stress_decay` 0.5 1/s, `stress_diffusion` 1.0
+  bin^2/s, `stress_track_damage` 0.002, and `stress_mito_damage` 0.002.
+- [DONE] Stress is produced by ATP output and NMJ activity, decays, diffuses, and damages tracks and
+  mitochondrial health.
+- [DONE] Extended Sample, CellStats, SweepCell, SweepRun, DemoResult, CSV, store, and the dashboard
+  stat and columns.
+- [OBSERVED] 10-seed comparison: Healthy 1.468 (5/10), ALS-like 0.809 (0/10), Release 1.375 (5/10),
+  Dual rescue 3.343 (8/10).
+- [OBSERVED] Paired release +0.5664 ATP, 95% CI +0.225 to +0.908, 90% positive.
+- [OBSERVED] 5x5x10 sweep 250 runs in 14.0 s; mean stress about 0.067 across cells.
+- [OBSERVED] `go test ./...` pass; UAT pass; stress tests pass; zero allocations.
+- [NOTE] No commit or Draft PR yet for this branch.

@@ -64,9 +64,11 @@ type TrackSoA struct {
 
 // FieldSoA is the per-bin continuous field storage.
 type FieldSoA struct {
-	ATP       []float32
-	ATPTemp   []float32
-	Occupancy []int16
+	ATP        []float32
+	ATPTemp    []float32
+	Stress     []float32
+	StressTemp []float32
+	Occupancy  []int16
 }
 
 // Observables are the dashboard-facing scalar readouts.
@@ -79,6 +81,7 @@ type Observables struct {
 	MeanMitoHealth     float32 `json:"mean_mito_health"`
 	MotorATP           float32 `json:"motor_atp"`
 	AttachedFraction   float32 `json:"attached_fraction"`
+	MeanStress         float32 `json:"mean_stress"`
 	Recycled           int32   `json:"recycled"`
 	Spawned            int32   `json:"spawned"`
 }
@@ -134,6 +137,7 @@ type Telemetry struct {
 	MeanMitoHealth     float64  `json:"mean_mito_health"`
 	MotorATP           float64  `json:"motor_atp"`
 	AttachedFraction   float64  `json:"attached_fraction"`
+	MeanStress         float64  `json:"mean_stress"`
 	MitoCount          int      `json:"mito_count"`
 	Recycled           int      `json:"recycled"`
 	Spawned            int      `json:"spawned"`

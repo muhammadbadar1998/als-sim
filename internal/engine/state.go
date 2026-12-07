@@ -32,9 +32,11 @@ func NewState(g Geometry, capacity int) *State {
 			Repair:    make([]float32, cells),
 		},
 		Fields: FieldSoA{
-			ATP:       make([]float32, g.Bins),
-			ATPTemp:   make([]float32, g.Bins),
-			Occupancy: make([]int16, cells),
+			ATP:        make([]float32, g.Bins),
+			ATPTemp:    make([]float32, g.Bins),
+			Stress:     make([]float32, g.Bins),
+			StressTemp: make([]float32, g.Bins),
+			Occupancy:  make([]int16, cells),
 		},
 	}
 }
@@ -162,9 +164,11 @@ func (s *State) Clone() *State {
 			Repair:    append([]float32(nil), s.Tracks.Repair...),
 		},
 		Fields: FieldSoA{
-			ATP:       append([]float32(nil), s.Fields.ATP...),
-			ATPTemp:   append([]float32(nil), s.Fields.ATPTemp...),
-			Occupancy: append([]int16(nil), s.Fields.Occupancy...),
+			ATP:        append([]float32(nil), s.Fields.ATP...),
+			ATPTemp:    append([]float32(nil), s.Fields.ATPTemp...),
+			Stress:     append([]float32(nil), s.Fields.Stress...),
+			StressTemp: append([]float32(nil), s.Fields.StressTemp...),
+			Occupancy:  append([]int16(nil), s.Fields.Occupancy...),
 		},
 	}
 	return out
@@ -206,6 +210,9 @@ func (s *State) Signature() [32]byte {
 	for i := range s.Fields.ATP {
 		f32(s.Fields.ATP[i])
 	}
+	for i := range s.Fields.Stress {
+		f32(s.Fields.Stress[i])
+	}
 	f32(s.Obs.DistalATP)
 	f32(s.Obs.NMJHealth)
 	f32(s.Obs.DyingBack)
@@ -214,6 +221,7 @@ func (s *State) Signature() [32]byte {
 	f32(s.Obs.MeanMitoHealth)
 	f32(s.Obs.MotorATP)
 	f32(s.Obs.AttachedFraction)
+	f32(s.Obs.MeanStress)
 	i64(int64(s.Obs.Recycled))
 	i64(int64(s.Obs.Spawned))
 	var out [32]byte

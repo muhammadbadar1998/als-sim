@@ -281,14 +281,18 @@ Goal: keep experiments, presets, sweeps, and validation reports across restarts.
 
 Goal: expand the model after the core is trusted, fast, and durable.
 
-- Choose one mechanism with a clear hypothesis and reference ranges. Candidates: calcium or ROS
-  stress, explicit motor kinetics, or mitochondrial fission and fusion. Do not add all three.
+- The user expanded this phase to all three mechanisms. Deliver them as separate sub-phases:
+  - **12a explicit motor kinetics** (done): attached cargo, local ATP cost, detachment, and motor
+    observables.
+  - **12b calcium and ROS stress** (remaining): an upstream stress field with damage and clearance.
+  - **12c mitochondrial fission and fusion** (remaining): population and quality dynamics.
+  Do not combine the sub-phases in one PR.
 - Add parameters, observables, dashboard controls and views, math tests, and calibration notes.
 - Use the `SimModule` boundary; do not fork the runner.
 - Update `.kilo/BIO_CONTEXT.md` and `VALIDATION.md` with the new mechanism and its limits.
 - Acceptance: math and invariant tests, dashboard parity, validation with uncertainty, no clinical
   claims.
-- Mechanism choice is an open decision for Phase 12.
+- The 12b stress-field design is the next open decision.
 
 ## Cross-phase invariants
 
@@ -379,3 +383,182 @@ Manual check:
 8. Add the Validation tab, report download, and empty states.
 9. Record a 5x5x10 sweep and a 10-seed comparison in `VALIDATION.md` and the work docs.
 10. Extend smoke and UAT; run the full gate; open the Draft PR.
+
+## Status after Phase 12a (2026-12-07)
+
+- **Phase 9 Validation and uncertainty:** done. Demos, sweeps, validation tab, intervals, survival,
+  boundary, paired effects, and the original validation record.
+- **Phase 10 Performance and scale:** done. Duplicate observable pass removed, benchmarks added,
+  9x9 grid supported.
+- **Phase 11 Experiment library and persistence:** done. Local run store, automatic save, replay,
+  compare, delete, Runs tab.
+- **Phase 12a Explicit motor kinetics:** done. PR #5, commit `775d237`. Motor attachment,
+  detachment, local ATP cost, motor ATP and attachment observables. `VALIDATION.md` records the
+  motor-model run.
+- **Phase 12b Calcium and ROS stress:** remaining. No implementation-ready plan yet.
+- **Phase 12c Mitochondrial fission and fusion:** remaining. No implementation-ready plan yet.
+
+Follow-ups carried from earlier phases:
+
+- Re-run the 9x9x10 benchmark with the Phase 12a motor model. The README benchmark table predates
+  the motor mechanism.
+- The 10-seed phase-map sweep completed in 13.0 s with the motor model. The pre-12a 40.0 s 9x9
+  number is a performance baseline, not a current motor-model number.
+- The baseline seed sensitivity remains an observation, not a code defect: the motor-model 10-seed
+  baseline is 2.146 ATP (6/10 survive), so 4 of 10 seeds still collapse. Decide later whether this
+  needs a calibration change or is an accepted model result.
+- The Phase 9 verification ledger and the Phase 12 outline in this file are historical. Current
+  observed results are in `.kilo/work/PROGRESS.md`, `.kilo/work/PLAN.md`, and `VALIDATION.md`.
+- The next design question is the 12b stress representation: one combined calcium/ROS field, or
+  separate fields. Resolved: one combined per-bin field. See the Phase 12b plan below.
+
+## Phase 12b: Combined Calcium and ROS Stress Field
+
+**Status:** implementation-ready. Branch `feat/stress-field` from updated `main` after Phase 12a.
+T3 for the mechanism design, T2 for implementation. Escalation trigger: a validation run where the
+stress field collapses every scenario, or a determinism/race failure in the new field.
+
+**Goal:** add one per-bin stress field that represents calcium-triggered activity and ROS damage, so
+stress can lower track integrity and mitochondrial health under the STMN2/SNPH conditions. Stress is
+an upstream modifier, not a new sweep axis.
+
+**Decision:** one per-bin scalar. Separate calcium and ROS fields are out of scope, and per-cargo
+stress is not used. A field matches the 1D bin geometry, shows a distal gradient, and reuses the ATP
+diffusion pattern.
+
+### Parameters (live, model targets, not measured)
+
+| Key | Label | Default | Range | Unit |
+|---|---|---:|---|---|
+| `stress_production` | Stress production per ATP | 0.005 | 0 to 0.1 | a.u./ATP |
+| `stress_decay` | Stress clearance | 0.5 | 0 to 5 | 1/s |
+| `stress_diffusion` | Stress diffusion | 1.0 | 0 to 5 | bin^2/s |
+| `stress_track_damage` | Stress track damage | 0.002 | 0 to 0.1 | 1/s per a.u. |
+| `stress_mito_damage` | Stress mitochondrial damage | 0.002 | 0 to 0.1 | 1/s per a.u. |
+
+The defaults are initial targets. The validation run may retune them once; record the change and the
+observed reason. Stress is an arbitrary concentration, so the unit is `a.u.`.
+
+### Mechanism
+
+- Add `Stress` and `StressTemp` to `FieldSoA`, allocated with the bin count.
+- Source: `stress_production * ATP produced` in each bin, plus
+  `stress_production * NMJ demand` at the distal bin. The ATP term is the ROS proxy; the NMJ term is
+  the calcium and activity trigger.
+- Clearance: `stress_decay * stress * dt`. Diffusion: one-dimensional, like ATP, using
+  `StressTemp`. Clamp at zero.
+- Track damage: in `updateTracks`, after catastrophe and repair,
+  `integrity -= stress_track_damage * stress[bin] * elapsed`, clamped to `[0, 1]`.
+- Mitochondrial damage: in the cargo loop before ATP production,
+  `health -= stress_mito_damage * stress[bin] * dt`, clamped to `[0, 1]`.
+- Initial stress is zero. No new RNG draws, so the field is deterministic from the same seed.
+- Tick order: track update and damage, occupancy, cargo health and stress production and ATP and
+  motor, NMJ activity source and demand, ATP diffusion, stress diffusion, observe.
+
+### State and observables
+
+- `FieldSoA.Stress`, `FieldSoA.StressTemp`.
+- `NewState` allocates both, `Clone` copies them, `Signature` hashes `Stress`.
+- `Observables.MeanStress` and `Telemetry.MeanStress`; metric `mean_stress`.
+- `engine.ObserveState` computes the mean stress over bins.
+- `bio.Module.Init` zeroes the field.
+- Extend `sim.Sample`, `CellStats` (mean and SD), `SweepCell`, `SweepRun`, `DemoResult`, summary
+  CSV, per-run CSV, saved-run raw CSV, and the UI.
+- Dashboard: a `Mean stress` stat card; comparison, phase data, Validation, and Runs columns.
+  No new chart in 12b; the stat and tables show the field.
+- Calibration entries for all five parameters with source notes and `Validated: false`.
+- `.kilo/BIO_CONTEXT.md` rows and a calibration note.
+
+### Tests
+
+- `TestStressProducedAndCleared`: high ATP production produces nonzero mean stress; zero production
+  keeps it zero.
+- `TestStressDamagesTracks`: with catastrophe and repair off and the same seed, high
+  `stress_track_damage` gives lower mean track integrity than zero damage.
+- `TestStressDamagesMito`: a prepared anchored cargo in a high-stress bin loses more health than in
+  a zero-stress bin over one step.
+- `TestStressDiffusion`: a spike in one bin spreads to its neighbor and decays.
+- `TestStressBounded`: mean stress is finite and nonnegative; track integrity and health stay in
+  `[0, 1]`.
+- Determinism, zero allocations, and race tests.
+- Calibration and parameter counts: 24 to 29 everywhere, including the UAT and smoke.
+
+### Validation
+
+Run a fresh 5x5x10 sweep and a 10-seed comparison. Update `VALIDATION.md` and the README table with
+the observed values. Record whether the stress field changed the release effect, the baseline, or the
+phase boundary. Do not compare the old model's numbers as if they were current.
+
+### Target files
+
+| Path | Change |
+|---|---|
+| `internal/engine/types.go` | Stress field, `MeanStress` observable and telemetry. |
+| `internal/engine/state.go` | Allocate, clone, signature. |
+| `internal/engine/telemetry.go` | Mean stress and metric. |
+| `internal/bio/params.go` | Five keys, typed fields, specs, `SetParams`. |
+| `internal/bio/calibration.go` | Five calibration entries. |
+| `internal/bio/module.go` | Init the field. |
+| `internal/bio/step.go` | Track and mito damage, production, diffusion, decay. |
+| `internal/bio/*_test.go` | Stress tests and counts. |
+| `internal/sim/uncertainty.go`, `sweep.go` | Sample, stats, cell, raw run. |
+| `internal/dashboard/demo.go`, `sweep.go`, `runstore.go` | Result and CSV fields. |
+| `internal/dashboard/web/index.html`, `app.js` | Stat card and columns. |
+| `.kilo/BIO_CONTEXT.md`, `README.md`, `VALIDATION.md` | Mechanism and observations. |
+| `.kilo/work/*.md` | Append-only phase record. |
+
+### Definition of Done
+
+- [ ] The stress field is allocated, cloned, signed, initialized, and deterministic.
+- [ ] Track integrity and mitochondrial health respond to stress.
+- [ ] Mean stress appears in Live, comparison, phase data, Validation, Runs, and all CSVs.
+- [ ] Five parameters appear in the dashboard and calibration table.
+- [ ] Stress tests, zero-allocation, determinism, race, store, and API tests pass.
+- [ ] Fresh 5x5x10 and 10-seed runs are recorded.
+- [ ] `gofmt -l .`, `go vet ./...`, `go test ./...`, `go test -race ./...`, build, verify, smoke,
+      and UAT pass.
+
+### Verification ledger
+
+| Deliverable | Command | Expected | Observed |
+|---|---|---|---|
+| Stress mechanism | `go test ./internal/bio -run TestStress` | production, damage, diffusion, bounds | TODO |
+| Determinism | `go test ./internal/bio -run TestDeterminism` | identical signatures | TODO |
+| Allocations | `go test ./internal/bio -run TestStepAllocatesNothing` | 0 allocs | TODO |
+| Statistics | `go test ./internal/sim` | mean stress in stats | TODO |
+| Persistence | `go test ./internal/dashboard` | new CSV headers | TODO |
+| Full gate | `bash scripts/verify.sh` | `verify: ok` | TODO |
+| Smoke | `bash scripts/dashboard_smoke.sh` | `dashboard smoke: ok` | TODO |
+| Browser UAT | `bash scripts/dashboard_uat.sh` | `dashboard uat: ok` | TODO |
+| Fresh sweep | API 5x5x10, seed 7 | recorded | TODO |
+| Fresh comparison | API 4 scenarios x 10 seeds | recorded | TODO |
+
+### Out of scope
+
+- Separate calcium and ROS fields.
+- A stress chart or a stress phase-map axis.
+- Coupling stress to track catastrophe probability instead of direct integrity damage.
+- Phase 12c fission and fusion.
+- Clinical claims.
+
+### Open questions with recommended defaults
+
+1. Five defaults: recommended as the table above, then retune once only if the validation shows the
+   stress field is inert or destructive.
+2. Source terms: ATP production plus NMJ demand. Recommended: yes.
+3. Granularity: per-bin. Recommended: yes.
+4. Damage model: direct integrity and health reduction. Recommended for 12b; a catastrophe-coupling
+   variant can be a later refinement.
+
+### Ordered tasks
+
+1. Sync `main` after Phase 12a and create `feat/stress-field`.
+2. Add the stress field, clone, signature, and telemetry.
+3. Add parameters, specs, calibration entries, and init.
+4. Add track and mito damage, production, diffusion, and decay.
+5. Add stress tests and update parameter and calibration counts to 29.
+6. Extend statistics, sweep, demo, CSV, store, and UI columns.
+7. Run fresh validation and update `VALIDATION.md`, README, BIO_CONTEXT, and work docs.
+8. Run the full gate and UAT; commit, push, and open the Draft PR.
+
+After 12b is merged, the remaining program item is Phase 12c mitochondrial fission and fusion.

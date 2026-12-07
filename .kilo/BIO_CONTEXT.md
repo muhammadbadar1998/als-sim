@@ -132,6 +132,11 @@ its source in `.kilo/work/PROGRESS.md` or `.kilo/work/ISSUES.md`.
 | `motor_attach` | Motor attachment rate | 1.2 | 1/s | live |
 | `motor_detach` | Motor detachment rate | 0.6 | 1/s | live |
 | `motor_atp_cost` | Motor ATP cost | 0.02 | ATP/s | live |
+| `stress_production` | Stress production per ATP | 0.005 | a.u./ATP | live |
+| `stress_decay` | Stress clearance | 0.5 | 1/s | live |
+| `stress_diffusion` | Stress diffusion | 1.0 | bin^2/s | live |
+| `stress_track_damage` | Stress track damage | 0.002 | 1/s per a.u. | live |
+| `stress_mito_damage` | Stress mitochondrial damage | 0.002 | 1/s per a.u. | live |
 | `health_decay` | Mitochondrial health decay `kd` | 0.002 | 1/s | live |
 | `atp_production` | ATP per healthy mitochondrion | 6.0 | ATP/s | live |
 | `atp_decay` | ATP decay | 0.50 | 1/s | live |
@@ -158,6 +163,13 @@ aggregate per-cargo rate informed by kinesin hydrolysis, not a per-step count. T
 changes the observed values: the 10-seed means are healthy 2.146 ATP (6/10 survive), ALS-like 0.935
 (2/10), release 1.699 (6/10), and dual rescue 3.273 (7/10). The observed run is in `VALIDATION.md`.
 
+Calibration note (2026-12-07, Phase 12b): the combined calcium and ROS stress field adds
+`stress_production` 0.005 a.u./ATP, `stress_decay` 0.5 1/s, `stress_diffusion` 1.0 bin^2/s,
+`stress_track_damage` 0.002 1/s per a.u., and `stress_mito_damage` 0.002 1/s per a.u. These are
+model proxies, not measured biochemical values. The default field is broad and nearly uniform at
+about 0.067 mean stress. The 10-seed means are healthy 1.468 (5/10), ALS-like 0.809 (0/10), release
+1.375 (5/10), and dual rescue 3.343 (8/10). The observed run is in `VALIDATION.md`.
+
 Starting functional forms:
 
 - Catastrophe: `kCat = track_catastrophe * (1 + 2 * (1 - stmn2))`.
@@ -166,6 +178,10 @@ Starting functional forms:
 - SNPH release probability: `snph_release * (1 - 0.5 * snph_anchor) * dt`.
 - Motor attachment: detached cargo rejoins at `motor_attach`; attached moving cargo pays
   `motor_atp_cost * dt` from its local ATP bin. A broken track detaches it at `motor_detach`.
+- Stress source: `stress_production * ATP produced` per bin plus `stress_production * NMJ demand` at
+  the distal bin. Stress clears at `stress_decay`, diffuses at `stress_diffusion`, and subtracts
+  `stress_track_damage * stress` from track integrity and `stress_mito_damage * stress` from
+  mitochondrial health.
 - Dynein clearance preference: damaged cargo below `recycle_threshold` is routed retrograde when
   released.
 

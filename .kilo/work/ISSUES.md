@@ -102,3 +102,12 @@
 - [2026-12-07] [OPEN] No commit or Draft PR yet for the motor branch.
 - [2026-12-07] [DONE] Commit `775d237`; Draft PR
   https://github.com/muhammadbadar1998/als-sim/pull/5.
+
+## 2026-12-07 Phase 12b Notes
+
+- [2026-12-07] [NOTE] The stress field is nearly uniform at the default parameters (about 0.067).
+  It acts as a broad load. A localized calcium source or slower diffusion would be a later
+  refinement.
+- [2026-12-07] [NOTE] The stress parameters are proxies, not measured concentrations. The pre-12b
+  validation values are superseded by VALIDATION.md.
+- [2026-12-07] [OPEN] No commit or Draft PR yet for the stress branch.

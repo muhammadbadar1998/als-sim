@@ -43,7 +43,16 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 		}
 		x := s.Cargo.X[i]
 		bin := s.BinOf(x)
-		s.Fields.ATP[bin] += float32(p.ATPProduction) * health * dtf
+		if stressDamage := float32(p.StressMitoDamage) * s.Fields.Stress[bin] * dtf; stressDamage > 0 {
+			health -= stressDamage
+			if health < 0 {
+				health = 0
+			}
+			s.Cargo.Health[i] = health
+		}
+		atpProduced := float32(p.ATPProduction) * health * dtf
+		s.Fields.ATP[bin] += atpProduced
+		s.Fields.Stress[bin] += float32(p.StressProduction) * atpProduced
 		if s.Fields.ATP[bin] > 1e6 {
 			s.Fields.ATP[bin] = 1e6
 		}
@@ -204,6 +213,7 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 
 	m.stepATP(s, dtf)
 	m.stepNMJ(s, dtf)
+	m.stepStress(s, dtf)
 }
 
 func (m *Module) spawnFresh(s *engine.State, rng *engine.RNG) {
@@ -242,6 +252,9 @@ func (m *Module) updateTracks(s *engine.State, rng *engine.RNG, elapsed float32)
 			s.Tracks.Integrity[i] = 0.15
 		} else {
 			s.Tracks.Integrity[i] += float32(kRep*float64(elapsed)) * (1 - s.Tracks.Integrity[i])
+		}
+		if len(s.Fields.Stress) > 0 {
+			s.Tracks.Integrity[i] -= float32(p.StressTrackDamage) * s.Fields.Stress[i%len(s.Fields.Stress)] * elapsed
 		}
 		s.Tracks.Integrity[i] = engine.Clamp01(s.Tracks.Integrity[i])
 	}
@@ -290,4 +303,33 @@ func (m *Module) stepNMJ(s *engine.State, dt float32) {
 	s.Obs.DyingBack = engine.Clamp01(s.Obs.DyingBack)
 	s.Obs.NMJHealth = engine.Clamp01(s.Obs.NMJHealth)
 	s.Obs.DistalATP = s.Fields.ATP[last]
+}
+
+func (m *Module) stepStress(s *engine.State, dt float32) {
+	p := m.p
+	stress := s.Fields.Stress
+	n := len(stress)
+	if n == 0 {
+		return
+	}
+	stress[n-1] += float32(p.StressProduction) * float32(p.NMJDemand) * dt
+	D := float32(p.StressDiffusion) * dt
+	decay := float32(p.StressDecay) * dt
+	tmp := s.Fields.StressTemp
+	for i := 0; i < n; i++ {
+		left := stress[i]
+		right := stress[i]
+		if i > 0 {
+			left = stress[i-1]
+		}
+		if i < n-1 {
+			right = stress[i+1]
+		}
+		v := stress[i] + D*(left+right-2*stress[i]) - decay*stress[i]
+		if v < 0 {
+			v = 0
+		}
+		tmp[i] = v
+	}
+	copy(stress, tmp)
 }
