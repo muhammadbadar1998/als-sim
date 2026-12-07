@@ -28,6 +28,10 @@ grep -q '"stmn2"' "$TMP/calibration.json"
 grep -q '"source"' "$TMP/calibration.json"
 test "$(grep -o '"key":' "$TMP/calibration.json" | wc -l)" -eq 21
 
+echo "runs"
+curl -fsS "$BASE/api/runs" >"$TMP/runs.json"
+grep -q '"runs"' "$TMP/runs.json"
+
 echo "state"
 curl -fsS "$BASE/api/state" >"$TMP/state.json"
 grep -q '"telemetry"' "$TMP/state.json"
@@ -91,5 +95,21 @@ test "$(wc -l <"$TMP/sweep.csv")" -ge 10
 curl -fsS "$BASE/api/sweep/$ID/runs.csv" >"$TMP/sweep-runs.csv"
 head -n 1 "$TMP/sweep-runs.csv" | grep -q 'cell,rep,seed'
 test "$(wc -l <"$TMP/sweep-runs.csv")" -eq 10
+
+echo "saved run"
+runs_id=""
+for _ in $(seq 1 40); do
+  curl -fsS "$BASE/api/runs" >"$TMP/runs.json"
+  runs_id="$(grep -o '"id":"[^"]*"' "$TMP/runs.json" | head -n 1 | sed 's/"id":"//;s/"//')"
+  if [ -n "$runs_id" ]; then
+    break
+  fi
+  sleep 0.5
+done
+test -n "$runs_id"
+curl -fsS "$BASE/api/runs/$runs_id" >"$TMP/run.json"
+grep -q '"kind":"sweep"' "$TMP/run.json"
+curl -fsS "$BASE/api/runs/$runs_id/runs.csv" >"$TMP/run-runs.csv"
+head -n 1 "$TMP/run-runs.csv" | grep -q 'cell,rep,seed'
 
 echo "dashboard smoke: ok"

@@ -178,6 +178,62 @@ fs.mkdirSync(artifacts, { recursive: true });
     check(report.suggestedFilename() === 'als-validation.md', 'validation report filename: ' + report.suggestedFilename());
     await page.screenshot({ path: path.join(artifacts, 'validation.png'), fullPage: true });
 
+    await page.getByRole('tab', { name: 'Runs' }).click();
+    let runRows = 0;
+    for (let i = 0; i < 60 && runRows < 2; i++) {
+      runRows = await page.locator('#runs-body tr').count();
+      if (runRows < 2) await page.waitForTimeout(250);
+    }
+    check(runRows >= 2, 'saved run rows ' + runRows);
+    const runsText = (await page.locator('#runs-body').textContent()) || '';
+    check(/comparison/.test(runsText), 'comparison run missing');
+    check(/sweep/.test(runsText), 'sweep run missing');
+    await page.locator('#runs-body tr').filter({ hasText: 'comparison' }).first().getByRole('button', { name: 'View' }).click();
+    await page.waitForSelector('#run-detail-wrap', { state: 'visible', timeout: 15000 }).catch(() => {});
+    check(await page.locator('#run-detail-wrap').isVisible(), 'run detail hidden');
+    let detailRows = 0;
+    for (let i = 0; i < 60 && detailRows !== 4; i++) {
+      detailRows = await page.locator('#run-detail-body tr').count();
+      if (detailRows !== 4) await page.waitForTimeout(100);
+    }
+    check(detailRows === 4, 'run detail rows ' + detailRows);
+    await page.locator('#btn-run-use').click();
+    const useState = (await page.locator('#run-detail-state').textContent()) || '';
+    check(/Loaded .* into Validation/.test(useState), 'use in validation status');
+    check((await page.locator('#repro-body tr').count()) === 4, 'stored run not loaded into validation');
+    await page.getByRole('tab', { name: 'Runs' }).click();
+    await page.locator('#btn-run-replay').click();
+    await page.waitForFunction(() => document.getElementById('demo-state')?.textContent?.includes('Key comparison complete'), null, { timeout: 180000 }).catch(() => {});
+    check(((await page.locator('#demo-state').textContent()) || '').includes('Key comparison complete'), 'replay did not complete');
+    await page.getByRole('tab', { name: 'Runs' }).click();
+    let replayRows = 0;
+    for (let i = 0; i < 60 && replayRows < 3; i++) {
+      replayRows = await page.locator('#runs-body tr').count();
+      if (replayRows < 3) await page.waitForTimeout(250);
+    }
+    check(replayRows >= 3, 'replayed run not saved: ' + replayRows);
+    await page.locator('#runs-body tr').filter({ hasText: 'comparison' }).first().getByRole('button', { name: 'View' }).click();
+    await page.waitForFunction(() => document.querySelectorAll('#run-detail-body tr').length === 4, null, { timeout: 15000 }).catch(() => {});
+    await page.waitForFunction(() => document.querySelectorAll('#run-compare-select option').length > 1, null, { timeout: 15000 }).catch(() => {});
+    await page.selectOption('#run-compare-select', { index: 1 });
+    await page.locator('#btn-run-compare').click();
+    let runCompareRows = 0;
+    for (let i = 0; i < 60 && runCompareRows !== 4; i++) {
+      runCompareRows = await page.locator('#run-compare-body tr').count();
+      if (runCompareRows !== 4) await page.waitForTimeout(100);
+    }
+    check(runCompareRows === 4, 'compare rows ' + runCompareRows);
+    check(/Delta/.test(((await page.locator('#run-compare-head').textContent()) || '')), 'compare head missing delta');
+    page.once('dialog', (d) => d.accept());
+    await page.locator('#btn-run-delete').click();
+    let deletedRows = 0;
+    for (let i = 0; i < 60 && deletedRows !== 2; i++) {
+      deletedRows = await page.locator('#runs-body tr').count();
+      if (deletedRows !== 2) await page.waitForTimeout(250);
+    }
+    check(deletedRows === 2, 'run delete did not remove: ' + deletedRows);
+    await page.screenshot({ path: path.join(artifacts, 'runs.png'), fullPage: true });
+
     await page.getByRole('tab', { name: 'Config and sweep' }).click();
     await page.fill('#sw-stmn2-steps', '5');
     await page.fill('#sw-snph-steps', '5');
@@ -231,6 +287,7 @@ fs.mkdirSync(artifacts, { recursive: true });
       check(await rp.locator('#btn-demo-start').isVisible(), name + ' demo start hidden');
       check(await rp.locator('#btn-phase').isVisible(), name + ' phase button hidden');
       check(await rp.locator('#tab-validation-btn').isVisible(), name + ' validation tab hidden');
+      check(await rp.locator('#tab-runs-btn').isVisible(), name + ' runs tab hidden');
       await rp.screenshot({ path: path.join(artifacts, name + '.png'), fullPage: true });
       await rctx.close();
     }

@@ -21,6 +21,7 @@ const state = {
   pairedEffects: [],
   calibration: [],
   calibrationError: '',
+  runs: { list: [], selected: null },
   demo: {
     id: null,
     es: null,
@@ -107,6 +108,7 @@ function selectTab(name) {
   });
   if (name === 'config') loadConfig();
   if (name === 'validation') loadValidation();
+  if (name === 'runs') loadRuns();
   if (name === 'engineering' && !state.work) loadWork();
 }
 
@@ -997,6 +999,7 @@ async function pollSweep(id) {
         runs.hidden = false;
       }
       renderRepro();
+      if (state.tab === 'runs') setTimeout(loadRuns, 300);
     } else if (st.status === 'cancelled') {
       updateSweepProgress({ status: 'cancelled', done: st.done, total: st.total });
       const link = $('csv-link');
@@ -1620,6 +1623,7 @@ async function pollDemo(id) {
     applyDemoResults(st);
     await refreshHistory();
     renderAll();
+    if (state.tab === 'runs') setTimeout(loadRuns, 300);
     if (st.status === 'done') {
       if (st.label === 'comparison' || st.label === 'validation') {
         const n = st.summaries && st.summaries[0] ? st.summaries[0].stats.n : DEMO_SEEDS;
@@ -2086,6 +2090,422 @@ function downloadValidationReport() {
   downloadText('als-validation.md', md.join('\n'), 'text/markdown');
 }
 
+const RUN_KIND_SWEEP = 'sweep';
+const RUN_KIND_COMPARISON = 'comparison';
+
+function shortHash(h) {
+  return h ? h.slice(0, 12) : '-';
+}
+
+function setTableHead(id, labels) {
+  const head = $(id);
+  if (!head) return;
+  head.textContent = '';
+  const tr = document.createElement('tr');
+  for (const label of labels) {
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.textContent = label;
+    tr.appendChild(th);
+  }
+  head.appendChild(tr);
+}
+
+async function loadRuns() {
+  setStatus('runs-state', 'Loading runs', null);
+  try {
+    const data = await getJSON('/api/runs');
+    state.runs.list = Array.isArray(data.runs) ? data.runs : [];
+    renderRuns();
+  } catch (e) {
+    setStatus('runs-state', 'Runs unavailable: ' + e.message, 'error');
+  }
+}
+
+function renderRuns() {
+  const body = $('runs-body');
+  if (!body) return;
+  body.textContent = '';
+  if (state.runs.list.length === 0) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 7;
+    td.className = 'hint';
+    td.textContent = 'No saved runs yet. Complete a sweep or a comparison.';
+    tr.appendChild(td);
+    body.appendChild(tr);
+    setStatus('runs-state', 'No saved runs yet.', null);
+    renderRunDetail();
+    return;
+  }
+  setStatus('runs-state', state.runs.list.length + ' saved run' + (state.runs.list.length === 1 ? '' : 's') + '.', null);
+  for (const run of state.runs.list) {
+    const tr = document.createElement('tr');
+    if (state.runs.selected && state.runs.selected.id === run.id) tr.classList.add('is-selected');
+    const label = document.createElement('td');
+    label.textContent = run.label || run.id;
+    tr.appendChild(label);
+    const kind = document.createElement('td');
+    kind.textContent = run.kind;
+    tr.appendChild(kind);
+    const created = document.createElement('td');
+    created.textContent = String(run.created || '').replace('T', ' ').slice(0, 19);
+    tr.appendChild(created);
+    const seed = document.createElement('td');
+    seed.className = 'num';
+    seed.textContent = String(run.seed);
+    tr.appendChild(seed);
+    const counts = document.createElement('td');
+    counts.className = 'num';
+    counts.textContent = 'n=' + (run.runs || 0) + ' / cells=' + (run.cells || 0);
+    tr.appendChild(counts);
+    const hash = document.createElement('td');
+    hash.className = 'mono';
+    hash.textContent = shortHash(run.content_hash);
+    tr.appendChild(hash);
+    const view = document.createElement('td');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn';
+    btn.textContent = 'View';
+    btn.addEventListener('click', () => loadRunDetail(run.id));
+    view.appendChild(btn);
+    tr.appendChild(view);
+    body.appendChild(tr);
+  }
+  renderCompareSelect();
+}
+
+async function loadRunDetail(id) {
+  setStatus('run-detail-state', 'Loading run', null);
+  try {
+    const rec = await getJSON('/api/runs/' + encodeURIComponent(id));
+    state.runs.selected = rec;
+    renderRuns();
+    renderRunDetail();
+    setStatus('run-detail-state', 'Loaded ' + rec.id + '.', 'ok');
+  } catch (e) {
+    setStatus('run-detail-state', 'Run unavailable: ' + e.message, 'error');
+  }
+}
+
+function renderRunDetail() {
+  const wrap = $('run-detail-wrap');
+  if (!wrap) return;
+  const rec = state.runs.selected;
+  if (!rec) {
+    wrap.hidden = true;
+    return;
+  }
+  wrap.hidden = false;
+  const threshold = Number(rec.threshold) || state.threshold;
+  setText($('run-detail-title'), rec.label || rec.id);
+  setText($('run-detail-meta'),
+    rec.kind + ' - ' + String(rec.created || '').replace('T', ' ').slice(0, 19) +
+    ' - seed ' + rec.seed + ' - threshold ' + fix(threshold, 2) + ' - ' + shortHash(rec.content_hash));
+  const body = $('run-detail-body');
+  body.textContent = '';
+  const csv = $('btn-run-csv');
+  if (csv) {
+    csv.href = '/api/runs/' + encodeURIComponent(rec.id) + '/runs.csv';
+    csv.hidden = false;
+  }
+  setText($('run-detail-extra'), '');
+  if (rec.kind === RUN_KIND_SWEEP && rec.sweep) {
+    setTableHead('run-detail-head', ['STMN2', 'SNPH', 'n', 'Mean ATP', '95% CI', 'Survival', 'Verdict']);
+    const cells = (rec.sweep.cells || []).slice().sort((a, b) => (a.stmn2 - b.stmn2) || (a.snph - b.snph));
+    for (const c of cells) {
+      const st = c.stats || {};
+      const n = Number(st.n) || Number(c.replicates) || 0;
+      const tr = document.createElement('tr');
+      const vals = [
+        fix(c.stmn2, 2),
+        fix(c.snph, 2),
+        String(n),
+        fix(c.distal_atp, 2),
+        n > 1 ? '[' + fix(st.distal_atp_ci95_low, 2) + ', ' + fix(st.distal_atp_ci95_high, 2) + ']' : '-',
+        n > 0 ? (Number(st.survival_count) || 0) + '/' + n + ' (' + fix((Number(st.survival_fraction) || 0) * 100, 0) + '%)' : '-',
+      ];
+      for (const v of vals) {
+        const td = document.createElement('td');
+        td.className = 'num';
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      const ok = c.distal_atp >= threshold && c.nmj_health >= 0.5;
+      const verdict = document.createElement('td');
+      verdict.textContent = ok ? 'Survives' : 'Collapse';
+      verdict.className = ok ? 'verdict-ok' : 'verdict-bad';
+      tr.appendChild(verdict);
+      body.appendChild(tr);
+    }
+    const boundary = rec.sweep.boundary || [];
+    const extra = boundary.length === 0
+      ? 'No boundary data.'
+      : 'Boundary: ' + boundary.map((p) => 'SNPH ' + fix(p.snph, 2) + ' -> STMN2 ' + (p.found ? fix(p.stmn2, 2) : 'not crossed') + ' (' + (p.found ? p.method : 'grid-limited') + ')').join('; ');
+    setText($('run-detail-extra'), extra);
+  } else if (rec.kind === RUN_KIND_COMPARISON && rec.comparison) {
+    setTableHead('run-detail-head', ['Scenario', 'n', 'Mean ATP', '95% CI', 'Survival', 'Verdict']);
+    for (const s of rec.comparison.summaries || []) {
+      const st = s.stats || {};
+      const tr = document.createElement('tr');
+      const vals = [
+        s.label,
+        String(st.n || 0),
+        fix(st.distal_atp_mean, 2),
+        Number(st.n) > 1 ? '[' + fix(st.distal_atp_ci95_low, 2) + ', ' + fix(st.distal_atp_ci95_high, 2) + ']' : '-',
+        (Number(st.survival_count) || 0) + '/' + (st.n || 0),
+      ];
+      for (const v of vals) {
+        const td = document.createElement('td');
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      const verdict = document.createElement('td');
+      verdict.textContent = s.verdict;
+      verdict.className = s.verdict === 'Survives' ? 'verdict-ok' : 'verdict-bad';
+      tr.appendChild(verdict);
+      body.appendChild(tr);
+    }
+    const paired = rec.comparison.paired || [];
+    const extra = paired.length === 0
+      ? 'No paired effects.'
+      : 'Paired: ' + paired.map((p) => p.label + ' ' + (p.mean_diff >= 0 ? '+' : '') + fix(p.mean_diff, 2) + ' ATP [' + fix(p.ci95_low, 2) + ', ' + fix(p.ci95_high, 2) + '], ' + fix((Number(p.positive_fraction) || 0) * 100, 0) + '% positive').join('; ');
+    setText($('run-detail-extra'), extra);
+  } else {
+    setStatus('run-detail-state', 'This run has no supported summary.', 'error');
+    setTableHead('run-detail-head', []);
+  }
+  renderCompareSelect();
+}
+
+function renderCompareSelect() {
+  const sel = $('run-compare-select');
+  const btn = $('btn-run-compare');
+  if (!sel) return;
+  sel.textContent = '';
+  const selected = state.runs.selected;
+  const options = state.runs.list.filter((r) => (!selected || r.id !== selected.id) && (!selected || r.kind === selected.kind));
+  if (!selected || options.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = selected ? 'No other ' + selected.kind + ' run' : 'Select a run first';
+    sel.appendChild(opt);
+    sel.disabled = true;
+    if (btn) btn.disabled = true;
+    return;
+  }
+  sel.disabled = false;
+  if (btn) btn.disabled = false;
+  const first = document.createElement('option');
+  first.value = '';
+  first.textContent = 'Choose a run';
+  sel.appendChild(first);
+  for (const r of options) {
+    const opt = document.createElement('option');
+    opt.value = r.id;
+    opt.textContent = (r.label || r.id) + ' (' + r.kind + ')';
+    sel.appendChild(opt);
+  }
+}
+
+function useRunInValidation(rec) {
+  if (!rec) return;
+  state.threshold = Number(rec.threshold) || state.threshold;
+  if (rec.kind === RUN_KIND_SWEEP && rec.sweep) {
+    state.sweep.result = {
+      config: rec.sweep.config,
+      cells: rec.sweep.cells,
+      boundary: rec.sweep.boundary,
+      threshold: rec.threshold,
+      nmj_health_threshold: rec.nmj_health_threshold,
+    };
+    state.sweep.wallMs = null;
+    updateThresholdLabels();
+    renderHeatmap(state.sweep.result);
+    renderRepro();
+    selectTab('validation');
+  } else if (rec.kind === RUN_KIND_COMPARISON && rec.comparison) {
+    state.compareRows = (rec.comparison.summaries || []).map((s) => ({
+      label: s.label,
+      n: s.stats.n,
+      distal_atp: s.stats.distal_atp_mean,
+      ci_low: s.stats.distal_atp_ci95_low,
+      ci_high: s.stats.distal_atp_ci95_high,
+      survival_count: s.stats.survival_count,
+      survival_fraction: s.stats.survival_fraction,
+      survival_ci_low: s.stats.survival_ci95_low,
+      survival_ci_high: s.stats.survival_ci95_high,
+      nmj_health: s.stats.nmj_health_mean,
+      dying_back: s.stats.dying_back_mean,
+      mean_track_integrity: s.stats.track_integrity_mean,
+      jam_density: s.stats.jam_density_mean,
+      verdict: s.verdict,
+    }));
+    state.pairedEffects = rec.comparison.paired || [];
+    updateThresholdLabels();
+    renderCompareTable();
+    renderPairedEffects();
+    updateTakeaway();
+    renderRepro();
+    selectTab('validation');
+  } else {
+    setStatus('run-detail-state', 'This run has no summary to load.', 'error');
+    return;
+  }
+  setStatus('run-detail-state', 'Loaded ' + rec.id + ' into Validation.', 'ok');
+}
+
+async function replayRun(rec) {
+  if (!rec) return;
+  try {
+    const res = await postJSON('/api/runs/' + encodeURIComponent(rec.id) + '/replay', {});
+    if (res.kind === RUN_KIND_SWEEP) {
+      state.sweep.id = res.id;
+      state.sweep.startedAt = null;
+      state.sweep.result = null;
+      state.sweep.wallMs = null;
+      const link = $('csv-link');
+      if (link) link.hidden = true;
+      const runs = $('runs-csv-link');
+      if (runs) runs.hidden = true;
+      renderHeatData([]);
+      renderBoundaryBody('boundary-body', []);
+      setSweepBusy(true);
+      subscribeSweep(res.id);
+      selectTab('config');
+      setStatus('sweep-state', 'Replaying saved sweep...', null);
+    } else {
+      clearCompare();
+      state.demo.id = res.id;
+      state.demo.mode = 'comparison';
+      state.demo.running = true;
+      state.demo.applied = null;
+      setDemoBusy(true);
+      subscribeDemo(res.id);
+      selectTab('live');
+      setStatus('demo-state', 'Replaying saved comparison...', null);
+    }
+    setStatus('run-detail-state', 'Replay started: ' + res.id + '.', 'ok');
+  } catch (e) {
+    setStatus('run-detail-state', 'Replay failed: ' + e.message, 'error');
+  }
+}
+
+async function deleteRun(rec) {
+  if (!rec) return;
+  if (!window.confirm('Delete saved run ' + rec.id + '?')) return;
+  try {
+    const r = await fetch('/api/runs/' + encodeURIComponent(rec.id), { method: 'DELETE' });
+    if (!r.ok) {
+      let msg = r.status + ' ' + r.statusText;
+      try {
+        const j = await r.json();
+        if (j && j.error) msg = j.error;
+      } catch (e) {
+        /* keep the status text */
+      }
+      throw new Error(msg);
+    }
+    state.runs.selected = null;
+    renderRunDetail();
+    await loadRuns();
+    setStatus('runs-state', 'Deleted ' + rec.id + '.', 'ok');
+  } catch (e) {
+    setStatus('run-detail-state', 'Delete failed: ' + e.message, 'error');
+  }
+}
+
+async function compareRuns() {
+  const a = state.runs.selected;
+  const sel = $('run-compare-select');
+  const bId = sel ? sel.value : '';
+  if (!a || !bId) {
+    setStatus('run-compare-state', 'Select a run and a matching run to compare.', 'error');
+    return;
+  }
+  try {
+    const b = await getJSON('/api/runs/' + encodeURIComponent(bId));
+    if (a.kind !== b.kind) {
+      setStatus('run-compare-state', 'Choose two runs of the same kind.', 'error');
+      return;
+    }
+    renderRunCompare(a, b);
+  } catch (e) {
+    setStatus('run-compare-state', 'Compare failed: ' + e.message, 'error');
+  }
+}
+
+function renderRunCompare(a, b) {
+  const body = $('run-compare-body');
+  if (!body) return;
+  body.textContent = '';
+  setStatus('run-compare-state', 'Comparing ' + (a.label || a.id) + ' and ' + (b.label || b.id) + '.', 'ok');
+  if (a.kind === RUN_KIND_COMPARISON && a.comparison && b.comparison) {
+    setTableHead('run-compare-head', ['Scenario', 'A mean (n)', 'B mean (n)', 'Delta (B - A)', 'A survival', 'B survival']);
+    const mapA = new Map((a.comparison.summaries || []).map((s) => [s.label, s]));
+    const mapB = new Map((b.comparison.summaries || []).map((s) => [s.label, s]));
+    const labels = [...new Set([...mapA.keys(), ...mapB.keys()])];
+    for (const label of labels) {
+      const sa = mapA.get(label);
+      const sb = mapB.get(label);
+      const tr = document.createElement('tr');
+      const vals = [
+        label,
+        sa ? fix(sa.stats.distal_atp_mean, 2) + ' (' + sa.stats.n + ')' : '-',
+        sb ? fix(sb.stats.distal_atp_mean, 2) + ' (' + sb.stats.n + ')' : '-',
+        sa && sb ? (sb.stats.distal_atp_mean - sa.stats.distal_atp_mean >= 0 ? '+' : '') + fix(sb.stats.distal_atp_mean - sa.stats.distal_atp_mean, 2) : '-',
+        sa ? (Number(sa.stats.survival_count) || 0) + '/' + sa.stats.n : '-',
+        sb ? (Number(sb.stats.survival_count) || 0) + '/' + sb.stats.n : '-',
+      ];
+      for (const v of vals) {
+        const td = document.createElement('td');
+        td.className = 'num';
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      body.appendChild(tr);
+    }
+    return;
+  }
+  if (a.kind === RUN_KIND_SWEEP && a.sweep && b.sweep) {
+    setTableHead('run-compare-head', ['STMN2', 'SNPH', 'A mean', 'B mean', 'Delta (B - A)', 'A survival', 'B survival']);
+    const key = (c) => fix(c.stmn2, 4) + '|' + fix(c.snph, 4);
+    const mapA = new Map((a.sweep.cells || []).map((c) => [key(c), c]));
+    const mapB = new Map((b.sweep.cells || []).map((c) => [key(c), c]));
+    const keys = [...new Set([...mapA.keys(), ...mapB.keys()])].sort((x, y) => {
+      const [ax, ay] = x.split('|').map(Number);
+      const [bx, by] = y.split('|').map(Number);
+      return (ax - bx) || (ay - by);
+    });
+    for (const k of keys) {
+      const ca = mapA.get(k);
+      const cb = mapB.get(k);
+      const [stmn2, snph] = k.split('|');
+      const tr = document.createElement('tr');
+      const vals = [
+        stmn2,
+        snph,
+        ca ? fix(ca.distal_atp, 2) : '-',
+        cb ? fix(cb.distal_atp, 2) : '-',
+        ca && cb ? (cb.distal_atp - ca.distal_atp >= 0 ? '+' : '') + fix(cb.distal_atp - ca.distal_atp, 2) : '-',
+        ca ? (Number((ca.stats || {}).survival_count) || 0) + '/' + ((ca.stats || {}).n || 0) : '-',
+        cb ? (Number((cb.stats || {}).survival_count) || 0) + '/' + ((cb.stats || {}).n || 0) : '-',
+      ];
+      for (const v of vals) {
+        const td = document.createElement('td');
+        td.className = 'num';
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      body.appendChild(tr);
+    }
+    return;
+  }
+  setStatus('run-compare-state', 'Choose two runs with the same summary shape.', 'error');
+  setTableHead('run-compare-head', []);
+}
+
 function init() {
   initTabs();
   initControls();
@@ -2130,6 +2550,11 @@ function init() {
   $('btn-validation-refresh').addEventListener('click', refreshValidation);
   $('btn-validation-run').addEventListener('click', runValidationComparison);
   $('btn-validation-report').addEventListener('click', downloadValidationReport);
+  $('btn-runs-refresh').addEventListener('click', loadRuns);
+  $('btn-run-use').addEventListener('click', () => useRunInValidation(state.runs.selected));
+  $('btn-run-replay').addEventListener('click', () => replayRun(state.runs.selected));
+  $('btn-run-delete').addEventListener('click', () => deleteRun(state.runs.selected));
+  $('btn-run-compare').addEventListener('click', compareRuns);
 
   selectTab('live');
   renderCompareTable();
@@ -2139,6 +2564,8 @@ function init() {
   renderPairedEffects();
   renderRepro();
   renderCalibration();
+  renderRunDetail();
+  renderCompareSelect();
   setDemoStep(0);
   updateThresholdLabels();
   loadInitial();

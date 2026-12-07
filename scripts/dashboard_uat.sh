@@ -36,7 +36,7 @@ echo "==> building als-sim"
 CGO_ENABLED=0 go build -trimpath -o "$work/als-sim" ./cmd/als-sim
 
 echo "==> starting server on 127.0.0.1:$port"
-"$work/als-sim" -addr "127.0.0.1:$port" -work-dir "$PWD/.kilo/work" -seed 1 -log-format json -log-level warn >"$work/server.log" 2>&1 &
+"$work/als-sim" -addr "127.0.0.1:$port" -work-dir "$PWD/.kilo/work" -data-dir "$work/data" -seed 1 -log-format json -log-level warn >"$work/server.log" 2>&1 &
 server_pid=$!
 
 ready=0

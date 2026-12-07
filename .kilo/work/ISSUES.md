@@ -82,3 +82,13 @@
 - [2026-12-07] [OPEN] No commit or Draft PR yet for the performance branch.
 - [2026-12-07] [DONE] Commit `49145f8`; Draft PR
   https://github.com/muhammadbadar1998/als-sim/pull/3.
+
+## 2026-12-07 Phase 11 Notes
+
+- [2026-12-07] [NOTE] The store writes a temp directory and renames it into place. Corrupt meta
+  records are skipped with `run_meta_error`; invalid ids return `run not found`.
+- [2026-12-07] [NOTE] Only completed grouped comparisons (`comparison`, `validation`) and sweeps
+  are saved. Guided single-step runs and cancelled jobs are not.
+- [2026-12-07] [OPEN] No commit or Draft PR yet for the persistence branch.
+- [2026-12-07] [DONE] Commit `74b0347`; Draft PR
+  https://github.com/muhammadbadar1998/als-sim/pull/4.

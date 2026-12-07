@@ -226,3 +226,24 @@ Tier: T2 execution on the existing T3 design.
 - [2026-12-07] [DONE] Rewrote README with the ALS question, causal chain, model mechanics, scenario
   table, dashboard reading guide, 10-seed findings, performance results, program status, and
   limits.
+
+## 2026-12-07 Phase 11 Experiment Library and Persistence
+
+- [TIER] T2.
+- [DONE] Added `dashboard.RunStore`: atomic `<data-dir>/runs/<id>/` records with `meta.json` and
+  `runs.csv`, content hash, raw hash, schema version, and migration.
+- [DONE] Sweeps and grouped comparisons save automatically; cancelled or failed jobs do not.
+- [DONE] Added `GET /api/runs`, `GET /api/runs/{id}`, `GET /api/runs/{id}/runs.csv`,
+  `DELETE /api/runs/{id}`, and `POST /api/runs/{id}/replay`.
+- [DONE] Added the Runs tab: list, detail, use in Validation, deterministic replay, same-kind
+  compare with deltas, delete, and raw CSV.
+- [DONE] Added `-data-dir` (default `data`, git-ignored); the UAT uses a scratch data directory.
+- [OBSERVED] Store tests: save/load/list/delete, corrupt skip, schema migration, traversal reject,
+  no temp dirs, sweep and comparison API persistence, and replay.
+- [OBSERVED] `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok`; `dashboard uat: ok` with
+  saved runs, replay, compare, and delete.
+- [OBSERVED] `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok` with the saved-run check.
+- [OBSERVED] `bash scripts/verify.sh` -> `verify: ok`.
+- [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `74b0347` pushed to `feat/experiment-persistence`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/4.

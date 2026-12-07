@@ -20,6 +20,7 @@ import (
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8080", "dashboard listen address")
 	workDir := flag.String("work-dir", ".kilo/work", "directory holding the work trackers")
+	dataDir := flag.String("data-dir", "data", "directory holding saved runs")
 	seed := flag.Int64("seed", 1, "simulation seed")
 	moduleID := flag.String("module", string(engine.ModuleALS), "simulation module identifier")
 	logFormat := flag.String("log-format", "json", "log format: json or text")
@@ -44,6 +45,7 @@ func main() {
 	srv := dashboard.New(runner, dashboard.Config{
 		Addr:    *addr,
 		WorkDir: *workDir,
+		DataDir: *dataDir,
 		Logger:  logger,
 	})
 
@@ -59,6 +61,7 @@ func main() {
 		"version", dashboard.Version,
 		"addr", *addr,
 		"work_dir", *workDir,
+		"data_dir", *dataDir,
 		"module", *moduleID,
 		"seed", *seed,
 	)

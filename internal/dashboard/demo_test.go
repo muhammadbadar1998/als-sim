@@ -232,6 +232,7 @@ func TestDemoLogs(t *testing.T) {
 	var buf syncBuffer
 	srv := dashboard.New(runner, dashboard.Config{
 		WorkDir: dir,
+		DataDir: t.TempDir(),
 		Logger:  logging.New(&buf, "info", "json"),
 	})
 	ts := httptest.NewServer(srv.Handler())

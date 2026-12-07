@@ -102,6 +102,15 @@ release. A cell is one parameter combination, run several times with different s
 
 ## How to read the dashboard
 
+The dashboard has five tabs:
+
+1. **Live:** the current axon, kymograph, statistics, and the presenter demo.
+2. **Config and sweep:** parameters, presets, the STMN2 x SNPH sweep, and CSV exports.
+3. **Validation:** calibration, reproducibility, the phase boundary, paired effects, and the
+   report download.
+4. **Runs:** saved sweeps and comparisons, with replay, comparison, delete, and raw CSV.
+5. **Engineering:** the six work trackers.
+
 ### Live simulation
 
 The Live tab shows the current axon state and the current run.
@@ -160,6 +169,36 @@ The Validation tab collects the evidence in one place:
 The Engineering tab reads the six `.kilo/work/*.md` trackers from disk and renders them without a
 build step.
 
+### Saved runs and replay
+
+Completed sweeps and comparisons are saved automatically. A cancelled or failed job is not saved,
+and the guided single-step demo does not create a library entry. Each saved run has a summary and a
+raw per-run CSV, so the aggregate and the underlying evidence stay together.
+
+The local store is dependency free. A run is written under:
+
+```text
+<data-dir>/runs/<run-id>/meta.json
+<data-dir>/runs/<run-id>/runs.csv
+```
+
+The store writes a temporary directory and renames it into place, so a crash does not leave a
+half-written run visible. Each record includes a content hash over the config, seed, thresholds,
+and summary, plus a raw-file hash. Corrupt records are skipped with a warning rather than shown as
+valid. Older record schemas are migrated on load.
+
+The Runs tab lets you:
+
+- view the summary and raw CSV for any saved run;
+- load a saved run into the Validation tab;
+- replay a saved run from its stored config and seed;
+- compare two runs of the same kind, with a delta for each scenario or grid cell;
+- delete a saved run.
+
+Replay is deterministic because it restores the stored config, thresholds, and seeds before
+starting a new job. The replayed job is saved as a new run, so the original record is never
+overwritten.
+
 ## What the 10-seed validation run found
 
 The recorded run is in [`VALIDATION.md`](./VALIDATION.md). The headline result:
@@ -205,8 +244,10 @@ Open `http://127.0.0.1:8080`.
 Useful flags:
 
 ```bash
-go run ./cmd/als-sim -addr 127.0.0.1:8080 -work-dir .kilo/work -seed 1 -log-format json -log-level info
+go run ./cmd/als-sim -addr 127.0.0.1:8080 -work-dir .kilo/work -data-dir data -seed 1 -log-format json -log-level info
 ```
+
+`-data-dir` sets where saved runs live. The default is `data`, which is git-ignored.
 
 ## A five-minute demo
 
@@ -266,8 +307,9 @@ The project is being delivered in phases:
 3. **Validation and uncertainty** (done): confidence intervals, survival probability, boundary,
    paired effects, calibration record.
 4. **Performance and scale** (done): benchmarks, duplicate-work removal, 9x9 grid support.
-5. **Experiment library and persistence** (next): save and reload runs, presets, and results.
-6. **New biology module** (planned): one additional mechanism with its own controls and observables.
+5. **Experiment library and persistence** (done): local run store, automatic save, replay, and
+   two-run comparison.
+6. **New biology module** (next): one additional mechanism with its own controls and observables.
 
 The program plan is in `.kilo/plans/1796615968069-scientific-program-plan.md`.
 
@@ -295,6 +337,8 @@ parameter and preset actions, sweeps, and work-doc failures all emit events. The
 - `POST /api/demo`, `GET /api/demo/active`, `GET /api/demo/{id}`,
   `GET /api/demo/{id}/events`, `POST /api/demo/{id}/cancel`
 - `GET /api/calibration`
+- `GET /api/runs`, `GET /api/runs/{id}`, `GET /api/runs/{id}/runs.csv`,
+  `DELETE /api/runs/{id}`, `POST /api/runs/{id}/replay`
 - `GET /api/work`, `GET /api/work/{name}`
 
 While a demo job runs, control, parameter, preset, and sweep starts return `409`. Cancel the job
@@ -313,8 +357,8 @@ bash scripts/dashboard_smoke.sh
 bash scripts/dashboard_uat.sh
 ```
 
-`scripts/dashboard_smoke.sh` checks health, work docs, parameters, calibration, state, history, the
-demo job, SSE, the sweep, the summary CSV, and the per-run CSV.
+`scripts/dashboard_smoke.sh` checks health, work docs, parameters, calibration, state, history, runs,
+the demo job, SSE, the sweep, the summary CSV, the per-run CSV, and the saved run record.
 
 `scripts/dashboard_uat.sh` starts a scratch server and runs a Playwright 1.65.1 browser click-through
 over the live view, preset apply, guided demo, 5-seed comparison with intervals and survival,

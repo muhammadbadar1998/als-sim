@@ -45,3 +45,9 @@
   `BenchmarkRunCell120s`, `BenchmarkKymoFrameJSON`, and `BenchmarkTelemetryJSON`.
 - [DONE] `engine.ObserveState` is the single telemetry observable boundary. `bio.Step` owns the
   dynamics; the runner and sweep observe at their cadence.
+
+## 2026-12-07 Persistence
+
+- [ADDED] `dashboard.RunStore`: dependency-free local record store with `SavedRun`, `RunSummary`,
+  atomic directory writes, content and raw hashes, and schema migration.
+- [ADDED] `POST /api/runs/{id}/replay`: replays a stored sweep config or comparison steps.

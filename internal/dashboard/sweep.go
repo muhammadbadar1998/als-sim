@@ -57,18 +57,19 @@ type SweepJob struct {
 
 // SweepManager owns all sweep jobs.
 type SweepManager struct {
-	mu   sync.RWMutex
-	jobs map[string]*SweepJob
-	next atomic.Uint64
-	log  *slog.Logger
+	mu    sync.RWMutex
+	jobs  map[string]*SweepJob
+	next  atomic.Uint64
+	store *RunStore
+	log   *slog.Logger
 }
 
-// NewSweepManager creates an empty manager.
-func NewSweepManager(logger *slog.Logger) *SweepManager {
+// NewSweepManager creates an empty manager with an optional run store.
+func NewSweepManager(store *RunStore, logger *slog.Logger) *SweepManager {
 	if logger == nil {
 		logger = logging.Discard()
 	}
-	return &SweepManager{jobs: make(map[string]*SweepJob), log: logger}
+	return &SweepManager{jobs: make(map[string]*SweepJob), store: store, log: logger}
 }
 
 // Start launches a sweep in the background and returns its job.
@@ -155,6 +156,16 @@ func (m *SweepManager) Start(cfg sim.SweepConfig) *SweepJob {
 			return
 		}
 		job.finish(result)
+		if m.store != nil {
+			if _, err := m.store.SaveSweep(id, result.Config, result); err != nil {
+				m.log.Warn("run save failed",
+					"component", "sweep",
+					"event", "run_save_error",
+					"sweep_id", id,
+					"err", err,
+				)
+			}
+		}
 		m.log.Info("sweep done",
 			"component", "sweep",
 			"event", "sweep_done",

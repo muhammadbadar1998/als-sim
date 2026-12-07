@@ -1,5 +1,7 @@
 bin/
 output/
+data/
+.vscode/
 *.log
 *.test
 .DS_Store
