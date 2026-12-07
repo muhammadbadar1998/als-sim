@@ -212,3 +212,5 @@ Verification ledger:
 - [2026-12-07] [UPDATE] Comparison raised to 5 seeds after a real probe. Seeds 1-5:
   Healthy 1.716, ALS-like 1.471, Release the brake 2.153, Dual rescue 3.696. The UAT now checks
   `(n=5)`.
+- [2026-12-07] [DONE] Commit `2654b85`; Draft PR
+  https://github.com/muhammadbadar1998/als-sim/pull/1.

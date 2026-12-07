@@ -171,3 +171,5 @@ Tier: T2 execution on the existing T3 design.
   of 1.53. The live stat cards still show the last single run; the table shows seed means.
 - [2026-12-07] [UPDATE] Phase-map cell labels now use a dark backing with white text, so the amber
   threshold cells meet contrast. The UAT passes with the new rendering.
+- [2026-12-07] [DONE] Commit `2654b85` pushed to `feat/als-sim`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/1.
