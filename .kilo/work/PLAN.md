@@ -293,3 +293,7 @@ Verification ledger:
 - [NOTE] No commit or Draft PR yet for this branch.
 - [2026-12-07] [DONE] Commit `4540774` pushed to `feat/eda-explore`. Draft PR:
   https://github.com/muhammadbadar1998/als-sim/pull/8.
+- [2026-12-07] [DONE] PR #8 merged into `main` as `a830fe1`. Local `main` synced and contains
+  `50d25db`. Post-merge `bash scripts/verify.sh` -> `verify: ok`; dashboard smoke ->
+  `dashboard smoke: ok`; UAT -> `dashboard uat: ok`.
+- [OPEN] Goal-definition gate remains the next decision before Phase 14 or Phase 15.
