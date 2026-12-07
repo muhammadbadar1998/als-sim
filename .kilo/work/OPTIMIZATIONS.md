@@ -56,3 +56,9 @@
 - [OBSERVED] 9x9x10 sweep: 810 runs, 120 s, 800 mitochondria, 40.0 s wall time with four workers.
 - [OBSERVED] KymoFrameJSON 5.33 us/op, 2 allocs, 9544 B; TelemetryJSON 1.77 us/op, 2 allocs,
   1008 B.
+
+## 2026-12-07 Persistence
+
+- [DONE] Run list reads only `meta.json`; raw CSV hash verification happens on detail load and raw
+  download, not during list.
+- [DONE] Records are staged in a hidden temp directory and renamed, so incomplete runs never appear.

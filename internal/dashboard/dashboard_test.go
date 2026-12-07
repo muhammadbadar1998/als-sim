@@ -74,7 +74,7 @@ func newTestServer(t *testing.T) *httptest.Server {
 	if err != nil {
 		t.Fatalf("runner: %v", err)
 	}
-	srv := dashboard.New(runner, dashboard.Config{WorkDir: dir})
+	srv := dashboard.New(runner, dashboard.Config{WorkDir: dir, DataDir: t.TempDir()})
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
 	return ts
@@ -198,7 +198,7 @@ func TestWorkDirMissing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("runner: %v", err)
 	}
-	srv := dashboard.New(runner, dashboard.Config{WorkDir: filepath.Join(t.TempDir(), "missing")})
+	srv := dashboard.New(runner, dashboard.Config{WorkDir: filepath.Join(t.TempDir(), "missing"), DataDir: t.TempDir()})
 	ts := httptest.NewServer(srv.Handler())
 	defer ts.Close()
 
@@ -757,6 +757,7 @@ func TestHTTPLogging(t *testing.T) {
 	var buf syncBuffer
 	srv := dashboard.New(runner, dashboard.Config{
 		WorkDir: dir,
+		DataDir: t.TempDir(),
 		Logger:  logging.New(&buf, "debug", "json"),
 	})
 	ts := httptest.NewServer(srv.Handler())
@@ -798,7 +799,7 @@ func TestHTTPLogging(t *testing.T) {
 
 func TestSweepManagerLogs(t *testing.T) {
 	var buf syncBuffer
-	mgr := dashboard.NewSweepManager(logging.New(&buf, "info", "json"))
+	mgr := dashboard.NewSweepManager(nil, logging.New(&buf, "info", "json"))
 	job := mgr.Start(sim.SweepConfig{
 		STMN2Min: 0.3, STMN2Max: 0.5, STMN2Steps: 2,
 		SNPHMin: 0.3, SNPHMax: 0.5, SNPHSteps: 2,

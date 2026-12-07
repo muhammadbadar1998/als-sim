@@ -21,6 +21,7 @@ const Version = "0.2.0"
 type Config struct {
 	Addr    string
 	WorkDir string
+	DataDir string
 	Logger  *slog.Logger
 }
 
@@ -30,6 +31,7 @@ type Server struct {
 	log     *slog.Logger
 	runner  *engine.Runner
 	hub     *Hub
+	runs    *RunStore
 	sweeps  *SweepManager
 	demos   *DemoManager
 	mux     *http.ServeMux
@@ -52,16 +54,31 @@ func New(runner *engine.Runner, cfg Config) *Server {
 	if cfg.WorkDir == "" {
 		cfg.WorkDir = ".kilo/work"
 	}
+	if cfg.DataDir == "" {
+		cfg.DataDir = "data"
+	}
 	if cfg.Logger == nil {
 		cfg.Logger = logging.Discard()
+	}
+	var store *RunStore
+	if st, err := NewRunStore(cfg.DataDir, cfg.Logger); err != nil {
+		cfg.Logger.Warn("run store unavailable",
+			"component", "runs",
+			"event", "run_store_error",
+			"data_dir", cfg.DataDir,
+			"err", err,
+		)
+	} else {
+		store = st
 	}
 	s := &Server{
 		cfg:               cfg,
 		log:               cfg.Logger,
 		runner:            runner,
 		hub:               NewHub(),
-		sweeps:            NewSweepManager(cfg.Logger),
-		demos:             NewDemoManager(runner, cfg.Logger),
+		runs:              store,
+		sweeps:            NewSweepManager(store, cfg.Logger),
+		demos:             NewDemoManager(store, runner, cfg.Logger),
 		mux:               http.NewServeMux(),
 		started:           time.Now().UTC(),
 		lastKymoStep:      -1,
@@ -100,6 +117,11 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/sweep/{id}/runs.csv", s.handleSweepRunsCSV)
 	s.mux.HandleFunc("POST /api/sweep/{id}/cancel", s.handleSweepCancel)
 	s.mux.HandleFunc("GET /api/calibration", s.handleCalibration)
+	s.mux.HandleFunc("GET /api/runs", s.handleRunsList)
+	s.mux.HandleFunc("GET /api/runs/{id}", s.handleRunGet)
+	s.mux.HandleFunc("GET /api/runs/{id}/runs.csv", s.handleRunCSV)
+	s.mux.HandleFunc("DELETE /api/runs/{id}", s.handleRunDelete)
+	s.mux.HandleFunc("POST /api/runs/{id}/replay", s.handleRunReplay)
 	s.mux.HandleFunc("POST /api/demo", s.handleDemoStart)
 	s.mux.HandleFunc("GET /api/demo/active", s.handleDemoActive)
 	s.mux.HandleFunc("GET /api/demo/{id}", s.handleDemoStatus)

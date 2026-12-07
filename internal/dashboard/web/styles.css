@@ -977,8 +977,13 @@ select:disabled,
   color: var(--muted);
 }
 
-#tab-validation .panel + .panel {
+#tab-validation .panel + .panel,
+#tab-runs .panel + .panel {
   margin-top: 14px;
+}
+
+.compare-table tr.is-selected td {
+  background: var(--panel-2);
 }
 
 @media (max-width: 640px) {

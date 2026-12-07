@@ -188,17 +188,19 @@ type DemoManager struct {
 	next   atomic.Uint64
 	wg     sync.WaitGroup
 	runner *engine.Runner
+	store  *RunStore
 	log    *slog.Logger
 }
 
 // NewDemoManager creates an empty manager bound to a runner.
-func NewDemoManager(runner *engine.Runner, logger *slog.Logger) *DemoManager {
+func NewDemoManager(store *RunStore, runner *engine.Runner, logger *slog.Logger) *DemoManager {
 	if logger == nil {
 		logger = logging.Discard()
 	}
 	return &DemoManager{
 		jobs:   make(map[string]*DemoJob),
 		runner: runner,
+		store:  store,
 		log:    logger,
 	}
 }
@@ -242,6 +244,19 @@ func (m *DemoManager) Start(req DemoRequest) (*DemoJob, error) {
 	go func() {
 		defer m.wg.Done()
 		job.run(ctx, m.runner, m.log)
+		if m.store != nil {
+			st := job.Snapshot()
+			if st.Status == "done" && len(st.Results) > 0 && (st.Label == "comparison" || st.Label == "validation") {
+				if _, err := m.store.SaveDemo(id, st); err != nil {
+					m.log.Warn("run save failed",
+						"component", "demo",
+						"event", "run_save_error",
+						"demo_id", id,
+						"err", err,
+					)
+				}
+			}
+		}
 		m.mu.Lock()
 		if m.active == job {
 			m.active = nil

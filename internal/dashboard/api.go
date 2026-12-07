@@ -458,6 +458,143 @@ func (s *Server) handleCalibration(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"entries": entries})
 }
 
+func (s *Server) runStore(w http.ResponseWriter) (*RunStore, bool) {
+	if s.runs == nil {
+		writeError(w, http.StatusServiceUnavailable, errors.New("run store unavailable"))
+		return nil, false
+	}
+	return s.runs, true
+}
+
+func (s *Server) handleRunsList(w http.ResponseWriter, r *http.Request) {
+	store, ok := s.runStore(w)
+	if !ok {
+		return
+	}
+	runs, err := store.List()
+	if err != nil {
+		s.log.Warn("runs list failed", "component", "runs", "event", "run_list_error",
+			"request_id", logging.RequestID(r.Context()), "err", err)
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"runs": runs})
+}
+
+func (s *Server) handleRunGet(w http.ResponseWriter, r *http.Request) {
+	store, ok := s.runStore(w)
+	if !ok {
+		return
+	}
+	rec, err := store.Load(r.PathValue("id"))
+	if errors.Is(err, ErrRunNotFound) {
+		writeError(w, http.StatusNotFound, err)
+		return
+	}
+	if err != nil {
+		s.log.Warn("run load failed", "component", "runs", "event", "run_load_error",
+			"request_id", logging.RequestID(r.Context()), "run_id", r.PathValue("id"), "err", err)
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, rec)
+}
+
+func (s *Server) handleRunCSV(w http.ResponseWriter, r *http.Request) {
+	store, ok := s.runStore(w)
+	if !ok {
+		return
+	}
+	if _, err := store.RawCSV(r.PathValue("id")); err != nil {
+		if errors.Is(err, ErrRunNotFound) {
+			writeError(w, http.StatusNotFound, err)
+			return
+		}
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", r.PathValue("id")+"-runs.csv"))
+	if err := store.WriteRawCSV(w, r.PathValue("id")); err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+	}
+}
+
+func (s *Server) handleRunDelete(w http.ResponseWriter, r *http.Request) {
+	store, ok := s.runStore(w)
+	if !ok {
+		return
+	}
+	err := store.Delete(r.PathValue("id"))
+	if errors.Is(err, ErrRunNotFound) {
+		writeError(w, http.StatusNotFound, err)
+		return
+	}
+	if err != nil {
+		s.log.Warn("run delete failed", "component", "runs", "event", "run_delete_error",
+			"request_id", logging.RequestID(r.Context()), "run_id", r.PathValue("id"), "err", err)
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) handleRunReplay(w http.ResponseWriter, r *http.Request) {
+	store, ok := s.runStore(w)
+	if !ok {
+		return
+	}
+	rec, err := store.Load(r.PathValue("id"))
+	if errors.Is(err, ErrRunNotFound) {
+		writeError(w, http.StatusNotFound, err)
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	switch rec.Kind {
+	case RunKindSweep:
+		if rec.Sweep == nil {
+			writeError(w, http.StatusUnprocessableEntity, errors.New("saved sweep has no config"))
+			return
+		}
+		job := s.sweeps.Start(rec.Sweep.Config)
+		s.log.Info("run replay", "component", "runs", "event", "run_replay",
+			"request_id", logging.RequestID(r.Context()), "run_id", rec.ID,
+			"kind", string(rec.Kind), "job_id", job.id)
+		writeJSON(w, http.StatusAccepted, map[string]any{
+			"kind":   string(RunKindSweep),
+			"id":     job.id,
+			"status": job.Progress().Status,
+		})
+	case RunKindComparison:
+		if len(rec.Steps) == 0 {
+			writeError(w, http.StatusUnprocessableEntity, errors.New("saved comparison has no steps"))
+			return
+		}
+		job, err := s.demos.Start(DemoRequest{Label: "comparison", Steps: rec.Steps})
+		if errors.Is(err, ErrDemoBusy) {
+			writeError(w, http.StatusConflict, err)
+			return
+		}
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+		s.log.Info("run replay", "component", "runs", "event", "run_replay",
+			"request_id", logging.RequestID(r.Context()), "run_id", rec.ID,
+			"kind", string(rec.Kind), "job_id", job.id)
+		writeJSON(w, http.StatusAccepted, map[string]any{
+			"kind":   string(RunKindComparison),
+			"id":     job.id,
+			"status": job.Progress().Status,
+		})
+	default:
+		writeError(w, http.StatusUnprocessableEntity, fmt.Errorf("unsupported run kind %q", rec.Kind))
+	}
+}
+
 func (s *Server) demoBusy(w http.ResponseWriter, r *http.Request) bool {
 	if !s.demos.Busy() {
 		return false

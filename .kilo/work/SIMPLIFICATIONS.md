@@ -39,3 +39,9 @@
   density; `bio.Step` no longer duplicates that work.
 - [DONE] The cargo step reuses the current bin index instead of recomputing it.
 - [DONE] `clear` replaces the manual occupancy loop.
+
+## 2026-12-07 Persistence
+
+- [DONE] One `RunStore` owns saves, list, load, delete, and raw CSV. The sweep and demo managers
+  call it after completion; no duplicate persistence paths.
+- [DONE] The Runs tab reuses the existing comparison and phase-map renderers for saved records.
