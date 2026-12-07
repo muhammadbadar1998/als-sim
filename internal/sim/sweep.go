@@ -235,7 +235,7 @@ producer:
 	}
 	res.Cells = cells
 	res.Runs = results
-	res.Boundary = PhaseBoundary(cells, cfg.SNPHSteps, cfg.STMN2Steps)
+	res.Boundary = PhaseBoundaryBootstrap(cells, cfg.SNPHSteps, cfg.STMN2Steps, 1000)
 	return res, nil
 }
 

@@ -195,7 +195,8 @@ Each cell is a replicate-averaged run.
 - **Mean ATP** colors cells around the 1.50 ATP survival threshold.
 - **Survival probability** colors cells by the fraction of seeds that survived.
 - The **0.50 boundary table** interpolates the STMN2 value where the survival fraction crosses 0.50
-  for each SNPH level. It is labeled grid-limited because it comes from a coarse grid.
+  for each SNPH level. Each crossing also has a bootstrap 95% CI from 1000 binomial resamples
+  of the cell survival outcomes. It is labeled grid-limited because it comes from a coarse grid.
 - The summary CSV has one row per cell. The per-run CSV has one row per seed, so the raw evidence is
   available.
 
@@ -349,8 +350,24 @@ Phase 15 decisions recorded after the revised screen:
 - Prioritize literature calibration for track catastrophe/repair and fission/fusion.
 - No parameter default changed.
 
-The next methodology steps are bootstrap phase-boundary intervals, stronger global
-sensitivity, and a benchmark refresh with all mechanisms enabled.
+### Bootstrap phase-boundary intervals
+
+Each sweep boundary point now carries a bootstrap 95% CI from 1000 deterministic binomial
+resamples of the cell survival outcomes. A fresh 5 x 5 x 10 sweep (250 runs, 14.0 s) gave:
+
+| SNPH | STMN2 boundary | Bootstrap 95% CI |
+|---:|---:|---:|
+| 0.05 | 0.16 | 0.05 to 0.35 |
+| 0.27 | 0.20 | 0.05 to 0.64 |
+| 0.50 | 0.20 | 0.05 to 0.54 |
+| 0.72 | 0.73 | 0.05 to 0.95 |
+| 0.95 | 0.05 | 0.05 to 0.73 |
+
+The intervals are wide, so the boundary remains grid- and replicate-limited. They quantify
+sampling uncertainty on the current grid; they do not make the boundary continuous.
+
+The remaining methodology steps are stronger global sensitivity and a benchmark refresh with
+all mechanisms enabled.
 
 ## Build and run
 

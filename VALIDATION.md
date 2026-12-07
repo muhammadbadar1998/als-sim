@@ -294,6 +294,22 @@ Phase 15 accept-or-retune decisions after the revised screen:
 
 No parameter default was changed in this phase.
 
+## Bootstrap phase-boundary intervals
+
+Sweep boundary points now include bootstrap 95% CIs from 1000 deterministic binomial
+resamples of the cell survival outcomes. A fresh 5 x 5 x 10 sweep (250 runs, 14.0 s) gave:
+
+| SNPH | STMN2 boundary | Bootstrap 95% CI | Method |
+|---:|---:|---:|---|
+| 0.05 | 0.16 | 0.05 to 0.35 | interpolated, grid-limited |
+| 0.27 | 0.20 | 0.05 to 0.64 | interpolated, grid-limited |
+| 0.50 | 0.20 | 0.05 to 0.54 | interpolated, grid-limited |
+| 0.72 | 0.73 | 0.05 to 0.95 | interpolated, grid-limited |
+| 0.95 | 0.05 | 0.05 to 0.73 | grid point |
+
+The intervals are wide and remain grid-limited. They are a sampling-uncertainty statement
+for the coarse grid, not a continuous boundary measurement.
+
 ## Limitations
 
 - The model is not clinically validated.

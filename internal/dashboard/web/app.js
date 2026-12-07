@@ -871,7 +871,7 @@ function renderBoundaryBody(bodyId, boundary) {
   if (!Array.isArray(boundary) || boundary.length === 0) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 3;
+    td.colSpan = 4;
     td.className = 'hint';
     td.textContent = 'No sweep yet.';
     tr.appendChild(td);
@@ -886,11 +886,15 @@ function renderBoundaryBody(bodyId, boundary) {
     const stmn2 = document.createElement('td');
     stmn2.className = 'num';
     stmn2.textContent = p.found ? fix(p.stmn2, 2) : '-';
+    const ci = document.createElement('td');
+    ci.className = 'num';
+    ci.textContent = p.found && Number(p.bootstrap) > 0 ? '[' + fix(p.ci95_low, 2) + ', ' + fix(p.ci95_high, 2) + ']' : '-';
     const status = document.createElement('td');
     status.textContent = p.found ? p.method : 'not crossed in grid';
     status.className = p.found ? 'verdict-ok' : 'cal-unknown';
     tr.appendChild(snph);
     tr.appendChild(stmn2);
+    tr.appendChild(ci);
     tr.appendChild(status);
     body.appendChild(tr);
   }
@@ -2184,14 +2188,15 @@ function downloadValidationReport() {
   md.push('');
   md.push('## Phase boundary');
   md.push('');
-  md.push('| SNPH | STMN2 0.5 survival boundary | Status |');
-  md.push('|---|---:|---|');
+  md.push('| SNPH | STMN2 0.5 survival boundary | Bootstrap 95% CI | Status |');
+  md.push('|---|---:|---|---|');
   const boundary = res ? res.boundary || [] : [];
   if (boundary.length === 0) {
-    md.push('| No sweep | - | - |');
+    md.push('| No sweep | - | - | - |');
   } else {
     for (const p of boundary) {
-      md.push('| ' + fix(p.snph, 2) + ' | ' + (p.found ? fix(p.stmn2, 2) : '-') + ' | ' + (p.found ? p.method : 'not crossed in grid') + ' |');
+      const ci = p.found && Number(p.bootstrap) > 0 ? '[' + fix(p.ci95_low, 2) + ', ' + fix(p.ci95_high, 2) + ']' : '-';
+      md.push('| ' + fix(p.snph, 2) + ' | ' + (p.found ? fix(p.stmn2, 2) : '-') + ' | ' + ci + ' | ' + (p.found ? p.method : 'not crossed in grid') + ' |');
     }
   }
   md.push('');
