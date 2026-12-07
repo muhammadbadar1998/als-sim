@@ -280,6 +280,78 @@ What this means, and what it does not:
 This is why the project reports intervals and survival fractions. A single mean would hide exactly
 the uncertainty the model needs to expose.
 
+## Experiment development: implementations and results
+
+The simulator grew through three mechanism phases, an exploratory ablation, a calibration audit,
+and a sensitivity screen. The full observed tables are in [`VALIDATION.md`](./VALIDATION.md);
+this section is the README-level record.
+
+### Scientific implementations
+
+- **Motor kinetics (Phase 12a):** per-cargo attached state, local ATP cost, detachment at
+  broken tracks, and reattachment.
+- **Stress field (Phase 12b):** one per-bin stress pool with production from ATP turnover,
+  clearance, diffusion, track damage, and mitochondrial damage.
+- **Fission and fusion (Phase 12c):** size-dependent ATP output, fission of damaged cargo,
+  fusion of nearby cargo, and a population cap.
+- **Exploratory ablation (Phase 13):** five mechanism configurations (`all`, `no-stress`,
+  `no-fission-fusion`, `no-motor`, `core`) by four scenarios by 10 seeds, with group means,
+  seed-paired deltas, quantiles, and correlations computed in Go.
+- **Calibration evidence audit:** every parameter is labeled `literature_range`,
+  `reference_informed`, `model_proxy`, `output_unit`, or `configuration_range`. Only motor
+  speeds carry a published range in the current context (about 0.3 to 1.0 um/s). Stress,
+  fission/fusion, SNPH/STMN2 targets, and most remaining values are authored proxies or
+  model bookkeeping, and the dashboard shows that class on the Validation tab.
+
+### Observed EDA results
+
+The 5 x 4 x 10 ablation completed 200 runs in 48.1 s. The all-mechanisms configuration
+reproduces the 10-seed comparison exactly: Healthy 1.770, ALS-like 1.060, Release the brake
+1.409, Dual rescue 2.846 ATP.
+
+- **Combination evidence:** Dual rescue is the highest mean in every configuration and has the
+  largest paired gain, +1.7858 ATP over ALS-like with 95% CI +0.881 to +2.691 and 100% of
+  seeds positive.
+- **Single-intervention limit:** Release the brake minus ALS-like is only +0.3485 ATP with
+  95% CI -0.124 to +0.821.
+- **Strongest ablation delta:** disabling fission/fusion lowers Healthy distal ATP by -0.390
+  ATP, 95% CI -0.703 to -0.077. This is the only fully one-sided configuration delta.
+- **Correlations over 200 per-run finals:** mean track integrity +0.573, jam density -0.322,
+  and the other observables at most 0.122 in magnitude. These are observational, not causal.
+- **Time to threshold caveat:** every group crosses at about 1 s because distal ATP starts
+  below threshold. Treat that field as a startup-transient marker until its definition is
+  revised.
+
+### Revised sensitivity screen and Phase 15 decisions
+
+The sensitivity job is a Morris one-at-a-time screen over live parameters. After the first
+screen hit degenerate spec minima, the step was revised to bounded multiplicative
+perturbations (half and double for positive defaults). The revised 288-run screen completed
+in 66.1 s.
+
+Top absolute effects:
+
+| Rank | Parameter | Evidence class | Effect |
+|---:|---|---|---:|
+| 1 | `atp_decay` | `output_unit` | -6.192 |
+| 2 | `track_catastrophe` | `reference_informed` | -3.349 |
+| 3 | `fusion_rescue` | `reference_informed` | +2.058 |
+| 4 | `kinesin_fast` | `literature_range` | +2.023 |
+| 5 | `atp_production` | `output_unit` | +1.833 |
+| 6 | `nmj_demand` | `output_unit` | -1.722 |
+| 7 | `health_decay` | `reference_informed` | -1.604 |
+| 9 | `stmn2` | `model_proxy` | +0.989 |
+
+Phase 15 decisions recorded after the revised screen:
+
+- Accept ATP/NMJ bookkeeping as model output units; do not retune from sensitivity.
+- Accept track, stress, fission/fusion, and motor defaults for now.
+- Prioritize literature calibration for track catastrophe/repair and fission/fusion.
+- No parameter default changed.
+
+The next methodology steps are bootstrap phase-boundary intervals, stronger global
+sensitivity, and a benchmark refresh with all mechanisms enabled.
+
 ## Build and run
 
 ```bash
@@ -367,11 +439,19 @@ The project is being delivered in phases:
    diffusion, and track and mitochondrial damage.
 8. **Mitochondrial fission and fusion** (done): size-dependent ATP output, fission of damaged
    cargo, fusion of nearby cargo, and a population cap.
+9. **Exploratory data analysis** (done): mechanism ablation, group summaries, seed-paired
+   deltas, quantiles, correlations, Explore tab, and goal-definition gate.
+10. **Goal and calibration** (done): selected goal recorded, calibration evidence classes,
+    Morris sensitivity screening, revised bounded-step screen, and Phase 15 accept-or-retune
+    decisions.
+11. **Goal-aligned demo v2** (done): guided demo copy and takeaway state the combination goal
+    with server-computed paired-effect evidence.
 
-The main program plan is complete. The program plan is in
-`.kilo/plans/1796615968069-scientific-program-plan.md`. The Phase 12a plan is in
-`.kilo/plans/1796615968070-motor-kinetics-plan.md`. The Phase 12b and 12c plans are in the program
-plan.
+The remaining program work is bootstrap phase-boundary intervals, stronger global sensitivity,
+a benchmark refresh with all mechanisms enabled, and one new literature-grounded biology
+hypothesis. The program plan is in `.kilo/plans/1796615968069-scientific-program-plan.md`.
+The Phase 12a plan is in `.kilo/plans/1796615968070-motor-kinetics-plan.md`. The Phase 12b and
+12c plans are in the program plan.
 
 ## Logging
 
@@ -396,6 +476,9 @@ parameter and preset actions, sweeps, and work-doc failures all emit events. The
   `GET /api/sweep/{id}/runs.csv`
 - `POST /api/demo`, `GET /api/demo/active`, `GET /api/demo/{id}`,
   `GET /api/demo/{id}/events`, `POST /api/demo/{id}/cancel`
+- `POST /api/eda/ablation`, `GET /api/eda/latest`, `GET /api/runs/{id}/eda.csv`,
+  `GET /api/runs/{id}/eda.md`
+- `POST /api/sensitivity`
 - `GET /api/calibration`
 - `GET /api/runs`, `GET /api/runs/{id}`, `GET /api/runs/{id}/runs.csv`,
   `DELETE /api/runs/{id}`, `POST /api/runs/{id}/replay`
@@ -449,7 +532,10 @@ capability is not complete until it appears there.
   replicate-limited.
 - The phase boundary is interpolated on a coarse grid, not measured.
 - The four scenarios are preset points, not a continuous clinical population.
-- The next phases add persistence and one new biology mechanism. Neither changes the existing
+- Sensitivity rankings are within-model screening results, not causal effects. Output-unit and
+  model-proxy parameters must not be treated as measured biology.
+- The next phases add bootstrap boundary intervals, stronger global sensitivity, a benchmark
+  refresh, and one new literature-grounded biology mechanism. None changes the existing
   calibration without a recorded validation run.
 
 ## Scientific references
