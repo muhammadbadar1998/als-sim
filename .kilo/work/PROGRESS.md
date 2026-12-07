@@ -245,3 +245,5 @@ Tier: T2 execution on the existing T3 design.
 - [OBSERVED] `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok` with the saved-run check.
 - [OBSERVED] `bash scripts/verify.sh` -> `verify: ok`.
 - [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `74b0347` pushed to `feat/experiment-persistence`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/4.
