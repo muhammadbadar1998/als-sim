@@ -221,3 +221,5 @@ Tier: T2 execution on the existing T3 design.
 - [NOTE] `state.Obs` mean fields are updated by `engine.ObserveState`; direct callers must call
   `Observe` at telemetry boundaries.
 - [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `49145f8` pushed to `feat/performance-scale`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/3.
