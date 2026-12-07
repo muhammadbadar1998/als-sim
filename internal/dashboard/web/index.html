@@ -22,6 +22,7 @@
     <button class="tab is-active" role="tab" id="tab-live-btn" aria-controls="tab-live" aria-selected="true" data-tab="live" type="button">Live simulation</button>
     <button class="tab" role="tab" id="tab-config-btn" aria-controls="tab-config" aria-selected="false" data-tab="config" type="button">Config and sweep</button>
     <button class="tab" role="tab" id="tab-validation-btn" aria-controls="tab-validation" aria-selected="false" data-tab="validation" type="button">Validation</button>
+    <button class="tab" role="tab" id="tab-explore-btn" aria-controls="tab-explore" aria-selected="false" data-tab="explore" type="button">Explore</button>
     <button class="tab" role="tab" id="tab-runs-btn" aria-controls="tab-runs" aria-selected="false" data-tab="runs" type="button">Runs</button>
     <button class="tab" role="tab" id="tab-engineering-btn" aria-controls="tab-engineering" aria-selected="false" data-tab="engineering" type="button">Engineering progress</button>
   </nav>
@@ -267,6 +268,87 @@
           <table class="compare-table">
             <thead><tr><th scope="col">Paired effect</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">95% CI</th><th scope="col">Positive seeds</th></tr></thead>
             <tbody id="validation-paired-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tabpanel hidden" id="tab-explore" role="tabpanel" aria-labelledby="tab-explore-btn">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Mechanism ablation</h2>
+          <span class="hint">Five configurations, four scenarios, common seeds.</span>
+        </div>
+        <p class="hint">Each configuration disables one mechanism family, or all three, on top of the scenario presets. The reference is all mechanisms at their defaults.</p>
+        <form id="eda-form" class="formgrid">
+          <label for="eda-seeds">Seeds per cell<input id="eda-seeds" type="number" min="1" max="20" step="1" value="10"></label>
+          <label for="eda-duration">Duration (s)<input id="eda-duration" type="number" min="1" max="600" step="1" value="120"></label>
+          <label for="eda-seed">Base seed<input id="eda-seed" type="number" min="1" step="1" value="1"></label>
+          <button id="btn-eda-start" class="btn primary span-all" type="submit">Run ablation</button>
+        </form>
+        <p class="status-line" id="eda-state" aria-live="polite">No ablation yet. Run the ablation to characterize each mechanism.</p>
+        <div class="progresswrap">
+          <progress id="eda-progress" value="0" max="1" aria-label="Ablation progress"></progress>
+          <span class="hint" id="eda-progress-label">idle</span>
+        </div>
+        <div class="btnrow">
+          <button id="btn-eda-cancel" class="btn danger" type="button" hidden>Cancel ablation</button>
+          <a id="eda-summary-csv" class="btn" href="#" hidden>Download summary CSV</a>
+          <a id="eda-runs-csv" class="btn" href="#" hidden>Download per-run CSV</a>
+          <a id="eda-report" class="btn" href="#" hidden>Download report</a>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Ablation groups</h2><span class="hint" id="eda-groups-hint">No results yet.</span></div>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">Configuration</th><th scope="col">Scenario</th><th scope="col">n</th><th scope="col">Mean ATP</th><th scope="col">95% CI</th><th scope="col">Survival</th><th scope="col">ATP p10</th><th scope="col">ATP p50</th><th scope="col">ATP p90</th><th scope="col">Verdict</th></tr></thead>
+            <tbody id="eda-ablation-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid two align-start">
+        <figure class="panel">
+          <figcaption>Distal ATP distribution <span class="hint">p10 to p90, median tick</span></figcaption>
+          <div class="eda-scenario-row">
+            <label class="field inline" for="eda-scenario">Scenario
+              <select id="eda-scenario" aria-label="Scenario for distribution"></select>
+            </label>
+          </div>
+          <canvas id="eda-distribution" width="1000" height="260" aria-label="Distal ATP distribution by configuration"></canvas>
+        </figure>
+        <div class="panel">
+          <h2>Correlations with distal ATP</h2>
+          <p class="hint">Pearson r over per-run finals. Observational, not causal.</p>
+          <div class="tablewrap">
+            <table class="compare-table">
+              <thead><tr><th scope="col">Observable</th><th scope="col">n</th><th scope="col">Pearson r</th></tr></thead>
+              <tbody id="eda-correlation-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Configuration deltas vs all mechanisms</h2>
+        <p class="hint">Paired by seed. A positive delta means the disabled mechanism was lowering distal ATP.</p>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">Delta</th><th scope="col">Scenario</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">95% CI</th><th scope="col">Positive seeds</th></tr></thead>
+            <tbody id="eda-delta-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Time to survival threshold</h2>
+        <p class="hint">First telemetry sample below the distal ATP threshold. A run that never crosses reports the full duration.</p>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">Configuration</th><th scope="col">Scenario</th><th scope="col">p10 (s)</th><th scope="col">p50 (s)</th><th scope="col">p90 (s)</th><th scope="col">Crossed</th></tr></thead>
+            <tbody id="eda-ttt-body"></tbody>
           </table>
         </div>
       </div>

@@ -978,8 +978,13 @@ select:disabled,
 }
 
 #tab-validation .panel + .panel,
+#tab-explore .panel + .panel,
 #tab-runs .panel + .panel {
   margin-top: 14px;
+}
+
+.eda-scenario-row {
+  margin-bottom: 10px;
 }
 
 .compare-table tr.is-selected td {

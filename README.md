@@ -132,14 +132,19 @@ release. A cell is one parameter combination, run several times with different s
 
 ## How to read the dashboard
 
-The dashboard has five tabs:
+The dashboard has six tabs:
 
 1. **Live:** the current axon, kymograph, statistics, and the presenter demo.
 2. **Config and sweep:** parameters, presets, the STMN2 x SNPH sweep, and CSV exports.
 3. **Validation:** calibration, reproducibility, the phase boundary, paired effects, and the
    report download.
-4. **Runs:** saved sweeps and comparisons, with replay, comparison, delete, and raw CSV.
-5. **Engineering:** the six work trackers.
+4. **Explore:** the Phase 13 mechanism ablation. It runs five configurations by four scenarios
+   by up to 20 seeds and reports group means and intervals, seed-paired configuration deltas,
+   distal ATP quantiles, time to threshold, correlations, and CSV and report downloads. The
+   ablation is exploratory and does not change any parameter default.
+5. **Runs:** saved sweeps, comparisons, and ablations, with replay, comparison, delete, and
+   raw CSV.
+6. **Engineering:** the six work trackers.
 
 ### Live simulation
 
@@ -207,7 +212,7 @@ build step.
 
 ### Saved runs and replay
 
-Completed sweeps and comparisons are saved automatically. A cancelled or failed job is not saved,
+Completed sweeps, comparisons, and ablations are saved automatically. A cancelled or failed job is not saved,
 and the guided single-step demo does not create a library entry. Each saved run has a summary and a
 raw per-run CSV, so the aggregate and the underlying evidence stay together.
 

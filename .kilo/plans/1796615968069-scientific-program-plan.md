@@ -562,3 +562,220 @@ phase boundary. Do not compare the old model's numbers as if they were current.
 8. Run the full gate and UAT; commit, push, and open the Draft PR.
 
 After 12b is merged, the remaining program item is Phase 12c mitochondrial fission and fusion.
+
+## Status after Phase 12c (2026-12-07)
+
+- Phase 12c fission and fusion is implemented and validated. Draft PR #7, commit `aadeeed`. The
+  implementation followed the Phase 12 outline in this file; no separate 12c plan section was
+  written.
+- The first program (Phases 9 to 12c) is complete.
+
+## Program 2: Exploration, goal definition, and alignment
+
+**Context:** the user requested four follow-on workstreams (recalibration and sensitivity, validation
+hardening, performance re-benchmark, and a new biology hypothesis), a better demo, and one project
+goal that the plan, demo, README, and effort all serve. The user asked for exploratory data analysis
+first, then the goal.
+
+**Sequencing rationale:** EDA first. The three mechanisms interact, fusion raises ATP and stress,
+and the paired release effect crosses zero. The goal cannot be chosen from the current summary
+tables. The demo, README, and later phases must not be reworked before the goal exists.
+
+### Phase 13: Exploratory data analysis (implementation-ready)
+
+**Goal:** characterize the three-mechanism model with real, reproducible data so the project goal
+can be defined, without changing any parameter default.
+
+**Tier:** T3 for the analysis design, T2 for implementation. Escalation trigger: an ablation run
+that cannot finish within the job budget, or a correlation that is not reproducible across seeds.
+
+**Branch:** `feat/eda-explore` from updated `main` after PR #7 is merged.
+
+**Questions the EDA must answer**
+
+1. How much does each mechanism contribute to distal ATP, survival, and the paired release effect?
+2. What is the seed distribution of distal ATP and of the time to cross the survival threshold?
+3. Which observables correlate with distal ATP across runs?
+4. How does the 0.50 phase boundary move with each mechanism on or off?
+
+**Decisions**
+
+- Reuse the demo job for the ablation. Add two fields to `DemoStep`: a `config` label and an
+  optional parameter `overrides` map applied on top of the preset.
+- Ablation configurations and their overrides:
+  - `all`: no overrides.
+  - `no-stress`: `stress_production` 0, `stress_track_damage` 0, `stress_mito_damage` 0.
+  - `no-fission-fusion`: `fission_rate` 0, `fusion_rate` 0.
+  - `no-motor`: `motor_atp_cost` 0, `motor_detach` 0, `motor_attach` 10.
+  - `core`: all of the above.
+- Four scenarios by 10 seeds per configuration is 200 runs in one job. Raise `demoMaxSteps` to 400.
+- Group summaries by configuration and scenario. Compute configuration deltas per scenario and
+  seed, for example `all` minus `no-stress` for the release scenario.
+- Pearson correlation between distal ATP and each of mean track integrity, jam density, mean
+  mitochondrial health, mean stress, mean size, and attached fraction, computed in Go over per-run
+  finals.
+- Time to threshold is the first telemetry sample where distal ATP falls below the threshold, taken
+  from the runner history of each demo step. If it never crosses, the value is the run duration.
+- Every EDA job is saved as a run and exported as CSV and a Markdown report. No parameter default
+  changes in this phase.
+
+**Deliverables**
+
+1. **Ablation job**
+   - `DemoStep.Config` and `DemoStep.Overrides`.
+   - `POST /api/eda/ablation` builds the 200-step job and starts it through the demo manager.
+   - Summaries grouped by config and scenario, with configuration deltas and a per-config verdict.
+   - `demoMaxSteps` 400; progress, ETA, and cancel as the demo job already has.
+
+2. **Per-run distributions and time to threshold**
+   - `DemoResult` gains `config`, `time_to_threshold`, and `crossed_threshold`.
+   - Quantiles (p10, p50, p90) for distal ATP and time to threshold per config and scenario.
+
+3. **Correlation table**
+   - Pearson r per observable against distal ATP, with n, computed in Go and returned in the status.
+
+4. **Explore tab**
+   - A fifth dashboard tab `Explore` with:
+     - a `Run ablation` button, progress, and cancel;
+     - an ablation table (config by scenario, mean ATP, survival, paired release delta);
+     - a per-scenario distal ATP distribution chart and a time-to-threshold summary;
+     - a correlation table;
+     - summary CSV, per-run CSV, and report download;
+     - empty, loading, cancelled, and error states.
+   - The tab reads the latest ablation run from the run store on open.
+
+5. **EDA report**
+   - A Markdown export with the ablation, quantiles, correlations, and the observed findings.
+
+6. **Goal-definition gate**
+   - After the report exists, the implementation agent stops and presents the candidate goal
+     statements with the supporting evidence. The user selects or refines one.
+   - The selected goal is written into this plan, `README.md`, and the project goal section of
+     `.kilo/AGENTS.md` or `.kilo/BIO_CONTEXT.md`, and the demo v2 copy follows it.
+   - No goal rewrite of the demo or README happens before this gate.
+   - Candidate statements and their evidence tests:
+     - `Survival requires track repair`: dual rescue clears the threshold and the release-only
+       paired effect stays below the threshold or its interval crosses zero.
+     - `Combination beats single intervention`: the dual-rescue paired effect is above zero and
+       larger than the release effect.
+     - `A calibrated instrument, not a claim`: chosen when no claim is stable across the ablation.
+
+**Target files**
+
+| Path | Change |
+|---|---|
+| `internal/dashboard/demo.go` | Step config and overrides, result fields, grouping, deltas, correlations, quantiles, step cap. |
+| `internal/dashboard/demo_test.go` | Ablation grouping, deltas, correlations, quantiles, time to threshold. |
+| `internal/dashboard/api.go`, `server.go` | `POST /api/eda/ablation` route and handler. |
+| `internal/dashboard/runstore.go` | Ablation run records and CSV columns. |
+| `internal/dashboard/web/index.html`, `app.js`, `styles.css` | Explore tab, charts, tables, states. |
+| `README.md`, `VALIDATION.md` | EDA method and observed findings. |
+| `.kilo/work/*.md` | Append-only phase record. |
+
+**Definition of Done**
+
+- [ ] The five ablation configurations run in one job with progress and cancel.
+- [ ] Summaries group by config and scenario, with configuration deltas.
+- [ ] Quantiles, time to threshold, and correlations are computed in Go and shown in the dashboard.
+- [ ] The Explore tab has empty, loading, cancelled, and error states and no dead controls.
+- [ ] Ablation runs are saved and reloadable from the Runs tab.
+- [ ] The EDA report exports real data only.
+- [ ] `gofmt -l .`, `go vet ./...`, `go test ./...`, `go test -race ./...`, build, verify, smoke,
+      and UAT pass.
+- [ ] The goal-definition gate is presented to the user with evidence before any demo or README
+      goal rewrite.
+
+**Verification ledger**
+
+| Deliverable | Command | Expected | Observed |
+|---|---|---|---|
+| Ablation job | `go test ./internal/dashboard -run TestAblation` | 200 steps, grouped summaries, deltas | TODO |
+| Distributions | `go test ./internal/dashboard -run TestQuantiles` | p10/p50/p90 and time to threshold | TODO |
+| Correlations | `go test ./internal/dashboard -run TestCorrelations` | known Pearson r | TODO |
+| Persistence | `go test ./internal/dashboard -run TestRunStore` | ablation CSV and record | TODO |
+| Full gate | `bash scripts/verify.sh` | `verify: ok` | TODO |
+| Smoke | `bash scripts/dashboard_smoke.sh` | `dashboard smoke: ok` | TODO |
+| Browser UAT | `bash scripts/dashboard_uat.sh` | Explore tab, no console errors | TODO |
+
+**Out of scope**
+
+- Changing any parameter default.
+- Retuning, new biology, performance work, and demo copy.
+- A clinical claim or an external validation.
+
+**Open questions with recommended defaults**
+
+1. Ablation set: the five configurations above. Recommended: yes.
+2. Seeds per configuration: 10, so 200 runs. Recommended: yes; raise to 20 only if the job budget
+   allows.
+3. Correlation method: Pearson on per-run finals. Recommended: yes.
+4. Reusing the demo job with step overrides instead of a new manager. Recommended: yes.
+
+**Ordered tasks**
+
+1. Sync `main` after PR #7 and create `feat/eda-explore`.
+2. Add step config and overrides, result fields, and the step cap; update tests.
+3. Add grouping by config, configuration deltas, quantiles, time to threshold, and correlations.
+4. Add the ablation route and the store fields.
+5. Add the Explore tab with tables, charts, states, and downloads.
+6. Run the ablation, write the EDA report, and update `VALIDATION.md` and the work docs.
+7. Run the full gate and UAT; commit, push, and open the Draft PR.
+8. Present the goal-definition gate to the user and stop for the decision.
+
+### Phase 14: Goal-aligned demo v2 and README (outline)
+
+- Rewrite the presenter demo copy, step claims, takeaway wording, and README narrative to the goal
+  chosen at the gate.
+- Keep every number server-computed; add an evidence line per demo step.
+- Acceptance: the demo, README, and plan state the same goal and the same evidence.
+- Detailed plan after the gate.
+
+### Phase 15: Recalibration and sensitivity (outline)
+
+- Use the EDA ablation and deltas to decide whether to retune the stress, fission/fusion, or motor
+  defaults, or to accept the current behavior.
+- Record every retune with the observed reason and a fresh 5x5x10 and 10-seed validation.
+- Acceptance: a recorded decision per mechanism, no silent default change, and a fresh validation.
+- Detailed plan after the gate.
+
+### Phase 16: Validation hardening (outline)
+
+- Raise replicates to 20 per cell where the budget allows.
+- Add a bootstrap confidence interval for the 0.50 phase boundary.
+- Add a factorial or Sobol sensitivity across all parameters.
+- Acceptance: boundary intervals, sensitivity ranking, and a documented runtime budget.
+- Detailed plan at phase start.
+
+### Phase 17: Performance re-benchmark and scale (outline)
+
+- Re-run the 9x9x10 benchmark with all three mechanisms, profile the step, and optimize if the
+  scale budget is exceeded.
+- Refresh the README benchmark table and the scale budget.
+- Acceptance: a current benchmark table, no determinism or race regression.
+- Detailed plan at phase start.
+
+### Phase 18: New biology hypothesis (outline)
+
+- Choose one hypothesis with a clear mechanism and reference ranges, informed by the EDA and the
+  goal.
+- Add parameters, observables, dashboard views, tests, and a fresh validation.
+- Acceptance: the same bar as Phases 12a to 12c.
+- Detailed plan at phase start.
+
+## Status after Phase 13 EDA (2026-12-07)
+
+- Phase 13 is implemented on `feat/eda-explore`: five-config ablation job, group summaries,
+  seed-paired deltas, quantiles, correlations, Explore tab, saved ablation runs, summary CSV,
+  per-run CSV, and Markdown report.
+- A full 5 x 4 x 10 ablation completed in 48.1 s. The observed tables are in `VALIDATION.md`
+  and the exported EDA report.
+- All-mechanisms means reproduce the 10-seed comparison. Dual rescue is highest in every
+  configuration. The only entirely one-sided delta is no-fission/fusion Healthy,
+  -0.390 ATP (-0.703 to -0.077). Track integrity correlates most strongly with distal ATP
+  at +0.573 over 200 runs.
+- Time to threshold is recorded but non-discriminating: every group crosses at 1.0/1.0/1.1 s
+  because distal ATP starts below threshold. Do not use it for the goal decision until its
+  definition is revised.
+- The goal-definition gate is the next action: present the candidate goal statements from
+  the Phase 13 plan with this evidence and wait for the user selection before demo v2,
+  README goal copy, or Phase 15 recalibration.

@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	demoMaxSteps    = 40
+	demoMaxSteps    = 400
 	demoMaxDuration = 600.0
 	demoMaxPace     = 16.0
 	demoChunkTicks  = 100
@@ -31,11 +31,13 @@ var ErrDemoBusy = errors.New("demo already running")
 
 // DemoStep is one scenario in a demo request.
 type DemoStep struct {
-	Label     string  `json:"label"`
-	Preset    string  `json:"preset"`
-	Seed      int64   `json:"seed"`
-	DurationS float64 `json:"duration_s"`
-	Pace      float64 `json:"pace"`
+	Label     string        `json:"label"`
+	Preset    string        `json:"preset"`
+	Seed      int64         `json:"seed"`
+	DurationS float64       `json:"duration_s"`
+	Pace      float64       `json:"pace"`
+	Config    string        `json:"config,omitempty"`
+	Overrides engine.Params `json:"overrides,omitempty"`
 }
 
 // DemoRequest is a request to run one or more demo scenarios.
@@ -79,6 +81,7 @@ func (r DemoRequest) normalize() (DemoRequest, error) {
 		if s.Seed <= 0 {
 			s.Seed = 1
 		}
+		s.Config = strings.TrimSpace(s.Config)
 		if strings.TrimSpace(s.Label) == "" {
 			s.Label = preset.Label
 		}
@@ -93,6 +96,7 @@ func (r DemoRequest) normalize() (DemoRequest, error) {
 type DemoResult struct {
 	Label              string  `json:"label"`
 	Preset             string  `json:"preset"`
+	Config             string  `json:"config,omitempty"`
 	Seed               int64   `json:"seed"`
 	DurationS          float64 `json:"duration_s"`
 	DistalATP          float64 `json:"distal_atp"`
@@ -109,6 +113,8 @@ type DemoResult struct {
 	Fused              int     `json:"fused"`
 	Fissioned          int     `json:"fissioned"`
 	Threshold          float64 `json:"threshold"`
+	TimeToThreshold    float64 `json:"time_to_threshold"`
+	CrossedThreshold   bool    `json:"crossed_threshold"`
 	Verdict            string  `json:"verdict"`
 	WallMS             float64 `json:"wall_ms"`
 }
@@ -160,6 +166,7 @@ type DemoStatus struct {
 	Results   []DemoResult   `json:"results"`
 	Summaries []DemoSummary  `json:"summaries,omitempty"`
 	Paired    []PairedEffect `json:"paired,omitempty"`
+	EDA       *EDAResult     `json:"eda,omitempty"`
 	Error     string         `json:"error,omitempty"`
 	Started   string         `json:"started"`
 	Finished  string         `json:"finished,omitempty"`
@@ -181,6 +188,7 @@ type DemoJob struct {
 	results   []DemoResult
 	summaries []DemoSummary
 	paired    []PairedEffect
+	eda       *EDAResult
 	err       string
 	finished  time.Time
 	subs      map[chan DemoProgress]struct{}
@@ -211,10 +219,37 @@ func NewDemoManager(store *RunStore, runner *engine.Runner, logger *slog.Logger)
 	}
 }
 
+func (m *DemoManager) validateStepOverrides(steps []DemoStep) error {
+	if m.runner == nil {
+		return nil
+	}
+	specs := m.runner.Specs()
+	for i, s := range steps {
+		if len(s.Overrides) == 0 {
+			continue
+		}
+		preset, ok := sim.PresetByName(s.Preset)
+		if !ok {
+			return fmt.Errorf("step %d has unknown preset %q", i+1, s.Preset)
+		}
+		p := preset.Params()
+		for k, v := range s.Overrides {
+			p[k] = v
+		}
+		if err := engine.ValidateParams(specs, p); err != nil {
+			return fmt.Errorf("step %d: %w", i+1, err)
+		}
+	}
+	return nil
+}
+
 // Start validates a request, starts a background job, and returns it.
 func (m *DemoManager) Start(req DemoRequest) (*DemoJob, error) {
 	req, err := req.normalize()
 	if err != nil {
+		return nil, err
+	}
+	if err := m.validateStepOverrides(req.Steps); err != nil {
 		return nil, err
 	}
 	m.mu.Lock()
@@ -252,8 +287,14 @@ func (m *DemoManager) Start(req DemoRequest) (*DemoJob, error) {
 		job.run(ctx, m.runner, m.log)
 		if m.store != nil {
 			st := job.Snapshot()
-			if st.Status == "done" && len(st.Results) > 0 && (st.Label == "comparison" || st.Label == "validation") {
-				if _, err := m.store.SaveDemo(id, st); err != nil {
+			if st.Status == "done" && len(st.Results) > 0 && (st.Label == "comparison" || st.Label == "validation" || st.Label == "ablation") {
+				var err error
+				if st.Label == "ablation" {
+					_, err = m.store.SaveAblation(id, st)
+				} else {
+					_, err = m.store.SaveDemo(id, st)
+				}
+				if err != nil {
 					m.log.Warn("run save failed",
 						"component", "demo",
 						"event", "run_save_error",
@@ -333,7 +374,11 @@ func (j *DemoJob) run(ctx context.Context, runner *engine.Runner, log *slog.Logg
 		}
 		j.stepStart(i, step, log)
 		runner.Pause()
-		if err := runner.SetParams(preset.Params()); err != nil {
+		params := preset.Params()
+		for k, v := range step.Overrides {
+			params[k] = v
+		}
+		if err := runner.SetParams(params); err != nil {
 			j.fail(fmt.Errorf("apply preset %q: %w", step.Preset, err), log)
 			return
 		}
@@ -401,9 +446,11 @@ func (j *DemoJob) run(ctx context.Context, runner *engine.Runner, log *slog.Logg
 		if tel.DistalATP >= threshold && tel.NMJHealth >= 0.5 {
 			verdict = "Survives"
 		}
+		timeToThreshold, crossedThreshold := timeToThreshold(runner, threshold, step.DurationS)
 		result := DemoResult{
 			Label:              step.Label,
 			Preset:             step.Preset,
+			Config:             step.Config,
 			Seed:               step.Seed,
 			DurationS:          step.DurationS,
 			DistalATP:          tel.DistalATP,
@@ -420,12 +467,29 @@ func (j *DemoJob) run(ctx context.Context, runner *engine.Runner, log *slog.Logg
 			Fused:              tel.Fused,
 			Fissioned:          tel.Fissioned,
 			Threshold:          threshold,
+			TimeToThreshold:    timeToThreshold,
+			CrossedThreshold:   crossedThreshold,
 			Verdict:            verdict,
 			WallMS:             float64(time.Since(stepStart).Microseconds()) / 1000,
 		}
 		j.stepDone(i, step, result, log)
 	}
 	j.finish(log)
+}
+
+func timeToThreshold(runner *engine.Runner, threshold, duration float64) (float64, bool) {
+	for _, tel := range runner.History() {
+		if tel.DistalATP < threshold {
+			if tel.Time < 0 {
+				return 0, true
+			}
+			if tel.Time > duration {
+				return duration, true
+			}
+			return tel.Time, true
+		}
+	}
+	return duration, false
 }
 
 func demoResultSample(r DemoResult) sim.Sample {
@@ -623,6 +687,14 @@ func (j *DemoJob) stepDone(i int, step DemoStep, result DemoResult, log *slog.Lo
 func (j *DemoJob) finish(log *slog.Logger) {
 	j.mu.Lock()
 	j.summaries, j.paired = summarizeDemo(j.results)
+	j.eda = nil
+	for _, r := range j.results {
+		if r.Config != "" {
+			eda := SummarizeEDA(j.results)
+			j.eda = &eda
+			break
+		}
+	}
 	j.status = "done"
 	j.done = j.total
 	ev := j.progressLocked("done", -1, 0)
@@ -694,6 +766,18 @@ func (j *DemoJob) Cancel() {
 func (j *DemoJob) Snapshot() DemoStatus {
 	j.mu.RLock()
 	defer j.mu.RUnlock()
+	var eda *EDAResult
+	if j.eda != nil {
+		cp := *j.eda
+		cp.Configs = append([]EDAConfig(nil), j.eda.Configs...)
+		for i := range cp.Configs {
+			cp.Configs[i].Overrides = engine.CloneParams(j.eda.Configs[i].Overrides)
+		}
+		cp.Groups = append([]EDAGroup(nil), j.eda.Groups...)
+		cp.Deltas = append([]EDADelta(nil), j.eda.Deltas...)
+		cp.Correlations = append([]EDACorrelation(nil), j.eda.Correlations...)
+		eda = &cp
+	}
 	out := DemoStatus{
 		ID:        j.id,
 		Label:     j.label,
@@ -705,6 +789,7 @@ func (j *DemoJob) Snapshot() DemoStatus {
 		Results:   append([]DemoResult(nil), j.results...),
 		Summaries: append([]DemoSummary(nil), j.summaries...),
 		Paired:    append([]PairedEffect(nil), j.paired...),
+		EDA:       eda,
 		Error:     j.err,
 		Started:   j.started.Format(time.RFC3339),
 	}
