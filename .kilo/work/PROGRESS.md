@@ -430,3 +430,4 @@ Tier: T2 execution on the existing T3 design.
 - [FINDING] Sobol remains noisy at this sample size (`track_repair` total is negative). Present
   it as a prioritization screen, not a precise apportionment.
 - [NOTE] No commit yet for the Sobol changes on this branch.
+- [2026-12-07] [DONE] Commit `015bc16` pushed to `feat/global-sensitivity` (PR #14).

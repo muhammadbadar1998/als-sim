@@ -366,3 +366,4 @@ Verification ledger:
 - [OPEN] Next rigor iteration: quasi-random Sobol sequences and larger base samples, then the
   Phase 17 benchmark refresh.
 - [NOTE] No commit yet for the Sobol changes on this branch.
+- [2026-12-07] [DONE] Commit `015bc16` pushed to `feat/global-sensitivity` (PR #14).
