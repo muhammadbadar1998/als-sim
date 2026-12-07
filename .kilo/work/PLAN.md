@@ -314,3 +314,5 @@ Verification ledger:
 - [NOTE] No commit or Draft PR yet for this branch.
 - [OPEN] Next methodology iteration: bounded relative/log sensitivity steps, bootstrap phase
   boundary intervals, then Phase 15 accept-or-retune decisions per mechanism.
+- [2026-12-07] [DONE] Commit `c84c1ac` pushed to `feat/goal-calibration`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/10.

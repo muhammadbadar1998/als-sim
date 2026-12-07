@@ -367,3 +367,5 @@ Tier: T2 execution on the existing T3 design.
 - [FINDING] The current sensitivity step can hit spec-minimum degeneracies such as zero ATP
   decay. The next iteration must use bounded relative/log steps before ranking mechanisms.
 - [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `c84c1ac` pushed to `feat/goal-calibration`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/10.
