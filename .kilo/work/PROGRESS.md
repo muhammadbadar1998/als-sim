@@ -416,3 +416,5 @@ Tier: T2 execution on the existing T3 design.
   -0.424, `atp_production` +0.382, `nmj_demand` -0.289, `dynein_slow` -0.288, and
   `kinesin_fast` +0.251. `stmn2` is +0.089 across the joint sample.
 - [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `4707560` pushed to `feat/global-sensitivity`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/14.

@@ -354,3 +354,5 @@ Verification ledger:
   across the joint sample (+0.089 Spearman).
 - [OPEN] Next: Phase 17 benchmark refresh with all mechanisms enabled.
 - [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `4707560` pushed to `feat/global-sensitivity`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/14.
