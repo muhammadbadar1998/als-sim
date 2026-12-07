@@ -22,6 +22,17 @@ const state = {
   calibration: [],
   calibrationError: '',
   runs: { list: [], selected: null },
+  eda: {
+    id: null,
+    es: null,
+    timer: null,
+    running: false,
+    applied: null,
+    result: null,
+    runId: null,
+    loaded: false,
+    scenario: 'baseline',
+  },
   demo: {
     id: null,
     es: null,
@@ -108,6 +119,7 @@ function selectTab(name) {
   });
   if (name === 'config') loadConfig();
   if (name === 'validation') loadValidation();
+  if (name === 'explore') loadExplore();
   if (name === 'runs') loadRuns();
   if (name === 'engineering' && !state.work) loadWork();
 }
@@ -1277,7 +1289,7 @@ function setDemoBusy(busy) {
     'btn-play', 'btn-step', 'btn-reset', 'btn-seed', 'seed', 'speed',
     'btn-apply', 'btn-defaults', 'btn-export', 'btn-preset', 'preset-select',
     'btn-sweep', 'btn-compare', 'btn-phase', 'btn-compare-clear', 'btn-compare-csv',
-    'btn-validation-run',
+    'btn-validation-run', 'btn-eda-start', 'eda-seeds', 'eda-duration', 'eda-seed', 'eda-scenario',
   ];
   for (const id of ids) {
     const el = $(id);
@@ -1288,6 +1300,8 @@ function setDemoBusy(busy) {
   if (fileLabel) fileLabel.classList.toggle('is-disabled', busy);
   const cancel = $('btn-demo-cancel');
   if (cancel) cancel.hidden = !busy;
+  const edaCancel = $('btn-eda-cancel');
+  if (edaCancel) edaCancel.hidden = !busy;
   updateDemoButtons();
 }
 
@@ -1846,6 +1860,20 @@ async function resumeActiveDemo() {
     if (r.status === 204 || !r.ok) return;
     const st = await r.json();
     if (!st || !st.id) return;
+    if (st.label === 'ablation') {
+      state.eda.id = st.id;
+      state.eda.running = st.status === 'running';
+      setDemoBusy(state.eda.running);
+      updateEDAProgress(st);
+      if (st.status === 'running') {
+        subscribeEDA(st.id);
+      } else if (state.eda.applied !== st.id) {
+        state.eda.applied = st.id;
+        applyEDAResults(st);
+        refreshEDALinks();
+      }
+      return;
+    }
     state.demo.id = st.id;
     state.demo.label = st.label || '';
     state.demo.mode = st.label || '';
@@ -2150,6 +2178,439 @@ function downloadValidationReport() {
   downloadText('als-validation.md', md.join('\n'), 'text/markdown');
 }
 
+const RUN_KIND_ABLATION = 'ablation';
+
+function emptyBody(bodyId, cols, text) {
+  const body = $(bodyId);
+  if (!body) return;
+  body.textContent = '';
+  const tr = document.createElement('tr');
+  const td = document.createElement('td');
+  td.colSpan = cols;
+  td.className = 'hint';
+  td.textContent = text;
+  tr.appendChild(td);
+  body.appendChild(tr);
+}
+
+function setEDALinks(runId) {
+  state.eda.runId = runId || null;
+  const links = [
+    ['eda-summary-csv', runId ? '/api/runs/' + encodeURIComponent(runId) + '/eda.csv' : null],
+    ['eda-runs-csv', runId ? '/api/runs/' + encodeURIComponent(runId) + '/runs.csv' : null],
+    ['eda-report', runId ? '/api/runs/' + encodeURIComponent(runId) + '/eda.md' : null],
+  ];
+  for (const [id, href] of links) {
+    const el = $(id);
+    if (!el) continue;
+    if (href) {
+      el.href = href;
+      el.hidden = false;
+    } else {
+      el.removeAttribute('href');
+      el.hidden = true;
+    }
+  }
+}
+
+async function refreshEDALinks(attempts) {
+  const tries = Math.max(1, attempts || 20);
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch('/api/eda/latest', { headers: { Accept: 'application/json' } });
+      if (r.status === 204 || !r.ok) {
+        if (i < tries - 1) await new Promise((resolve) => setTimeout(resolve, 300));
+        continue;
+      }
+      const rec = await r.json();
+      if (rec && rec.eda) {
+        if (!state.eda.result) state.eda.result = rec.eda;
+        setEDALinks(rec.id);
+        renderEDA();
+        return;
+      }
+    } catch (e) {
+      /* keep the current links while the store catches up */
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+}
+
+async function loadExplore() {
+  if (state.eda.loaded || state.eda.running) {
+    renderEDA();
+    return;
+  }
+  state.eda.loaded = true;
+  try {
+    const r = await fetch('/api/eda/latest', { headers: { Accept: 'application/json' } });
+    if (r.status === 204 || !r.ok) {
+      renderEDA();
+      return;
+    }
+    const rec = await r.json();
+    if (rec && rec.kind === RUN_KIND_ABLATION && rec.eda) {
+      state.eda.result = rec.eda;
+      setEDALinks(rec.id);
+    }
+    renderEDA();
+  } catch (e) {
+    setStatus('eda-state', 'Explore data unavailable: ' + e.message, 'error');
+    renderEDA();
+  }
+}
+
+function edaScenarios(res) {
+  const out = [];
+  const seen = new Set();
+  for (const g of res.groups || []) {
+    if (!seen.has(g.scenario)) {
+      seen.add(g.scenario);
+      out.push({ key: g.scenario, label: g.scenario_label || g.scenario });
+    }
+  }
+  return out;
+}
+
+function renderEDA() {
+  const res = state.eda.result;
+  const groups = res && Array.isArray(res.groups) ? res.groups : [];
+  const hint = $('eda-groups-hint');
+  if (groups.length === 0) {
+    emptyBody('eda-ablation-body', 10, 'No ablation yet.');
+    emptyBody('eda-delta-body', 6, 'No ablation yet.');
+    emptyBody('eda-ttt-body', 6, 'No ablation yet.');
+    emptyBody('eda-correlation-body', 3, 'No ablation yet.');
+    if (hint) hint.textContent = 'No results yet.';
+    const sel = $('eda-scenario');
+    if (sel) {
+      sel.textContent = '';
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = 'No ablation yet';
+      sel.appendChild(opt);
+    }
+    drawEDADistribution();
+    if (!state.eda.running) setStatus('eda-state', 'No ablation yet. Run the ablation to characterize each mechanism.', null);
+    return;
+  }
+
+  if (hint) hint.textContent = (res.runs || groups.length) + ' runs, threshold ' + fix(res.threshold || state.threshold, 2) + ' ATP.';
+  const sel = $('eda-scenario');
+  if (sel) {
+    const scenarios = edaScenarios(res);
+    if (sel.options.length === 0 || sel.options.length !== scenarios.length) {
+      sel.textContent = '';
+      for (const s of scenarios) {
+        const opt = document.createElement('option');
+        opt.value = s.key;
+        opt.textContent = s.label;
+        sel.appendChild(opt);
+      }
+    }
+    if (!scenarios.some((s) => s.key === state.eda.scenario)) {
+      state.eda.scenario = scenarios.length ? scenarios[0].key : '';
+    }
+    sel.value = state.eda.scenario;
+  }
+
+  const ablationBody = $('eda-ablation-body');
+  if (ablationBody) {
+    ablationBody.textContent = '';
+    for (const g of groups) {
+      const st = g.stats || {};
+      const q = g.distal_atp_quantiles || {};
+      const n = Number(st.n) || 0;
+      const tr = document.createElement('tr');
+      const vals = [
+        g.config_label || g.config,
+        g.scenario_label || g.scenario,
+        String(n),
+        fix(st.distal_atp_mean, 2),
+        n > 1 ? '[' + fix(st.distal_atp_ci95_low, 2) + ', ' + fix(st.distal_atp_ci95_high, 2) + ']' : '-',
+        n > 0 ? (Number(st.survival_count) || 0) + '/' + n + ' (' + fix((Number(st.survival_fraction) || 0) * 100, 0) + '%)' : '-',
+        fix(q.p10, 2),
+        fix(q.p50, 2),
+        fix(q.p90, 2),
+      ];
+      for (const v of vals) {
+        const td = document.createElement('td');
+        td.className = 'num';
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      const verdict = document.createElement('td');
+      verdict.textContent = g.verdict;
+      verdict.className = g.verdict === 'Survives' ? 'verdict-ok' : 'verdict-bad';
+      tr.appendChild(verdict);
+      ablationBody.appendChild(tr);
+    }
+  }
+
+  const deltaBody = $('eda-delta-body');
+  if (deltaBody) {
+    deltaBody.textContent = '';
+    if (!res.deltas || res.deltas.length === 0) {
+      emptyBody('eda-delta-body', 6, 'No configuration deltas yet.');
+    } else {
+      for (const d of res.deltas) {
+        const tr = document.createElement('tr');
+        const vals = [
+          (d.config_label || d.config) + ' - all mechanisms',
+          d.scenario_label || d.scenario,
+          String(d.n || 0),
+          (Number(d.mean_diff) >= 0 ? '+' : '') + fix(d.mean_diff, 2),
+          '[' + fix(d.ci95_low, 2) + ', ' + fix(d.ci95_high, 2) + ']',
+          fix((Number(d.positive_fraction) || 0) * 100, 0) + '%',
+        ];
+        for (const v of vals) {
+          const td = document.createElement('td');
+          td.className = 'num';
+          td.textContent = v;
+          tr.appendChild(td);
+        }
+        deltaBody.appendChild(tr);
+      }
+    }
+  }
+
+  const tttBody = $('eda-ttt-body');
+  if (tttBody) {
+    tttBody.textContent = '';
+    for (const g of groups) {
+      const q = g.time_to_threshold_quantiles || {};
+      const tr = document.createElement('tr');
+      const vals = [
+        g.config_label || g.config,
+        g.scenario_label || g.scenario,
+        fix(q.p10, 1),
+        fix(q.p50, 1),
+        fix(q.p90, 1),
+        fix((Number(g.crossed_fraction) || 0) * 100, 0) + '%',
+      ];
+      for (const v of vals) {
+        const td = document.createElement('td');
+        td.className = 'num';
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      tttBody.appendChild(tr);
+    }
+  }
+
+  const corrBody = $('eda-correlation-body');
+  if (corrBody) {
+    corrBody.textContent = '';
+    if (!res.correlations || res.correlations.length === 0) {
+      emptyBody('eda-correlation-body', 3, 'No correlations yet.');
+    } else {
+      for (const c of res.correlations) {
+        const tr = document.createElement('tr');
+        const label = document.createElement('td');
+        label.textContent = c.label || c.observable;
+        tr.appendChild(label);
+        const n = document.createElement('td');
+        n.className = 'num';
+        n.textContent = String(c.n || 0);
+        tr.appendChild(n);
+        const r = document.createElement('td');
+        r.className = 'num';
+        r.textContent = fix(c.r, 3);
+        tr.appendChild(r);
+        corrBody.appendChild(tr);
+      }
+    }
+  }
+
+  drawEDADistribution();
+  if (!state.eda.running) {
+    setStatus('eda-state', 'Ablation complete: ' + (res.runs || groups.length) + ' runs.', 'ok');
+  }
+}
+
+function drawEDADistribution() {
+  const cv = $('eda-distribution');
+  if (!cv) return;
+  cv.width = 1000;
+  cv.height = 260;
+  const ctx = cv.getContext('2d');
+  if (!ctx) return;
+  ctx.fillStyle = '#0b0e11';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  const res = state.eda.result;
+  const groups = (res && Array.isArray(res.groups) ? res.groups : []).filter((g) => g.scenario === state.eda.scenario);
+  if (groups.length === 0) {
+    ctx.fillStyle = '#a7b3bf';
+    ctx.font = '14px system-ui, sans-serif';
+    ctx.fillText('No ablation yet.', 16, 28);
+    cv.setAttribute('aria-label', 'Distal ATP distribution with no completed ablation.');
+    return;
+  }
+  const threshold = Math.max(0.1, Number(state.threshold) || 1.5);
+  let max = threshold * 1.2;
+  for (const g of groups) {
+    const q = g.distal_atp_quantiles || {};
+    if (Number(q.p90) > max) max = Number(q.p90);
+    if (Number(g.stats?.distal_atp_mean) > max) max = Number(g.stats.distal_atp_mean);
+  }
+  const left = 190;
+  const right = 24;
+  const top = 18;
+  const bottom = 28;
+  const plotW = cv.width - left - right;
+  const rowH = (cv.height - top - bottom) / groups.length;
+  const x = (v) => left + (Math.max(0, Number(v) || 0) / max) * plotW;
+  const thresholdX = x(threshold);
+  ctx.strokeStyle = '#d9a441';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(thresholdX, top - 4);
+  ctx.lineTo(thresholdX, cv.height - bottom + 4);
+  ctx.stroke();
+  ctx.fillStyle = '#a7b3bf';
+  ctx.font = '12px system-ui, sans-serif';
+  ctx.fillText('threshold ' + fix(threshold, 2), thresholdX + 6, cv.height - 8);
+  groups.forEach((g, i) => {
+    const q = g.distal_atp_quantiles || {};
+    const y = top + rowH * i + rowH / 2;
+    ctx.fillStyle = '#e7ebef';
+    ctx.font = '13px system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(g.config_label || g.config, left - 12, y + 4);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#46c99a';
+    ctx.fillRect(x(q.p10), y - 7, Math.max(2, x(q.p90) - x(q.p10)), 14);
+    ctx.fillStyle = '#f2f5f7';
+    ctx.fillRect(x(q.p50) - 1, y - 11, 2, 22);
+    ctx.fillStyle = '#a7b3bf';
+    ctx.font = '12px ui-monospace, monospace';
+    ctx.fillText(fix(q.p10, 2) + ' / ' + fix(q.p50, 2) + ' / ' + fix(q.p90, 2), x(q.p90) + 8, y + 4);
+  });
+  cv.setAttribute('aria-label', 'Distal ATP distribution for ' + (groups[0].scenario_label || groups[0].scenario) + '. Bars show p10 to p90 with a median tick; the amber line is the survival threshold ' + fix(threshold, 2) + ' ATP.');
+}
+
+function updateEDAProgress(p) {
+  if (!p) return;
+  const bar = $('eda-progress');
+  const label = $('eda-progress-label');
+  const total = Math.max(1, Number(p.total) || 1);
+  const done = Math.max(0, Number(p.done) || 0);
+  if (bar) {
+    bar.max = 1;
+    bar.value = p.status === 'done' ? 1 : Math.min(1, done / total);
+  }
+  if (label) {
+    if (p.status === 'done') label.textContent = 'complete';
+    else if (p.status === 'cancelled') label.textContent = 'cancelled';
+    else if (p.status === 'error') label.textContent = 'error';
+    else label.textContent = 'step ' + Math.min(total, done + 1) + ' of ' + total;
+  }
+}
+
+function closeEDAStream() {
+  if (state.eda.timer) {
+    clearInterval(state.eda.timer);
+    state.eda.timer = null;
+  }
+  if (state.eda.es) {
+    state.eda.es.close();
+    state.eda.es = null;
+  }
+}
+
+function applyEDAResults(st) {
+  if (!st || !st.eda) return;
+  if (Array.isArray(st.results) && st.results[0] && Number.isFinite(Number(st.results[0].threshold))) {
+    state.threshold = Number(st.results[0].threshold);
+    updateThresholdLabels();
+  }
+  state.eda.result = st.eda;
+  renderEDA();
+}
+
+async function pollEDA(id) {
+  try {
+    const st = await getJSON('/api/demo/' + encodeURIComponent(id));
+    if (state.eda.id !== id) return;
+    updateEDAProgress(st);
+    if (st.status === 'running') return;
+    closeEDAStream();
+    if (state.eda.applied === st.id) return;
+    state.eda.applied = st.id;
+    state.eda.running = false;
+    setDemoBusy(false);
+    applyEDAResults(st);
+    if (st.status === 'done') {
+      setStatus('eda-state', 'Ablation complete: ' + (st.total || st.done || 0) + ' runs.', 'ok');
+      refreshEDALinks();
+      if (state.tab === 'runs') setTimeout(loadRuns, 300);
+    } else if (st.status === 'cancelled') {
+      setStatus('eda-state', 'Ablation cancelled.', null);
+    } else {
+      setStatus('eda-state', 'Ablation error: ' + (st.error || 'unknown'), 'error');
+    }
+  } catch (e) {
+    setStatus('eda-state', 'Ablation status unavailable: ' + e.message, 'error');
+  }
+}
+
+function subscribeEDA(id) {
+  closeEDAStream();
+  const es = new EventSource('/api/demo/' + encodeURIComponent(id) + '/events');
+  state.eda.es = es;
+  es.addEventListener('progress', (ev) => {
+    try {
+      const p = JSON.parse(ev.data);
+      updateEDAProgress(p);
+      if (p.phase === 'start') setStatus('eda-state', 'Running ' + (p.current || 'ablation') + '...', null);
+    } catch (e) {
+      /* ignore malformed frame */
+    }
+  });
+  es.onerror = () => {
+    /* polling covers completion */
+  };
+  state.eda.timer = setInterval(() => pollEDA(id), 600);
+  pollEDA(id);
+}
+
+async function startAblation(ev) {
+  if (ev) ev.preventDefault();
+  if (state.eda.running || state.demo.running) return;
+  const seeds = Math.min(20, Math.max(1, parseInt($('eda-seeds').value, 10) || 10));
+  const duration = Math.min(600, Math.max(1, parseFloat($('eda-duration').value) || 120));
+  const baseSeed = Math.max(1, parseInt($('eda-seed').value, 10) || 1);
+  closeEDAStream();
+  state.eda.id = null;
+  state.eda.applied = null;
+  state.eda.result = null;
+  state.eda.loaded = true;
+  setEDALinks(null);
+  renderEDA();
+  try {
+    setDemoBusy(true);
+    state.eda.running = true;
+    const job = await postJSON('/api/eda/ablation', { seeds: seeds, base_seed: baseSeed, duration_s: duration });
+    state.eda.id = job.id;
+    subscribeEDA(job.id);
+    setStatus('eda-state', 'Running ablation: 5 configurations, 4 scenarios, ' + seeds + ' seeds each...', null);
+  } catch (e) {
+    state.eda.running = false;
+    setDemoBusy(false);
+    setStatus('eda-state', 'Ablation failed to start: ' + e.message, 'error');
+  }
+}
+
+async function cancelAblation() {
+  if (!state.eda.id) return;
+  try {
+    await postJSON('/api/demo/' + encodeURIComponent(state.eda.id) + '/cancel', {});
+    setStatus('eda-state', 'Cancelling ablation...', null);
+  } catch (e) {
+    setStatus('eda-state', 'Cancel failed: ' + e.message, 'error');
+  }
+}
+
 const RUN_KIND_SWEEP = 'sweep';
 const RUN_KIND_COMPARISON = 'comparison';
 
@@ -2340,6 +2801,38 @@ function renderRunDetail() {
       ? 'No paired effects.'
       : 'Paired: ' + paired.map((p) => p.label + ' ' + (p.mean_diff >= 0 ? '+' : '') + fix(p.mean_diff, 2) + ' ATP [' + fix(p.ci95_low, 2) + ', ' + fix(p.ci95_high, 2) + '], ' + fix((Number(p.positive_fraction) || 0) * 100, 0) + '% positive').join('; ');
     setText($('run-detail-extra'), extra);
+  } else if (rec.kind === RUN_KIND_ABLATION && rec.eda) {
+    setTableHead('run-detail-head', ['Configuration', 'Scenario', 'n', 'Mean ATP', '95% CI', 'Survival', 'ATP p50', 'Time p50', 'Verdict']);
+    for (const g of rec.eda.groups || []) {
+      const st = g.stats || {};
+      const q = g.distal_atp_quantiles || {};
+      const ttt = g.time_to_threshold_quantiles || {};
+      const n = Number(st.n) || 0;
+      const tr = document.createElement('tr');
+      const vals = [
+        g.config_label || g.config,
+        g.scenario_label || g.scenario,
+        String(n),
+        fix(st.distal_atp_mean, 2),
+        n > 1 ? '[' + fix(st.distal_atp_ci95_low, 2) + ', ' + fix(st.distal_atp_ci95_high, 2) + ']' : '-',
+        n > 0 ? (Number(st.survival_count) || 0) + '/' + n : '-',
+        fix(q.p50, 2),
+        fix(ttt.p50, 1),
+      ];
+      for (const v of vals) {
+        const td = document.createElement('td');
+        td.className = 'num';
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      const verdict = document.createElement('td');
+      verdict.textContent = g.verdict;
+      verdict.className = g.verdict === 'Survives' ? 'verdict-ok' : 'verdict-bad';
+      tr.appendChild(verdict);
+      body.appendChild(tr);
+    }
+    const deltas = rec.eda.deltas || [];
+    setText($('run-detail-extra'), deltas.length === 0 ? 'No configuration deltas.' : 'Deltas: ' + deltas.map((d) => (d.config_label || d.config) + ' ' + (Number(d.mean_diff) >= 0 ? '+' : '') + fix(d.mean_diff, 2) + ' ATP').join('; '));
   } else {
     setStatus('run-detail-state', 'This run has no supported summary.', 'error');
     setTableHead('run-detail-head', []);
@@ -2421,6 +2914,14 @@ function useRunInValidation(rec) {
     updateTakeaway();
     renderRepro();
     selectTab('validation');
+  } else if (rec.kind === RUN_KIND_ABLATION && rec.eda) {
+    state.eda.result = rec.eda;
+    state.eda.loaded = true;
+    setEDALinks(rec.id);
+    renderEDA();
+    selectTab('explore');
+    setStatus('run-detail-state', 'Loaded ' + rec.id + ' into Explore.', 'ok');
+    return;
   } else {
     setStatus('run-detail-state', 'This run has no summary to load.', 'error');
     return;
@@ -2447,6 +2948,19 @@ async function replayRun(rec) {
       subscribeSweep(res.id);
       selectTab('config');
       setStatus('sweep-state', 'Replaying saved sweep...', null);
+    } else if (res.kind === RUN_KIND_ABLATION) {
+      closeEDAStream();
+      state.eda.id = res.id;
+      state.eda.running = true;
+      state.eda.applied = null;
+      state.eda.result = null;
+      state.eda.loaded = true;
+      setEDALinks(null);
+      renderEDA();
+      setDemoBusy(true);
+      subscribeEDA(res.id);
+      selectTab('explore');
+      setStatus('eda-state', 'Replaying saved ablation...', null);
     } else {
       clearCompare();
       state.demo.id = res.id;
@@ -2574,6 +3088,36 @@ function renderRunCompare(a, b) {
     }
     return;
   }
+  if (a.kind === RUN_KIND_ABLATION && a.eda && b.eda) {
+    setTableHead('run-compare-head', ['Configuration', 'Scenario', 'A mean (n)', 'B mean (n)', 'Delta (B - A)', 'A survival', 'B survival']);
+    const key = (g) => (g.config || '') + '|' + (g.scenario || '');
+    const mapA = new Map((a.eda.groups || []).map((g) => [key(g), g]));
+    const mapB = new Map((b.eda.groups || []).map((g) => [key(g), g]));
+    const keys = [...new Set([...mapA.keys(), ...mapB.keys()])];
+    for (const k of keys) {
+      const ga = mapA.get(k);
+      const gb = mapB.get(k);
+      const g = ga || gb;
+      const tr = document.createElement('tr');
+      const vals = [
+        g.config_label || g.config,
+        g.scenario_label || g.scenario,
+        ga ? fix(ga.stats.distal_atp_mean, 2) + ' (' + ga.stats.n + ')' : '-',
+        gb ? fix(gb.stats.distal_atp_mean, 2) + ' (' + gb.stats.n + ')' : '-',
+        ga && gb ? (gb.stats.distal_atp_mean - ga.stats.distal_atp_mean >= 0 ? '+' : '') + fix(gb.stats.distal_atp_mean - ga.stats.distal_atp_mean, 2) : '-',
+        ga ? (Number(ga.stats.survival_count) || 0) + '/' + ga.stats.n : '-',
+        gb ? (Number(gb.stats.survival_count) || 0) + '/' + gb.stats.n : '-',
+      ];
+      for (const v of vals) {
+        const td = document.createElement('td');
+        td.className = 'num';
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      body.appendChild(tr);
+    }
+    return;
+  }
   setStatus('run-compare-state', 'Choose two runs with the same summary shape.', 'error');
   setTableHead('run-compare-head', []);
 }
@@ -2627,6 +3171,12 @@ function init() {
   $('btn-run-replay').addEventListener('click', () => replayRun(state.runs.selected));
   $('btn-run-delete').addEventListener('click', () => deleteRun(state.runs.selected));
   $('btn-run-compare').addEventListener('click', compareRuns);
+  $('eda-form').addEventListener('submit', startAblation);
+  $('btn-eda-cancel').addEventListener('click', cancelAblation);
+  $('eda-scenario').addEventListener('change', (ev) => {
+    state.eda.scenario = ev.target.value;
+    drawEDADistribution();
+  });
 
   selectTab('live');
   renderCompareTable();
@@ -2638,6 +3188,7 @@ function init() {
   renderCalibration();
   renderRunDetail();
   renderCompareSelect();
+  renderEDA();
   setDemoStep(0);
   updateThresholdLabels();
   loadInitial();

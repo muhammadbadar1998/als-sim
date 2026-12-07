@@ -32,6 +32,7 @@ type RunKind string
 const (
 	RunKindSweep      RunKind = "sweep"
 	RunKindComparison RunKind = "comparison"
+	RunKindAblation   RunKind = "ablation"
 )
 
 // ErrRunNotFound means the requested run is missing or has an invalid id.
@@ -65,6 +66,7 @@ type SavedRun struct {
 	Steps              []DemoStep       `json:"steps,omitempty"`
 	Sweep              *SavedSweep      `json:"sweep,omitempty"`
 	Comparison         *SavedComparison `json:"comparison,omitempty"`
+	EDA                *EDAResult       `json:"eda,omitempty"`
 	RawFile            string           `json:"raw_file,omitempty"`
 	RawRows            int              `json:"raw_rows,omitempty"`
 	RawHash            string           `json:"raw_hash,omitempty"`
@@ -126,6 +128,39 @@ func (s *RunStore) SaveSweep(jobID string, cfg sim.SweepConfig, res sim.SweepRes
 		},
 	}
 	raw, err := sweepRunsCSV(res.Runs)
+	if err != nil {
+		return RunSummary{}, err
+	}
+	return s.save(record, jobID, raw)
+}
+
+// SaveAblation persists a completed mechanism ablation and its raw per-run rows.
+func (s *RunStore) SaveAblation(jobID string, st DemoStatus) (RunSummary, error) {
+	if len(st.Results) == 0 {
+		return RunSummary{}, errors.New("ablation has no results")
+	}
+	threshold := st.Results[0].Threshold
+	seed := int64(0)
+	if len(st.Steps) > 0 {
+		seed = st.Steps[0].Seed
+	}
+	eda := st.EDA
+	if eda == nil {
+		summarized := SummarizeEDA(st.Results)
+		eda = &summarized
+	}
+	record := SavedRun{
+		SchemaVersion:      RunSchemaVersion,
+		Kind:               RunKindAblation,
+		Label:              st.Label,
+		Created:            time.Now().UTC().Format(time.RFC3339Nano),
+		Seed:               seed,
+		Threshold:          threshold,
+		NMJHealthThreshold: sim.SweepDefaultNMJThreshold,
+		Steps:              append([]DemoStep(nil), st.Steps...),
+		EDA:                eda,
+	}
+	raw, err := demoRunsCSV(st.Results)
 	if err != nil {
 		return RunSummary{}, err
 	}
@@ -233,6 +268,24 @@ func (s *RunStore) List() ([]RunSummary, error) {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Created > out[j].Created })
 	return out, nil
+}
+
+// LatestAblation returns the newest saved ablation run.
+func (s *RunStore) LatestAblation() (SavedRun, bool) {
+	runs, err := s.List()
+	if err != nil {
+		return SavedRun{}, false
+	}
+	for _, run := range runs {
+		if run.Kind != RunKindAblation {
+			continue
+		}
+		rec, err := s.Load(run.ID)
+		if err == nil {
+			return rec, true
+		}
+	}
+	return SavedRun{}, false
 }
 
 // Load returns one saved run and verifies its hashes.
@@ -353,6 +406,9 @@ func summaryOf(rec SavedRun) RunSummary {
 	if rec.Comparison != nil {
 		out.Cells = len(rec.Comparison.Summaries)
 	}
+	if rec.EDA != nil {
+		out.Cells = len(rec.EDA.Groups)
+	}
 	return out
 }
 
@@ -376,6 +432,7 @@ type hashPayload struct {
 	Steps              []DemoStep       `json:"steps,omitempty"`
 	Sweep              *SavedSweep      `json:"sweep,omitempty"`
 	Comparison         *SavedComparison `json:"comparison,omitempty"`
+	EDA                *EDAResult       `json:"eda,omitempty"`
 }
 
 func contentHash(rec SavedRun) string {
@@ -387,6 +444,7 @@ func contentHash(rec SavedRun) string {
 		Steps:              rec.Steps,
 		Sweep:              rec.Sweep,
 		Comparison:         rec.Comparison,
+		EDA:                rec.EDA,
 	}
 	data, err := json.Marshal(payload)
 	if err != nil {
@@ -451,8 +509,9 @@ func demoRunsCSV(results []DemoResult) ([]byte, error) {
 	var buf bytes.Buffer
 	w := csv.NewWriter(&buf)
 	header := []string{
-		"scenario", "preset", "seed", "duration_s", "distal_atp", "nmj_health", "dying_back",
-		"track_integrity", "jam_density", "mean_mito_health", "mito_count", "threshold", "verdict",
+		"scenario", "preset", "config", "seed", "duration_s", "distal_atp", "nmj_health", "dying_back",
+		"track_integrity", "jam_density", "mean_mito_health", "mito_count", "threshold",
+		"time_to_threshold", "crossed_threshold", "verdict",
 		"motor_atp", "attached_fraction", "mean_stress", "mean_size", "fused", "fissioned",
 	}
 	if err := w.Write(header); err != nil {
@@ -462,6 +521,7 @@ func demoRunsCSV(results []DemoResult) ([]byte, error) {
 		row := []string{
 			r.Label,
 			r.Preset,
+			r.Config,
 			strconv.FormatInt(r.Seed, 10),
 			csvFloat(r.DurationS),
 			csvFloat(r.DistalATP),
@@ -472,6 +532,8 @@ func demoRunsCSV(results []DemoResult) ([]byte, error) {
 			csvFloat(r.MeanMitoHealth),
 			strconv.Itoa(r.MitoCount),
 			csvFloat(r.Threshold),
+			csvFloat(r.TimeToThreshold),
+			strconv.FormatBool(r.CrossedThreshold),
 			r.Verdict,
 			csvFloat(r.MotorATP),
 			csvFloat(r.AttachedFraction),

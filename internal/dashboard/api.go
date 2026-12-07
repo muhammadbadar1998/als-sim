@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"net/http"
 	"sort"
@@ -568,6 +569,28 @@ func (s *Server) handleRunReplay(w http.ResponseWriter, r *http.Request) {
 			"id":     job.id,
 			"status": job.Progress().Status,
 		})
+	case RunKindAblation:
+		if len(rec.Steps) == 0 {
+			writeError(w, http.StatusUnprocessableEntity, errors.New("saved ablation has no steps"))
+			return
+		}
+		job, err := s.demos.Start(DemoRequest{Label: "ablation", Steps: rec.Steps})
+		if errors.Is(err, ErrDemoBusy) {
+			writeError(w, http.StatusConflict, err)
+			return
+		}
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+		s.log.Info("run replay", "component", "runs", "event", "run_replay",
+			"request_id", logging.RequestID(r.Context()), "run_id", rec.ID,
+			"kind", string(rec.Kind), "job_id", job.id)
+		writeJSON(w, http.StatusAccepted, map[string]any{
+			"kind":   string(RunKindAblation),
+			"id":     job.id,
+			"status": job.Progress().Status,
+		})
 	case RunKindComparison:
 		if len(rec.Steps) == 0 {
 			writeError(w, http.StatusUnprocessableEntity, errors.New("saved comparison has no steps"))
@@ -716,6 +739,109 @@ func (s *Server) handleDemoCancel(w http.ResponseWriter, r *http.Request) {
 	}
 	job.Cancel()
 	writeJSON(w, http.StatusAccepted, job.Snapshot())
+}
+
+func (s *Server) handleEDAAblation(w http.ResponseWriter, r *http.Request) {
+	raw, err := readAll(r, 1<<20)
+	if err != nil && !errors.Is(err, io.EOF) {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	var req struct {
+		Seeds     int     `json:"seeds"`
+		BaseSeed  int64   `json:"base_seed"`
+		DurationS float64 `json:"duration_s"`
+	}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &req); err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+	}
+	job, err := s.demos.Start(AblationRequest(req.Seeds, req.BaseSeed, req.DurationS))
+	if errors.Is(err, ErrDemoBusy) {
+		writeError(w, http.StatusConflict, err)
+		return
+	}
+	if err != nil {
+		s.log.Warn("eda ablation rejected", "component", "demo", "event", "eda_ablation_reject",
+			"request_id", logging.RequestID(r.Context()), "err", err)
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	s.log.Info("eda ablation started", "component", "demo", "event", "eda_ablation_start",
+		"request_id", logging.RequestID(r.Context()), "demo_id", job.id, "steps", len(job.Snapshot().Steps))
+	writeJSON(w, http.StatusAccepted, job.Snapshot())
+}
+
+func (s *Server) handleEDALatest(w http.ResponseWriter, r *http.Request) {
+	store, ok := s.runStore(w)
+	if !ok {
+		return
+	}
+	rec, found := store.LatestAblation()
+	if !found {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	s.log.Info("eda read", "component", "demo", "event", "eda_read",
+		"request_id", logging.RequestID(r.Context()), "run_id", rec.ID, "groups", len(rec.EDA.Groups))
+	writeJSON(w, http.StatusOK, rec)
+}
+
+func (s *Server) handleRunEDACSV(w http.ResponseWriter, r *http.Request) {
+	store, ok := s.runStore(w)
+	if !ok {
+		return
+	}
+	rec, err := store.Load(r.PathValue("id"))
+	if errors.Is(err, ErrRunNotFound) {
+		writeError(w, http.StatusNotFound, err)
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	if rec.Kind != RunKindAblation || rec.EDA == nil {
+		writeError(w, http.StatusConflict, fmt.Errorf("run is not an ablation"))
+		return
+	}
+	raw, err := EDASummaryCSV(*rec.EDA)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", rec.ID+"-eda.csv"))
+	_, _ = w.Write(raw)
+	s.log.Info("eda summary exported", "component", "demo", "event", "eda_export",
+		"request_id", logging.RequestID(r.Context()), "run_id", rec.ID, "format", "csv")
+}
+
+func (s *Server) handleRunEDAMarkdown(w http.ResponseWriter, r *http.Request) {
+	store, ok := s.runStore(w)
+	if !ok {
+		return
+	}
+	rec, err := store.Load(r.PathValue("id"))
+	if errors.Is(err, ErrRunNotFound) {
+		writeError(w, http.StatusNotFound, err)
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	if rec.Kind != RunKindAblation || rec.EDA == nil {
+		writeError(w, http.StatusConflict, fmt.Errorf("run is not an ablation"))
+		return
+	}
+	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", rec.ID+"-eda.md"))
+	_, _ = w.Write([]byte(EDAReport(*rec.EDA)))
+	s.log.Info("eda report exported", "component", "demo", "event", "eda_export",
+		"request_id", logging.RequestID(r.Context()), "run_id", rec.ID, "format", "markdown")
 }
 
 func paramKeyList(p engine.Params) []string {

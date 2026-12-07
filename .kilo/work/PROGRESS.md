@@ -309,3 +309,32 @@ Tier: T2 execution on the existing T3 design.
 - [NOTE] No commit or Draft PR yet for this branch.
 - [2026-12-07] [DONE] Commit `aadeeed` pushed to `feat/fission-fusion`. Draft PR:
   https://github.com/muhammadbadar1998/als-sim/pull/7.
+
+## 2026-12-07 Phase 13 Exploratory Data Analysis
+
+- [TIER] T3 analysis design, T2 implementation.
+- [DONE] Added demo-step `config` and `overrides`, result `config`, `time_to_threshold`, and
+  `crossed_threshold`; raised the demo step cap to 400.
+- [DONE] Added `internal/dashboard/eda.go`: five ablation configurations, 5 x 4 x seeds
+  request builder, group summaries and quantiles, seed-paired configuration deltas,
+  Pearson correlations, summary CSV, and Markdown report.
+- [DONE] Added `POST /api/eda/ablation`, `GET /api/eda/latest`,
+  `GET /api/runs/{id}/eda.csv`, `GET /api/runs/{id}/eda.md`, ablation store records,
+  Runs detail/replay/compare, and the Explore tab with states and downloads.
+- [OBSERVED] `go test ./internal/dashboard -run 'TestAblation|TestQuantiles|TestPearson|TestSummarizeEDA|TestRunStoreAblation|TestEDASummary|TestDemo|TestRunStore'` pass.
+- [OBSERVED] Full ablation, 10 seeds, 120 s: 200 runs in 48.1 s.
+- [OBSERVED] All-mechanisms means reproduce the comparison: Healthy 1.770, ALS-like 1.060,
+  Release 1.409, Dual rescue 2.846.
+- [OBSERVED] Dual rescue is highest in every configuration (2.846 to 4.551). The only
+  delta interval entirely one-sided is no-fission/fusion Healthy, -0.390 ATP
+  (-0.703 to -0.077). Correlations over 200 runs: track integrity +0.573, jam density -0.322,
+  and the remaining four at most 0.122 in magnitude.
+- [FINDING] Time to threshold cannot discriminate mechanisms at the current definition:
+  every group crosses at p10/p50/p90 1.0/1.0/1.1 s because distal ATP starts below the
+  survival threshold. Recorded in `VALIDATION.md`; no goal claim uses it.
+- [OBSERVED] `gofmt -l .` empty; `go vet ./...` pass; `go test ./...` pass;
+  `go test -race ./...` pass; `CGO_ENABLED=0 go build ./...` pass; `bash scripts/verify.sh`
+  -> `verify: ok`; dashboard smoke -> `dashboard smoke: ok`; UAT -> `dashboard uat: ok`.
+- [NOTE] No commit or Draft PR yet for this branch.
+- [OPEN] Goal-definition gate after this EDA: present candidate goal statements with the
+  observed evidence before any demo or README goal rewrite.

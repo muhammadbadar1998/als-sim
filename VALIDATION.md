@@ -125,6 +125,98 @@ replicate-limited, not a sharp biological threshold.
    1.770 ATP with 6 of 10 seeds.
 6. The 0.50 boundary is not monotonic in SNPH at 10 replicates.
 
+## Phase 13 mechanism ablation
+
+The Explore ablation runs five configurations by four scenarios by 10 seeds, 120 s per run,
+for 200 runs. It completed in 48.1 s. The same seeds are used in every configuration and
+scenario. The reference configuration is all mechanisms at their defaults. The configuration
+overrides are:
+
+| Configuration | Overrides |
+|---|---|
+| All mechanisms | none |
+| No stress field | `stress_production` 0, `stress_track_damage` 0, `stress_mito_damage` 0 |
+| No fission or fusion | `fission_rate` 0, `fusion_rate` 0 |
+| No motor cost | `motor_atp_cost` 0, `motor_detach` 0, `motor_attach` 10 |
+| Core model | all three override sets together |
+
+| Configuration | Scenario | n | Mean ATP | 95% CI | Survival | ATP p10 | ATP p50 | ATP p90 | Verdict |
+|---|---|---:|---:|---|---:|---:|---:|---:|---|
+| All mechanisms | Healthy | 10 | 1.770 | 1.194 to 2.345 | 6/10 | 0.836 | 1.817 | 2.621 | Survives |
+| All mechanisms | ALS-like | 10 | 1.060 | 0.675 to 1.445 | 2/10 | 0.607 | 0.815 | 1.758 | Collapse |
+| All mechanisms | Release the brake | 10 | 1.409 | 1.059 to 1.758 | 5/10 | 0.955 | 1.382 | 1.750 | Collapse |
+| All mechanisms | Dual rescue | 10 | 2.846 | 1.631 to 4.061 | 7/10 | 1.203 | 2.708 | 4.722 | Survives |
+| No stress field | Healthy | 10 | 2.158 | 0.815 to 3.501 | 4/10 | 0.622 | 1.220 | 4.569 | Collapse |
+| No stress field | ALS-like | 10 | 1.224 | 0.750 to 1.698 | 3/10 | 0.597 | 1.089 | 2.153 | Collapse |
+| No stress field | Release the brake | 10 | 1.526 | 1.283 to 1.769 | 5/10 | 1.267 | 1.583 | 1.857 | Survives |
+| No stress field | Dual rescue | 10 | 4.551 | 2.505 to 6.596 | 10/10 | 2.030 | 4.124 | 8.994 | Survives |
+| No fission or fusion | Healthy | 10 | 1.380 | 0.764 to 1.996 | 4/10 | 0.530 | 1.089 | 2.553 | Collapse |
+| No fission or fusion | ALS-like | 10 | 1.159 | 0.832 to 1.486 | 2/10 | 0.679 | 1.066 | 1.572 | Collapse |
+| No fission or fusion | Release the brake | 10 | 1.819 | 0.867 to 2.772 | 3/10 | 0.878 | 1.267 | 3.332 | Survives |
+| No fission or fusion | Dual rescue | 10 | 3.226 | 2.202 to 4.251 | 9/10 | 1.820 | 2.939 | 5.334 | Survives |
+| No motor cost | Healthy | 10 | 2.006 | 1.041 to 2.971 | 5/10 | 0.848 | 1.573 | 3.875 | Survives |
+| No motor cost | ALS-like | 10 | 1.082 | 0.648 to 1.517 | 3/10 | 0.417 | 1.001 | 1.923 | Collapse |
+| No motor cost | Release the brake | 10 | 1.490 | 1.106 to 1.873 | 5/10 | 0.959 | 1.435 | 2.042 | Collapse |
+| No motor cost | Dual rescue | 10 | 2.919 | 1.949 to 3.889 | 9/10 | 1.604 | 2.516 | 4.494 | Survives |
+| Core model | Healthy | 10 | 1.649 | 1.045 to 2.253 | 6/10 | 0.777 | 1.661 | 2.300 | Survives |
+| Core model | ALS-like | 10 | 1.147 | 0.771 to 1.522 | 3/10 | 0.567 | 1.053 | 1.793 | Collapse |
+| Core model | Release the brake | 10 | 1.622 | 1.178 to 2.066 | 6/10 | 0.969 | 1.611 | 2.164 | Survives |
+| Core model | Dual rescue | 10 | 3.581 | 2.220 to 4.943 | 10/10 | 1.773 | 3.399 | 5.764 | Survives |
+
+Configuration deltas are paired by seed against all mechanisms:
+
+| Delta | Scenario | n | Mean difference | 95% CI | Positive seeds |
+|---|---|---:|---:|---|---:|
+| No stress field - all mechanisms | Healthy | 10 | +0.389 | -0.606 to +1.383 | 50% |
+| No stress field - all mechanisms | ALS-like | 10 | +0.164 | -0.226 to +0.554 | 60% |
+| No stress field - all mechanisms | Release the brake | 10 | +0.117 | -0.154 to +0.388 | 60% |
+| No stress field - all mechanisms | Dual rescue | 10 | +1.705 | -0.083 to +3.493 | 80% |
+| No fission or fusion - all mechanisms | Healthy | 10 | -0.390 | -0.703 to -0.077 | 10% |
+| No fission or fusion - all mechanisms | ALS-like | 10 | +0.099 | -0.212 to +0.409 | 70% |
+| No fission or fusion - all mechanisms | Release the brake | 10 | +0.411 | -0.528 to +1.351 | 50% |
+| No fission or fusion - all mechanisms | Dual rescue | 10 | +0.381 | -0.982 to +1.743 | 70% |
+| No motor cost - all mechanisms | Healthy | 10 | +0.236 | -0.374 to +0.846 | 50% |
+| No motor cost - all mechanisms | ALS-like | 10 | +0.022 | -0.378 to +0.423 | 30% |
+| No motor cost - all mechanisms | Release the brake | 10 | +0.081 | -0.113 to +0.276 | 60% |
+| No motor cost - all mechanisms | Dual rescue | 10 | +0.073 | -1.159 to +1.304 | 60% |
+| Core model - all mechanisms | Healthy | 10 | -0.120 | -0.601 to +0.360 | 40% |
+| Core model - all mechanisms | ALS-like | 10 | +0.087 | -0.124 to +0.297 | 40% |
+| Core model - all mechanisms | Release the brake | 10 | +0.214 | -0.270 to +0.698 | 60% |
+| Core model - all mechanisms | Dual rescue | 10 | +0.735 | -0.459 to +1.930 | 80% |
+
+Pearson correlations with distal ATP over 200 per-run finals:
+
+| Observable | n | Pearson r |
+|---|---:|---:|
+| Mean track integrity | 200 | +0.573 |
+| Jam density | 200 | -0.322 |
+| Mean mitochondrial health | 200 | +0.122 |
+| Mean stress | 200 | -0.112 |
+| Mean mitochondrial size | 200 | +0.067 |
+| Attached fraction | 200 | +0.115 |
+
+Observations:
+
+1. The `all` configuration reproduces the 10-seed comparison exactly: Healthy 1.770,
+   ALS-like 1.060, Release the brake 1.409, and Dual rescue 2.846.
+2. Dual rescue is the highest mean in every configuration, from 2.846 with all mechanisms
+   to 4.551 with no stress field, and it survives in 7 to 10 of 10 seeds per configuration.
+   Under this calibration, the combined intervention is the most stable strong condition.
+3. Disabling fission and fusion is the only configuration delta whose interval is entirely
+   below zero: Healthy -0.390 ATP, 95% CI -0.703 to -0.077, with 10% positive seeds.
+   That supports a real contribution of fission/fusion dynamics to the healthy baseline,
+   but the effect is not consistent across scenarios.
+4. Removing the stress field produces the largest dual-rescue mean increase, +1.705 ATP,
+   but the interval nearly touches zero (-0.083 to +3.493) and the healthy interval is very
+   wide, so the ablation does not settle the stress contribution.
+5. Mean track integrity has the strongest observational correlation with distal ATP (+0.573),
+   followed by jam density (-0.322). The other correlations are weak. These are not causal
+   effects and do not rank the mechanisms by themselves.
+6. Time to threshold did not discriminate: every group reports p10/p50/p90 of 1.0/1.0/1.1 s
+   and 100% crossed, because distal ATP starts below the survival threshold during initial
+   equilibration. Treat that field as a startup-transient marker until its definition is
+   changed; it is not evidence about mechanism timing.
+
 ## Limitations
 
 - The model is not clinically validated.

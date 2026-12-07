@@ -274,3 +274,20 @@ Verification ledger:
 - [OBSERVED] 5x5x10 sweep 250 runs in 15.0 s; UAT pass. The main program plan is complete.
 - [2026-12-07] [DONE] Commit `aadeeed`; Draft PR
   https://github.com/muhammadbadar1998/als-sim/pull/7.
+
+## Phase 13 EDA Done 2026-12-07
+
+- [DONE] Demo-step config/overrides, 400-step jobs, ablation endpoint, latest lookup,
+  EDA summary CSV, EDA Markdown report, ablation run store kind, Runs replay/detail/compare.
+- [DONE] Explore tab: ablation controls, group/delta/time/correlation tables, scenario
+  distribution chart, downloads, empty/running/cancelled/error states, saved-run loading.
+- [OBSERVED] Full ablation 5 x 4 x 10, 200 runs in 48.1 s. All-mechanisms group means
+  reproduce the 10-seed comparison: 1.770, 1.060, 1.409, 2.846.
+- [OBSERVED] Dual rescue is highest in every configuration; no-fission/fusion Healthy
+  delta is -0.390 ATP (-0.703 to -0.077); strongest correlation is track integrity +0.573.
+- [OBSERVED] Time to threshold is non-discriminating at the current definition: every
+  group is 100% crossed at 1.0/1.0/1.1 s because distal ATP starts below threshold.
+- [OBSERVED] `verify: ok`; race pass; `dashboard smoke: ok`; `dashboard uat: ok`.
+- [OPEN] Goal-definition gate: present the candidate goal statements with this evidence
+  before any demo or README goal rewrite.
+- [NOTE] No commit or Draft PR yet for this branch.

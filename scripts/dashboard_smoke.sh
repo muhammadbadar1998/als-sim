@@ -112,4 +112,45 @@ grep -q '"kind":"sweep"' "$TMP/run.json"
 curl -fsS "$BASE/api/runs/$runs_id/runs.csv" >"$TMP/run-runs.csv"
 head -n 1 "$TMP/run-runs.csv" | grep -q 'cell,rep,seed'
 
+echo "eda"
+curl -fsS -X POST "$BASE/api/eda/ablation" \
+  -H 'Content-Type: application/json' \
+  -d '{"seeds":1,"base_seed":1,"duration_s":1}' \
+  >"$TMP/eda.json"
+EDA_ID="$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$TMP/eda.json")"
+test -n "$EDA_ID"
+
+eda_done=0
+for _ in $(seq 1 120); do
+  curl -fsS "$BASE/api/demo/$EDA_ID" >"$TMP/eda-status.json"
+  if grep -q '"status":"done"' "$TMP/eda-status.json"; then
+    eda_done=1
+    break
+  fi
+  sleep 0.5
+done
+test "$eda_done" -eq 1
+grep -q '"eda"' "$TMP/eda-status.json"
+grep -q '"groups"' "$TMP/eda-status.json"
+grep -q '"correlations"' "$TMP/eda-status.json"
+
+eda_run_id=""
+for _ in $(seq 1 40); do
+  if curl -fsS "$BASE/api/eda/latest" >"$TMP/eda-latest.json"; then
+    eda_run_id="$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$TMP/eda-latest.json")"
+    if [ -n "$eda_run_id" ]; then
+      break
+    fi
+  fi
+  sleep 0.5
+done
+test -n "$eda_run_id"
+grep -q '"kind":"ablation"' "$TMP/eda-latest.json"
+curl -fsS "$BASE/api/runs/$eda_run_id/eda.csv" >"$TMP/eda.csv"
+head -n 1 "$TMP/eda.csv" | grep -q 'config,scenario,n,distal_atp_mean'
+curl -fsS "$BASE/api/runs/$eda_run_id/eda.md" >"$TMP/eda.md"
+grep -q 'Ablation' "$TMP/eda.md"
+curl -fsS "$BASE/api/runs/$eda_run_id/runs.csv" >"$TMP/eda-runs.csv"
+head -n 1 "$TMP/eda-runs.csv" | grep -q 'scenario,preset,config'
+
 echo "dashboard smoke: ok"

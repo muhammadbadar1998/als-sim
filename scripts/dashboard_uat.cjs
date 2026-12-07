@@ -245,6 +245,38 @@ fs.mkdirSync(artifacts, { recursive: true });
     check(deletedRows === 2, 'run delete did not remove: ' + deletedRows);
     await page.screenshot({ path: path.join(artifacts, 'runs.png'), fullPage: true });
 
+    await page.getByRole('tab', { name: 'Explore' }).click();
+    check(((await page.locator('#eda-state').textContent()) || '').includes('No ablation yet'), 'explore empty state');
+    await page.fill('#eda-seeds', '2');
+    await page.fill('#eda-duration', '20');
+    await page.locator('#eda-form').evaluate((f) => f.requestSubmit());
+    await page.waitForFunction(() => document.getElementById('eda-state')?.textContent?.includes('Ablation complete'), null, { timeout: 120000 }).catch(() => {});
+    check(((await page.locator('#eda-state').textContent()) || '').includes('Ablation complete'), 'explore ablation did not complete');
+    check((await page.locator('#eda-ablation-body tr').count()) === 20, 'explore group rows');
+    check((await page.locator('#eda-delta-body tr').count()) === 16, 'explore delta rows');
+    check((await page.locator('#eda-ttt-body tr').count()) === 20, 'explore time rows');
+    check((await page.locator('#eda-correlation-body tr').count()) === 6, 'explore correlation rows');
+    check((await page.locator('#eda-scenario option').count()) === 4, 'explore scenario options');
+    let edaNonBlank = false;
+    for (let i = 0; i < 25 && !edaNonBlank; i++) {
+      edaNonBlank = await page.evaluate(() => {
+        const c = document.getElementById('eda-distribution');
+        if (!c) return false;
+        const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+        for (let j = 0; j < data.length; j += 4) {
+          if (Math.abs(data[j] - 11) + Math.abs(data[j + 1] - 14) + Math.abs(data[j + 2] - 17) > 30) return true;
+        }
+        return false;
+      });
+      if (!edaNonBlank) await page.waitForTimeout(200);
+    }
+    check(edaNonBlank, 'explore distribution blank');
+    await page.locator('#eda-summary-csv').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+    check(await page.locator('#eda-summary-csv').isVisible(), 'explore summary csv link hidden');
+    check(await page.locator('#eda-runs-csv').isVisible(), 'explore per-run csv link hidden');
+    check(await page.locator('#eda-report').isVisible(), 'explore report link hidden');
+    await page.screenshot({ path: path.join(artifacts, 'explore.png'), fullPage: true });
+
     await page.getByRole('tab', { name: 'Config and sweep' }).click();
     await page.fill('#sw-stmn2-steps', '5');
     await page.fill('#sw-snph-steps', '5');
@@ -298,6 +330,7 @@ fs.mkdirSync(artifacts, { recursive: true });
       check(await rp.locator('#btn-demo-start').isVisible(), name + ' demo start hidden');
       check(await rp.locator('#btn-phase').isVisible(), name + ' phase button hidden');
       check(await rp.locator('#tab-validation-btn').isVisible(), name + ' validation tab hidden');
+      check(await rp.locator('#tab-explore-btn').isVisible(), name + ' explore tab hidden');
       check(await rp.locator('#tab-runs-btn').isVisible(), name + ' runs tab hidden');
       await rp.screenshot({ path: path.join(artifacts, name + '.png'), fullPage: true });
       await rctx.close();

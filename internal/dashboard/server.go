@@ -127,6 +127,10 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/demo/{id}", s.handleDemoStatus)
 	s.mux.HandleFunc("GET /api/demo/{id}/events", s.handleDemoEvents)
 	s.mux.HandleFunc("POST /api/demo/{id}/cancel", s.handleDemoCancel)
+	s.mux.HandleFunc("POST /api/eda/ablation", s.handleEDAAblation)
+	s.mux.HandleFunc("GET /api/eda/latest", s.handleEDALatest)
+	s.mux.HandleFunc("GET /api/runs/{id}/eda.csv", s.handleRunEDACSV)
+	s.mux.HandleFunc("GET /api/runs/{id}/eda.md", s.handleRunEDAMarkdown)
 
 	sub := webFS()
 	fileServer := http.FileServer(http.FS(sub))
