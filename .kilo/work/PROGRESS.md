@@ -202,3 +202,5 @@ Tier: T2 execution on the existing T3 design.
   mean and survival modes, boundary, per-run CSV, Validation tab, report download, sweep cancel,
   and responsive checks.
 - [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `4662fa8` pushed to `feat/validation-uncertainty`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/2.

@@ -224,3 +224,5 @@ Verification ledger:
 - [OBSERVED] `verify: ok`; `dashboard smoke: ok`; `dashboard uat: ok`.
 - [NOTE] Baseline near threshold and release interval crosses zero at 10 seeds; record in
   VALIDATION.md.
+- [2026-12-07] [DONE] Commit `4662fa8`; Draft PR
+  https://github.com/muhammadbadar1998/als-sim/pull/2.
