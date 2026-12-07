@@ -115,3 +115,15 @@ Observed output from the implementation slice:
   independence, application, and the unknown-name 404.
 - [2026-12-07] [OPEN] Browser click-through remains un-runnable: headless Chrome hangs on the open
   SSE stream even with `--virtual-time-budget` and a bounded timeout.
+
+## Logging and Calibration 2026-12-07
+
+- [2026-12-07] [DONE] Structured logging contract added to the ALS, EconData Go, and simulations
+  workflows.
+- [2026-12-07] [DONE] `internal/logging` and dashboard event wiring added; `scripts/verify.sh` ok.
+- [2026-12-07] [DONE] ATP calibration retuned for a viable baseline; `internal/bio/params.go` and
+  `.kilo/BIO_CONTEXT.md` updated.
+- [2026-12-07] [OBSERVED] 120 s, seed 1: baseline 1.74 distal ATP; STMN2 loss plus SNPH brake 0.82
+  with NMJ health 0 and dying back 1.00; STMN2 loss plus SNPH release 1.92 with NMJ health 1.00
+  and jam 0.
+- [2026-12-07] [OPEN] Browser click-through un-runnable.

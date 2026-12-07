@@ -29,3 +29,11 @@
 
 - Engine and biology invariants: `AGENTS.md`, `.kilo/BIO_CONTEXT.md`.
 - Process and dashboard rules: `.kilo/WORKFLOW.md`.
+
+## 2026-12-07 Calibration Update
+
+- [2026-12-07] [UPDATE] ATP defaults were retuned so the baseline sustains distal ATP above the
+  1.5 threshold for 120 s while low STMN2 plus high SNPH anchoring collapses. The values remain
+  calibration targets, not validated biology; see `PROGRESS.md`.
+- [2026-12-07] [OPEN] Browser click-through remains un-runnable because headless Chrome hangs on
+  the open SSE stream.

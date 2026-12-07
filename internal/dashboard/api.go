@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/muhammadbadar1998/als-sim/internal/engine"
+	"github.com/muhammadbadar1998/als-sim/internal/logging"
 	"github.com/muhammadbadar1998/als-sim/internal/sim"
 )
 
@@ -44,13 +46,16 @@ func (s *Server) handleParamsGet(w http.ResponseWriter, _ *http.Request) {
 func (s *Server) handleParamsPost(w http.ResponseWriter, r *http.Request) {
 	p, err := decodeParams(r)
 	if err != nil {
+		s.log.Warn("params rejected", "component", "http", "event", "param_reject", "request_id", logging.RequestID(r.Context()), "err", err)
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
 	if err := s.runner.SetParams(p); err != nil {
+		s.log.Warn("params rejected", "component", "http", "event", "param_reject", "request_id", logging.RequestID(r.Context()), "err", err)
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
+	s.log.Info("params applied", "component", "http", "event", "param_apply", "request_id", logging.RequestID(r.Context()), "keys", paramKeyList(p), "count", len(p))
 	writeJSON(w, http.StatusOK, map[string]any{
 		"status": s.runner.Status(),
 		"values": s.runner.Params(),
@@ -68,13 +73,16 @@ func (s *Server) handlePresetGet(w http.ResponseWriter, _ *http.Request) {
 func (s *Server) handlePresetPost(w http.ResponseWriter, r *http.Request) {
 	p, err := decodeParams(r)
 	if err != nil {
+		s.log.Warn("preset rejected", "component", "http", "event", "param_reject", "request_id", logging.RequestID(r.Context()), "err", err)
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
 	if err := s.runner.SetParams(p); err != nil {
+		s.log.Warn("preset rejected", "component", "http", "event", "param_reject", "request_id", logging.RequestID(r.Context()), "err", err)
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
+	s.log.Info("preset imported", "component", "http", "event", "preset_import", "request_id", logging.RequestID(r.Context()), "keys", paramKeyList(p), "count", len(p))
 	writeJSON(w, http.StatusOK, map[string]any{"params": s.runner.Params()})
 }
 
@@ -86,13 +94,16 @@ func (s *Server) handlePresetApply(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	preset, ok := sim.PresetByName(name)
 	if !ok {
+		s.log.Warn("preset not found", "component", "http", "event", "preset_not_found", "request_id", logging.RequestID(r.Context()), "preset", name)
 		writeError(w, http.StatusNotFound, fmt.Errorf("unknown preset %q", name))
 		return
 	}
 	if err := s.runner.SetParams(preset.Params()); err != nil {
+		s.log.Warn("preset rejected", "component", "http", "event", "preset_reject", "request_id", logging.RequestID(r.Context()), "preset", name, "err", err)
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
+	s.log.Info("preset applied", "component", "http", "event", "preset_apply", "request_id", logging.RequestID(r.Context()), "preset", name)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"preset": preset.Name,
 		"status": s.runner.Status(),
@@ -109,10 +120,12 @@ func (s *Server) handleControl(w http.ResponseWriter, r *http.Request) {
 	}
 	raw, err := readAll(r, 1<<20)
 	if err != nil {
+		s.log.Warn("control rejected", "component", "http", "event", "control_reject", "request_id", logging.RequestID(r.Context()), "err", err)
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
 	if err := json.Unmarshal(raw, &req); err != nil {
+		s.log.Warn("control rejected", "component", "http", "event", "control_reject", "request_id", logging.RequestID(r.Context()), "err", err)
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
@@ -139,9 +152,11 @@ func (s *Server) handleControl(w http.ResponseWriter, r *http.Request) {
 	case "seed":
 		s.runner.SetSeed(req.Seed)
 	default:
+		s.log.Warn("control rejected", "component", "http", "event", "control_reject", "request_id", logging.RequestID(r.Context()), "action", req.Action)
 		writeError(w, http.StatusBadRequest, fmt.Errorf("unknown action %q", req.Action))
 		return
 	}
+	s.log.Info("control action", "component", "http", "event", "control", "request_id", logging.RequestID(r.Context()), "action", req.Action, "speed", req.Speed, "seed", req.Seed)
 	writeJSON(w, http.StatusOK, s.runner.StateView())
 }
 
@@ -158,6 +173,11 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 
 	ch := s.hub.Subscribe()
+	start := time.Now()
+	s.log.Info("sse connected", "component", "http", "event", "sse_connect", "request_id", logging.RequestID(r.Context()), "clients", s.hub.Clients())
+	defer func() {
+		s.log.Info("sse disconnected", "component", "http", "event", "sse_disconnect", "request_id", logging.RequestID(r.Context()), "clients", s.hub.Clients(), "duration_ms", float64(time.Since(start).Microseconds())/1000)
+	}()
 	defer s.hub.Unsubscribe(ch)
 
 	if err := writeSSE(w, flusher, "hello", map[string]any{"version": Version, "module": s.runner.ModuleInfo()}); err != nil {
@@ -226,8 +246,14 @@ func (s *Server) handleKymograph(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"frames": frames})
 }
 
-func (s *Server) handleWork(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, ParseWorkDir(s.cfg.WorkDir))
+func (s *Server) handleWork(w http.ResponseWriter, r *http.Request) {
+	bundle := ParseWorkDir(s.cfg.WorkDir)
+	for _, name := range WorkNames {
+		if doc := bundle.Files[name]; doc.Err != "" {
+			s.log.Warn("work document unreadable", "component", "work", "event", "work_read_error", "request_id", logging.RequestID(r.Context()), "document", name, "path", doc.Path, "err", doc.Err)
+		}
+	}
+	writeJSON(w, http.StatusOK, bundle)
 }
 
 func (s *Server) handleWorkDoc(w http.ResponseWriter, r *http.Request) {
@@ -240,12 +266,14 @@ func (s *Server) handleWorkDoc(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if !allowed {
+		s.log.Warn("work document rejected", "component", "work", "event", "work_read_error", "request_id", logging.RequestID(r.Context()), "document", name)
 		writeError(w, http.StatusNotFound, fmt.Errorf("unknown work document %q", name))
 		return
 	}
 	bundle := ParseWorkDir(s.cfg.WorkDir)
 	doc, ok := bundle.Files[name]
 	if !ok || doc.Err != "" {
+		s.log.Warn("work document missing", "component", "work", "event", "work_read_error", "request_id", logging.RequestID(r.Context()), "document", name, "path", doc.Path, "err", doc.Err)
 		writeError(w, http.StatusNotFound, fmt.Errorf("work document %q is missing", name))
 		return
 	}
@@ -270,6 +298,7 @@ func (s *Server) handleSweepStart(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleSweepStatus(w http.ResponseWriter, r *http.Request) {
 	job, ok := s.sweeps.Get(r.PathValue("id"))
 	if !ok {
+		s.log.Warn("sweep not found", "component", "sweep", "event", "sweep_not_found", "request_id", logging.RequestID(r.Context()), "sweep_id", r.PathValue("id"))
 		writeError(w, http.StatusNotFound, fmt.Errorf("sweep not found"))
 		return
 	}
@@ -279,6 +308,7 @@ func (s *Server) handleSweepStatus(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleSweepEvents(w http.ResponseWriter, r *http.Request) {
 	job, ok := s.sweeps.Get(r.PathValue("id"))
 	if !ok {
+		s.log.Warn("sweep not found", "component", "sweep", "event", "sweep_not_found", "request_id", logging.RequestID(r.Context()), "sweep_id", r.PathValue("id"))
 		writeError(w, http.StatusNotFound, fmt.Errorf("sweep not found"))
 		return
 	}
@@ -328,10 +358,12 @@ func (s *Server) handleSweepEvents(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleSweepCSV(w http.ResponseWriter, r *http.Request) {
 	job, ok := s.sweeps.Get(r.PathValue("id"))
 	if !ok {
+		s.log.Warn("sweep not found", "component", "sweep", "event", "sweep_not_found", "request_id", logging.RequestID(r.Context()), "sweep_id", r.PathValue("id"))
 		writeError(w, http.StatusNotFound, fmt.Errorf("sweep not found"))
 		return
 	}
 	if job.Progress().Status != "done" {
+		s.log.Warn("sweep export rejected", "component", "sweep", "event", "sweep_export_reject", "request_id", logging.RequestID(r.Context()), "sweep_id", job.id)
 		writeError(w, http.StatusConflict, fmt.Errorf("sweep not complete"))
 		return
 	}
@@ -340,6 +372,15 @@ func (s *Server) handleSweepCSV(w http.ResponseWriter, r *http.Request) {
 	if err := job.WriteCSV(w); err != nil {
 		writeError(w, http.StatusInternalServerError, err)
 	}
+}
+
+func paramKeyList(p engine.Params) []string {
+	keys := make([]string, 0, len(p))
+	for k := range p {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
 }
 
 func decodeParams(r *http.Request) (engine.Params, error) {

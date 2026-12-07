@@ -5,12 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 	"sync"
 	"time"
 
 	"github.com/muhammadbadar1998/als-sim/internal/engine"
+	"github.com/muhammadbadar1998/als-sim/internal/logging"
 )
 
 // Version is the dashboard and simulator version.
@@ -20,11 +21,13 @@ const Version = "0.1.0"
 type Config struct {
 	Addr    string
 	WorkDir string
+	Logger  *slog.Logger
 }
 
 // Server serves the embedded dashboard and the simulation API.
 type Server struct {
 	cfg     Config
+	log     *slog.Logger
 	runner  *engine.Runner
 	hub     *Hub
 	sweeps  *SweepManager
@@ -48,11 +51,15 @@ func New(runner *engine.Runner, cfg Config) *Server {
 	if cfg.WorkDir == "" {
 		cfg.WorkDir = ".kilo/work"
 	}
+	if cfg.Logger == nil {
+		cfg.Logger = logging.Discard()
+	}
 	s := &Server{
 		cfg:               cfg,
+		log:               cfg.Logger,
 		runner:            runner,
 		hub:               NewHub(),
-		sweeps:            NewSweepManager(),
+		sweeps:            NewSweepManager(cfg.Logger),
 		mux:               http.NewServeMux(),
 		started:           time.Now().UTC(),
 		lastKymoStep:      -1,
@@ -65,8 +72,8 @@ func New(runner *engine.Runner, cfg Config) *Server {
 // Addr returns the configured listen address.
 func (s *Server) Addr() string { return s.cfg.Addr }
 
-// Handler returns the routed handler with security headers.
-func (s *Server) Handler() http.Handler { return s.security(s.mux) }
+// Handler returns the routed handler with security headers and request logs.
+func (s *Server) Handler() http.Handler { return s.security(s.logRequests(s.mux)) }
 
 func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/health", s.handleHealth)
@@ -118,6 +125,60 @@ func (s *Server) security(next http.Handler) http.Handler {
 	})
 }
 
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (r *statusRecorder) WriteHeader(code int) {
+	if r.status == 0 {
+		r.status = code
+	}
+	r.ResponseWriter.WriteHeader(code)
+}
+
+func (r *statusRecorder) Write(b []byte) (int, error) {
+	if r.status == 0 {
+		r.status = http.StatusOK
+	}
+	return r.ResponseWriter.Write(b)
+}
+
+func (r *statusRecorder) Flush() {
+	if f, ok := r.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
+func (r *statusRecorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
+
+func (s *Server) logRequests(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id := logging.NewRequestID()
+		w.Header().Set("X-Request-ID", id)
+		r = r.WithContext(logging.WithRequestID(r.Context(), id))
+		start := time.Now()
+		s.log.Debug("http request start",
+			"component", "http",
+			"event", "http_request_start",
+			"request_id", id,
+			"method", r.Method,
+			"path", r.URL.Path,
+		)
+		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(rec, r)
+		s.log.Info("http request",
+			"component", "http",
+			"event", "http_request",
+			"request_id", id,
+			"method", r.Method,
+			"path", r.URL.Path,
+			"status", rec.status,
+			"duration_ms", float64(time.Since(start).Microseconds())/1000,
+		)
+	})
+}
+
 func noStore(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -129,6 +190,13 @@ func noStore(next http.Handler) http.Handler {
 func (s *Server) ListenAndServe() error {
 	ctx, cancel := context.WithCancel(context.Background())
 	s.simCancel = cancel
+	status := s.runner.Status()
+	s.log.Info("simulation loop starting",
+		"component", "runner",
+		"event", "runner_start",
+		"module", status.Module,
+		"seed", status.Seed,
+	)
 	go s.simLoop(ctx)
 	s.http = &http.Server{
 		Addr:              s.cfg.Addr,
@@ -162,6 +230,7 @@ func (s *Server) simLoop(ctx context.Context) {
 	for {
 		select {
 		case <-ctx.Done():
+			s.log.Info("simulation loop stopped", "component", "runner", "event", "runner_stop")
 			return
 		case <-ticker.C:
 			s.runner.Advance(0.1)
@@ -205,8 +274,4 @@ func readAll(r *http.Request, max int64) ([]byte, error) {
 		return nil, io.EOF
 	}
 	return io.ReadAll(io.LimitReader(r.Body, max))
-}
-
-func logf(format string, args ...any) {
-	log.Printf(format, args...)
 }

@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
 
+	"github.com/muhammadbadar1998/als-sim/internal/logging"
 	"github.com/muhammadbadar1998/als-sim/internal/sim"
 )
 
@@ -56,11 +58,15 @@ type SweepManager struct {
 	mu   sync.RWMutex
 	jobs map[string]*SweepJob
 	next atomic.Uint64
+	log  *slog.Logger
 }
 
 // NewSweepManager creates an empty manager.
-func NewSweepManager() *SweepManager {
-	return &SweepManager{jobs: make(map[string]*SweepJob)}
+func NewSweepManager(logger *slog.Logger) *SweepManager {
+	if logger == nil {
+		logger = logging.Discard()
+	}
+	return &SweepManager{jobs: make(map[string]*SweepJob), log: logger}
 }
 
 // Start launches a sweep in the background and returns its job.
@@ -68,23 +74,65 @@ func (m *SweepManager) Start(cfg sim.SweepConfig) *SweepJob {
 	cfg = cfg.Normalize()
 	n := m.next.Add(1)
 	id := fmt.Sprintf("sweep-%d", n)
+	total := cfg.STMN2Steps * cfg.SNPHSteps
 	job := &SweepJob{
 		id:      id,
 		config:  cfg,
 		started: time.Now().UTC(),
 		status:  "running",
-		total:   cfg.STMN2Steps * cfg.SNPHSteps,
+		total:   total,
 		subs:    make(map[chan SweepProgress]struct{}),
 	}
 	m.mu.Lock()
 	m.jobs[id] = job
 	m.mu.Unlock()
 
+	m.log.Info("sweep started",
+		"component", "sweep",
+		"event", "sweep_start",
+		"sweep_id", id,
+		"stmn2_steps", cfg.STMN2Steps,
+		"snph_steps", cfg.SNPHSteps,
+		"total", total,
+		"duration_s", cfg.DurationS,
+		"seed", cfg.Seed,
+		"mito_count", cfg.MitoCount,
+	)
+
 	go func() {
-		result := sim.RunSweep(cfg, func(done, total int) {
-			job.setProgress(done, total)
+		start := time.Now()
+		var logged atomic.Int64
+		sample := int64(total / 10)
+		if sample < 1 {
+			sample = 1
+		}
+		result := sim.RunSweep(cfg, func(done, cells int) {
+			job.setProgress(done, cells)
+			if done <= 0 || done >= cells {
+				return
+			}
+			next := int64(done)
+			prev := logged.Load()
+			if next-prev < sample || !logged.CompareAndSwap(prev, next) {
+				return
+			}
+			m.log.Info("sweep progress",
+				"component", "sweep",
+				"event", "sweep_progress",
+				"sweep_id", id,
+				"done", done,
+				"total", cells,
+			)
 		})
 		job.finish(result)
+		m.log.Info("sweep done",
+			"component", "sweep",
+			"event", "sweep_done",
+			"sweep_id", id,
+			"done", total,
+			"total", total,
+			"duration_ms", float64(time.Since(start).Microseconds())/1000,
+		)
 	}()
 	return job
 }

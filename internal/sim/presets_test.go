@@ -10,8 +10,8 @@ import (
 
 func TestPresetsValid(t *testing.T) {
 	list := sim.Presets()
-	if len(list) < 5 {
-		t.Fatalf("presets: got %d want at least 5", len(list))
+	if len(list) < 7 {
+		t.Fatalf("presets: got %d want at least 7", len(list))
 	}
 	specs := bio.New().ParamSpecs()
 	seen := make(map[string]bool, len(list))
@@ -32,6 +32,8 @@ func TestPresetsValid(t *testing.T) {
 		"stmn2-loss",
 		"snph-brake",
 		"stmn2-loss-snph-release",
+		"stmn2-loss-snph-brake",
+		"stmn2-rescue-snph-brake",
 		"dual-rescue",
 	} {
 		if !seen[name] {

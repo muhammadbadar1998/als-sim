@@ -32,7 +32,7 @@ Open `http://127.0.0.1:8080`.
 Useful flags:
 
 ```bash
-go run ./cmd/als-sim -addr 127.0.0.1:8080 -work-dir .kilo/work -seed 1
+go run ./cmd/als-sim -addr 127.0.0.1:8080 -work-dir .kilo/work -seed 1 -log-format json -log-level info
 ```
 
 ## Dashboard
@@ -44,6 +44,14 @@ go run ./cmd/als-sim -addr 127.0.0.1:8080 -work-dir .kilo/work -seed 1
    and export, `STMN2 x SNPH` sweep, live progress, phase heatmap, CSV export.
 3. **Engineering and Agent Progress:** reads `.kilo/work/PLAN.md`, `PROGRESS.md`, `ISSUES.md`,
    `OPTIMIZATIONS.md`, `SIMPLIFICATIONS.md`, and `ABSTRACTIONS.md` through `/api/work`.
+
+## Logging
+
+The server emits one structured event per line. `-log-format json|text` and
+`-log-level debug|info|warn|error` control the output. HTTP responses include an `X-Request-ID`
+header that matches the `http_request` log event. Startup, shutdown, requests, SSE connections,
+parameter and preset actions, sweeps, and work-doc failures all emit events. The contract is in
+`.kilo/WORKFLOW.md`.
 
 ## API
 

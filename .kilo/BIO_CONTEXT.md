@@ -130,10 +130,10 @@ its source in `.kilo/work/PROGRESS.md` or `.kilo/work/ISSUES.md`.
 | `dynein_fast` | Dynein fast run speed | 0.77 | um/s | live |
 | `dynein_slow` | Dynein slow run speed | 0.36 | um/s | live |
 | `health_decay` | Mitochondrial health decay `kd` | 0.002 | 1/s | live |
-| `atp_production` | ATP per healthy mitochondrion | 2.0 | ATP/s | live |
+| `atp_production` | ATP per healthy mitochondrion | 6.0 | ATP/s | live |
 | `atp_decay` | ATP decay | 0.50 | 1/s | live |
-| `atp_diffusion` | ATP diffusion coefficient | 0.80 | bin^2/s | live |
-| `nmj_demand` | NMJ ATP demand | 4.0 | ATP/s | live |
+| `atp_diffusion` | ATP diffusion coefficient | 5.0 | bin^2/s | live |
+| `nmj_demand` | NMJ ATP demand | 1.0 | ATP/s | live |
 | `nmj_survival_threshold` | NMJ ATP survival threshold | 1.5 | ATP | live |
 | `dying_back_rate` | Dying-back accumulation rate | 0.02 | 1/s | live |
 | `spawn_rate` | Soma mitochondrial supply | 2.0 | 1/s | live |
@@ -143,6 +143,11 @@ its source in `.kilo/work/PROGRESS.md` or `.kilo/work/ISSUES.md`.
 | `axon_length` | Axon length `L` | 2000 | um | restart |
 | `lanes` | Parallel microtubule lanes `N` | 8 | count | restart |
 | `mito_count` | Initial mitochondrial population | 800 | count | restart |
+
+Calibration note (2026-12-07): `atp_production` (2.0 to 6.0), `atp_diffusion` (0.80 to 5.0), and
+`nmj_demand` (4.0 to 1.0) were retuned so the baseline sustains distal ATP above the 1.5 threshold
+for at least 120 s while low STMN2 plus high SNPH anchoring collapses. These remain calibration
+targets, not validated biology; the observed run is in `.kilo/work/PROGRESS.md`.
 
 Starting functional forms:
 

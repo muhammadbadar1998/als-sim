@@ -279,3 +279,18 @@ func TestObservablesBounded(t *testing.T) {
 		}
 	}
 }
+
+func TestStepAllocatesNothing(t *testing.T) {
+	m := newModule(t, map[string]float64{bio.KeyMitoCount: 200})
+	rng := engine.NewRNG(17)
+	state := m.NewState()
+	m.Init(state, rng)
+
+	allocs := testing.AllocsPerRun(300, func() {
+		m.Step(state, rng, 0.01)
+		state.Step++
+	})
+	if allocs != 0 {
+		t.Fatalf("Step allocates %.1f objects per tick, want 0", allocs)
+	}
+}

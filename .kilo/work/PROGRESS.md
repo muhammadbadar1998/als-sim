@@ -58,3 +58,33 @@ Tier: T2 execution on the existing T3 design.
 - [2026-12-07] [DONE] `bash scripts/verify.sh` -> `verify: ok`; dashboard smoke -> `ok`.
 - [2026-12-07] [OPEN] Browser click-through still un-runnable: headless Chrome hangs even with a
   virtual time budget, so it needs a CDP or Playwright harness with an explicit close.
+
+## 2026-12-07 Structured Logging, Hardening, and Calibration
+
+- [2026-12-07] [DONE] Added the structured logging contract to the ALS, EconData Go, and
+  simulations workflows.
+- [2026-12-07] [DONE] Added `internal/logging` (slog JSON/text, `ts` key, request IDs) and wired
+  HTTP request logs with `X-Request-ID`, SSE connect/disconnect, parameter/preset/control events,
+  sweep start/progress/done, work-doc warnings, and startup/shutdown.
+- [2026-12-07] [DONE] Added `TestStepAllocatesNothing` and `TestHubDropsOnSlowClient`, plus
+  `TestHTTPLogging`, `TestSweepManagerLogs`, and logging package tests.
+- [2026-12-07] [DONE] Retuned ATP defaults for a viable baseline: `atp_production` 2.0 -> 6.0,
+  `atp_diffusion` 0.80 -> 5.0, `nmj_demand` 4.0 -> 1.0.
+- [2026-12-07] [DONE] Added `stmn2-loss-snph-brake` and `stmn2-rescue-snph-brake` to complete the
+  STMN2 x SNPH 2x2.
+- [2026-12-07] [OBSERVED] Seed 1, 120 s, calibrated defaults. Distal ATP / NMJ health / dying back
+  / track integrity / jam density:
+  baseline 1.74 / 1.00 / 0.00 / 0.33 / 0.00;
+  stmn2-loss 1.40 / 0.86 / 0.27 / 0.23 / 0.00;
+  snph-brake 0.72 / 0.00 / 1.00 / 0.34 / 0.10;
+  stmn2-loss-snph-release 1.92 / 1.00 / 0.00 / 0.22 / 0.00;
+  stmn2-loss-snph-brake 0.82 / 0.00 / 1.00 / 0.24 / 0.12;
+  stmn2-rescue-snph-brake 1.51 / 0.89 / 0.58 / 0.56 / 0.11;
+  dual-rescue 2.35 / 1.00 / 0.00 / 0.57 / 0.00.
+- [2026-12-07] [FINDING] Under this calibration, low STMN2 plus high SNPH anchoring collapses the
+  NMJ, and releasing SNPH restores distal ATP above threshold even though track integrity stays
+  low. Strong anchoring alone also collapses ATP with intact tracks. This supports the anchoring
+  brake as the dominant driver in this parameter regime; it is a model observation, not validated
+  biology.
+- [2026-12-07] [OPEN] Browser click-through remains un-runnable: headless Chrome hangs on the open
+  SSE stream even with a bounded virtual time budget.

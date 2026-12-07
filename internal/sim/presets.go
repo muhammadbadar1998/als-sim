@@ -41,6 +41,18 @@ var presets = []Preset{
 		Overrides:   engine.Params{bio.KeySTMN2: 0.10, bio.KeySNPHAnchor: 0.05, bio.KeySNPHRelease: 0.80},
 	},
 	{
+		Name:        "stmn2-loss-snph-brake",
+		Label:       "STMN2 loss plus SNPH brake",
+		Description: "STMN2 depleted while SNPH anchoring stays high, the combined ALS-like condition.",
+		Overrides:   engine.Params{bio.KeySTMN2: 0.10, bio.KeySNPHAnchor: 0.95, bio.KeySNPHRelease: 0.02},
+	},
+	{
+		Name:        "stmn2-rescue-snph-brake",
+		Label:       "STMN2 rescue with SNPH brake",
+		Description: "STMN2 restored while SNPH anchoring stays high, isolating the anchoring brake.",
+		Overrides:   engine.Params{bio.KeySTMN2: 0.80, bio.KeySNPHAnchor: 0.95, bio.KeySNPHRelease: 0.02},
+	},
+	{
 		Name:        "dual-rescue",
 		Label:       "Dual rescue",
 		Description: "STMN2 restored and SNPH anchoring reduced together.",

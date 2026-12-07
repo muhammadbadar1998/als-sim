@@ -2,6 +2,7 @@ package dashboard_test
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
@@ -10,13 +11,33 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/muhammadbadar1998/als-sim/internal/bio"
 	"github.com/muhammadbadar1998/als-sim/internal/dashboard"
 	"github.com/muhammadbadar1998/als-sim/internal/engine"
+	"github.com/muhammadbadar1998/als-sim/internal/logging"
+	"github.com/muhammadbadar1998/als-sim/internal/sim"
 )
+
+type syncBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (s *syncBuffer) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.Write(p)
+}
+
+func (s *syncBuffer) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.String()
+}
 
 func writeWorkDocs(t *testing.T, dir string) {
 	t.Helper()
@@ -517,8 +538,8 @@ func TestPresetsAPI(t *testing.T) {
 	if code := getJSON(t, client, ts.URL+"/api/presets", &list); code != http.StatusOK {
 		t.Fatalf("presets status: %d", code)
 	}
-	if len(list.Presets) < 5 {
-		t.Fatalf("presets: got %d want at least 5", len(list.Presets))
+	if len(list.Presets) < 7 {
+		t.Fatalf("presets: got %d want at least 7", len(list.Presets))
 	}
 	for _, p := range list.Presets {
 		if p.Name == "" || p.Label == "" || p.Description == "" {
@@ -558,5 +579,97 @@ func TestPresetsAPI(t *testing.T) {
 
 	if code := postJSON(t, client, ts.URL+"/api/presets/nope", map[string]any{}, nil); code != http.StatusNotFound {
 		t.Fatalf("unknown preset status: %d want 404", code)
+	}
+}
+
+func TestHubDropsOnSlowClient(t *testing.T) {
+	h := dashboard.NewHub()
+	ch := h.Subscribe()
+	if h.Clients() != 1 {
+		t.Fatalf("clients: got %d want 1", h.Clients())
+	}
+	for i := 0; i < 300; i++ {
+		h.Publish("metric", i)
+	}
+	if got := len(ch); got != 128 {
+		t.Fatalf("slow client buffer: got %d want 128 (events should drop, not block)", got)
+	}
+	h.Unsubscribe(ch)
+	if h.Clients() != 0 {
+		t.Fatalf("clients after unsubscribe: %d", h.Clients())
+	}
+	h.Publish("metric", 1)
+}
+
+func TestHTTPLogging(t *testing.T) {
+	dir := t.TempDir()
+	writeWorkDocs(t, dir)
+	runner, err := engine.NewRunner(bio.New(), engine.DefaultConfig(1))
+	if err != nil {
+		t.Fatalf("runner: %v", err)
+	}
+	var buf syncBuffer
+	srv := dashboard.New(runner, dashboard.Config{
+		WorkDir: dir,
+		Logger:  logging.New(&buf, "debug", "json"),
+	})
+	ts := httptest.NewServer(srv.Handler())
+	defer ts.Close()
+
+	resp, err := ts.Client().Get(ts.URL + "/api/health")
+	if err != nil {
+		t.Fatalf("health: %v", err)
+	}
+	if resp.Header.Get("X-Request-ID") == "" {
+		t.Fatal("response missing X-Request-ID header")
+	}
+	_, _ = io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		found := false
+		lines := strings.Split(strings.TrimSpace(buf.String()), "\n")
+		for _, line := range lines {
+			var event map[string]any
+			if json.Unmarshal([]byte(line), &event) != nil {
+				continue
+			}
+			if event["event"] == "http_request" && event["status"] == float64(http.StatusOK) && event["request_id"] != "" {
+				found = true
+				break
+			}
+		}
+		if found {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("no http_request event logged; buffer=%q", buf.String())
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func TestSweepManagerLogs(t *testing.T) {
+	var buf syncBuffer
+	mgr := dashboard.NewSweepManager(logging.New(&buf, "info", "json"))
+	job := mgr.Start(sim.SweepConfig{
+		STMN2Min: 0.3, STMN2Max: 0.5, STMN2Steps: 2,
+		SNPHMin: 0.3, SNPHMax: 0.5, SNPHSteps: 2,
+		DurationS: 1, Seed: 5, MitoCount: 50,
+	})
+
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		text := buf.String()
+		if job.Progress().Status == "done" &&
+			strings.Contains(text, `"event":"sweep_start"`) &&
+			strings.Contains(text, `"event":"sweep_done"`) {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("sweep logs missing; status=%s buffer=%q", job.Progress().Status, text)
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
 }
