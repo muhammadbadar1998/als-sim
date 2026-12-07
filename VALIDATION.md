@@ -259,6 +259,41 @@ Observations:
 5. `dynein_fast` is the strongest literature-range parameter in the top 10 (-1.451), but its
    low/high step is a model speed step, not a new measured value.
 
+## Revised bounded-step sensitivity screen
+
+The first screen used quarter-span steps and could reach spec-minimum degeneracies. The
+method was revised to bounded multiplicative steps: positive defaults are run at half and
+double the default, clamped to the parameter spec. The revised screen also ran 288 runs
+(32 live parameters x low/base/high x 3 seeds, 120 s) in 66.1 s, using the Healthy preset as
+the base controller.
+
+Top absolute effects under the revised steps:
+
+| Rank | Parameter | Evidence class | Low | Base | High | Mean low | Mean base | Mean high | Effect |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | `atp_decay` | `output_unit` | 0.250 | 0.500 | 1.000 | 6.620 | 1.948 | 0.429 | -6.192 |
+| 2 | `track_catastrophe` | `reference_informed` | 0.0025 | 0.005 | 0.010 | 4.785 | 1.948 | 1.436 | -3.349 |
+| 3 | `fusion_rescue` | `reference_informed` | 0.050 | 0.100 | 0.200 | 1.347 | 1.948 | 3.404 | +2.058 |
+| 4 | `kinesin_fast` | `literature_range` | 0.385 | 0.770 | 1.540 | 1.595 | 1.948 | 3.618 | +2.023 |
+| 5 | `atp_production` | `output_unit` | 3.000 | 6.000 | 10.000 | 1.101 | 1.948 | 2.934 | +1.833 |
+| 6 | `nmj_demand` | `output_unit` | 0.500 | 1.000 | 2.000 | 3.118 | 1.948 | 1.396 | -1.722 |
+| 7 | `health_decay` | `reference_informed` | 0.001 | 0.002 | 0.004 | 2.914 | 1.948 | 1.310 | -1.604 |
+| 8 | `atp_diffusion` | `output_unit` | 2.500 | 5.000 | 5.000 | 0.863 | 1.948 | 1.948 | +1.085 |
+| 9 | `stmn2` | `model_proxy` | 0.175 | 0.350 | 0.700 | 1.574 | 1.948 | 2.563 | +0.989 |
+| 10 | `dynein_slow` | `literature_range` | 0.180 | 0.360 | 0.720 | 2.189 | 1.948 | 1.264 | -0.925 |
+
+Phase 15 accept-or-retune decisions after the revised screen:
+
+| Mechanism | Decision | Reason |
+|---|---|---|
+| ATP/NMJ bookkeeping (`atp_*`, `nmj_*`) | Accept | These define the ATP scale and survival target. Their large effects are expected and are not biological evidence. |
+| Track catastrophe/repair | Accept defaults; prioritize calibration | `track_catastrophe` is the strongest non-bookkeeping effect and track integrity has the strongest EDA correlation (+0.573). Replace the reference-informed rate with a published value and unit before any retune. |
+| Stress field | Accept defaults; prioritize proxy calibration | Bounded effects remain material (`stress_decay` +0.849), but all stress parameters are `model_proxy`, so no measured stress retune is justified yet. |
+| Fission/fusion | Accept defaults; prioritize calibration | `fusion_rescue` is the strongest biological-pathway effect (+2.058) in the revised screen. Fission/fusion health, distance, size, and rescue remain proxies or reference-informed targets. |
+| Motors | Accept defaults | Motor parameters are moderate in the revised screen. Literature-range speeds are already bounded by the 0.3 to 1.0 um/s context range; no retune from sensitivity alone. |
+
+No parameter default was changed in this phase.
+
 ## Limitations
 
 - The model is not clinically validated.

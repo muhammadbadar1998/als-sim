@@ -2,6 +2,7 @@ package dashboard_test
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/muhammadbadar1998/als-sim/internal/dashboard"
@@ -25,6 +26,36 @@ func TestSensitivityRequestShape(t *testing.T) {
 	}
 	if len(keys) < 90 {
 		t.Fatalf("config levels: %d", len(keys))
+	}
+}
+
+func TestSensitivityLevelsAreBounded(t *testing.T) {
+	req := dashboard.SensitivityRequest(1, 1, 1)
+	seen := map[string]map[string]float64{}
+	for _, s := range req.Steps {
+		parts := strings.Split(s.Config, "|")
+		if len(parts) != 2 {
+			t.Fatalf("config: %q", s.Config)
+		}
+		if seen[parts[0]] == nil {
+			seen[parts[0]] = map[string]float64{}
+		}
+		for k, v := range s.Overrides {
+			seen[parts[0]][parts[1]] = v
+			_ = k
+		}
+	}
+	for _, key := range []string{"atp_decay", "track_catastrophe", "nmj_demand", "health_decay"} {
+		levels := seen[key]
+		if levels == nil {
+			t.Fatalf("missing %q", key)
+		}
+		if levels["low"] <= 0 || levels["low"] >= levels["base"] || levels["base"] >= levels["high"] {
+			t.Fatalf("degenerate levels for %q: %+v", key, levels)
+		}
+	}
+	if seen["atp_decay"]["low"] != 0.25 || seen["atp_decay"]["high"] != 1.0 {
+		t.Fatalf("atp_decay levels: %+v", seen["atp_decay"])
 	}
 }
 

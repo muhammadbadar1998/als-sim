@@ -316,3 +316,15 @@ Verification ledger:
   boundary intervals, then Phase 15 accept-or-retune decisions per mechanism.
 - [2026-12-07] [DONE] Commit `c84c1ac` pushed to `feat/goal-calibration`. Draft PR:
   https://github.com/muhammadbadar1998/als-sim/pull/10.
+
+## Sensitivity Methodology Done 2026-12-07
+
+- [DONE] Bounded multiplicative sensitivity steps and regression test.
+- [OBSERVED] Revised screen: 288 runs in 66.1 s; `track_catastrophe`, `fusion_rescue`, and
+  `kinesin_fast` are the leading non-bookkeeping effects.
+- [DONE] Phase 15 accept-or-retune decisions recorded; no parameter defaults changed.
+- [OPEN] Next: bootstrap phase-boundary intervals, stronger global sensitivity, and the
+  Phase 17 benchmark refresh.
+- [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `7d7c884` pushed to `feat/sensitivity-methodology`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/11.
