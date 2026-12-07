@@ -153,6 +153,8 @@ function applyTelemetry(t) {
   setText($('stat-int'), fix(t.mean_track_integrity, 3));
   setText($('stat-jam'), fix(t.jam_density, 3));
   setText($('stat-mh'), fix(t.mean_mito_health, 3));
+  setText($('stat-attach'), fix((Number(t.attached_fraction) || 0) * 100, 0) + '%');
+  setText($('stat-motoratp'), fix(t.motor_atp, 3));
   setText($('stat-count'), String(t.mito_count || 0));
   setSurvival(t);
   pushSeries('atp', t.distal_atp);
@@ -798,7 +800,7 @@ function renderHeatData(cells) {
   if (!cells || cells.length === 0) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 8;
+    td.colSpan = 10;
     td.className = 'hint';
     td.textContent = 'No sweep yet.';
     tr.appendChild(td);
@@ -818,6 +820,8 @@ function renderHeatData(cells) {
       n > 1 ? '[' + fix(st.distal_atp_ci95_low, 2) + ', ' + fix(st.distal_atp_ci95_high, 2) + ']' : '-',
       n > 0 ? (Number(st.survival_count) || 0) + '/' + n + ' (' + fix((Number(st.survival_fraction) || 0) * 100, 0) + '%)' : '-',
       n > 1 ? '[' + fix((Number(st.survival_ci95_low) || 0) * 100, 0) + '%, ' + fix((Number(st.survival_ci95_high) || 0) * 100, 0) + '%]' : '-',
+      fix(st.motor_atp_mean, 2),
+      fix((Number(st.attached_fraction_mean) || 0) * 100, 0) + '%',
     ];
     for (const v of vals) {
       const td = document.createElement('td');
@@ -1334,6 +1338,8 @@ function meanResults(results) {
     dying_back: mean('dying_back'),
     mean_track_integrity: mean('mean_track_integrity'),
     jam_density: mean('jam_density'),
+    motor_atp: mean('motor_atp'),
+    attached_fraction: mean('attached_fraction'),
     mito_count: Math.round(mean('mito_count')),
   };
 }
@@ -1349,7 +1355,7 @@ function renderCompareTable() {
   if (state.compareRows.length === 0) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 10;
+    td.colSpan = 12;
     td.className = 'hint';
     td.textContent = 'No runs yet. Start with Healthy.';
     tr.appendChild(td);
@@ -1381,6 +1387,12 @@ function renderCompareTable() {
       ? (Number(row.survival_count) || 0) + '/' + (row.n || 1) + ' (' + fix(Number(row.survival_fraction) * 100, 0) + '%)'
       : '-';
     tr.appendChild(surv);
+    for (const key of ['motor_atp', 'attached_fraction']) {
+      const td = document.createElement('td');
+      td.className = 'num';
+      td.textContent = key === 'attached_fraction' ? fix((Number(row[key]) || 0) * 100, 0) + '%' : fix(row[key], 2);
+      tr.appendChild(td);
+    }
     for (const key of ['nmj_health', 'dying_back', 'mean_track_integrity', 'jam_density']) {
       const td = document.createElement('td');
       td.className = 'num';
@@ -1530,6 +1542,8 @@ function applyDemoResults(st) {
       survival_fraction: s.stats.survival_fraction,
       survival_ci_low: s.stats.survival_ci95_low,
       survival_ci_high: s.stats.survival_ci95_high,
+      motor_atp: s.stats.motor_atp_mean,
+      attached_fraction: s.stats.attached_fraction_mean,
       nmj_health: s.stats.nmj_health_mean,
       dying_back: s.stats.dying_back_mean,
       mean_track_integrity: s.stats.track_integrity_mean,
@@ -1577,6 +1591,8 @@ function applyDemoResults(st) {
       survival_fraction: survived ? 1 : 0,
       survival_ci_low: null,
       survival_ci_high: null,
+      motor_atp: r.motor_atp,
+      attached_fraction: r.attached_fraction,
       nmj_health: r.nmj_health,
       dying_back: r.dying_back,
       mean_track_integrity: r.mean_track_integrity,
@@ -1766,7 +1782,7 @@ function downloadCompareCSV() {
     return;
   }
   const num = (v) => (Number.isFinite(Number(v)) ? Number(v).toFixed(4) : '');
-  const lines = ['scenario,n,distal_atp,ci_low,ci_high,survival_count,survival_fraction,survival_ci_low,survival_ci_high,nmj_health,dying_back,track_integrity,jam_density,verdict'];
+  const lines = ['scenario,n,distal_atp,ci_low,ci_high,survival_count,survival_fraction,survival_ci_low,survival_ci_high,motor_atp,attached_fraction,nmj_health,dying_back,track_integrity,jam_density,verdict'];
   for (const r of state.compareRows) {
     lines.push([
       JSON.stringify(r.label),
@@ -1778,6 +1794,8 @@ function downloadCompareCSV() {
       num(r.survival_fraction),
       num(r.survival_ci_low),
       num(r.survival_ci_high),
+      num(r.motor_atp),
+      num(r.attached_fraction),
       num(r.nmj_health),
       num(r.dying_back),
       num(r.mean_track_integrity),
@@ -1951,7 +1969,7 @@ function renderRepro() {
   if (rows.length === 0) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 6;
+    td.colSpan = 8;
     td.className = 'hint';
     td.textContent = 'No comparison yet.';
     tr.appendChild(td);
@@ -1980,6 +1998,14 @@ function renderRepro() {
       surv.className = 'num';
       surv.textContent = Number.isFinite(Number(r.survival_fraction)) ? (Number(r.survival_count) || 0) + '/' + (r.n || 1) : '-';
       tr.appendChild(surv);
+      const motorAtp = document.createElement('td');
+      motorAtp.className = 'num';
+      motorAtp.textContent = fix(r.motor_atp, 2);
+      tr.appendChild(motorAtp);
+      const attach = document.createElement('td');
+      attach.className = 'num';
+      attach.textContent = fix((Number(r.attached_fraction) || 0) * 100, 0) + '%';
+      tr.appendChild(attach);
       const verdict = document.createElement('td');
       verdict.textContent = r.verdict;
       verdict.className = r.verdict === 'Survives' ? 'verdict-ok' : 'verdict-bad';
@@ -2043,15 +2069,15 @@ function downloadValidationReport() {
   md.push('');
   md.push('## Reproducibility');
   md.push('');
-  md.push('| Scenario | n | Mean ATP | 95% CI | Survival | Verdict |');
-  md.push('|---|---:|---:|---|---:|---|');
+  md.push('| Scenario | n | Mean ATP | 95% CI | Survival | Motor ATP | Attach | Verdict |');
+  md.push('|---|---:|---:|---|---:|---:|---:|---|');
   if (rows.length === 0) {
-    md.push('| No comparison | - | - | - | - | - |');
+    md.push('| No comparison | - | - | - | - | - | - | - |');
   } else {
     for (const r of rows) {
       const ci = r.n > 1 && Number.isFinite(Number(r.ci_low)) ? '[' + fix(r.ci_low, 2) + ', ' + fix(r.ci_high, 2) + ']' : '-';
       const surv = Number.isFinite(Number(r.survival_fraction)) ? (Number(r.survival_count) || 0) + '/' + (r.n || 1) : '-';
-      md.push('| ' + r.label + ' | ' + (r.n || 1) + ' | ' + fix(r.distal_atp, 2) + ' | ' + ci + ' | ' + surv + ' | ' + r.verdict + ' |');
+      md.push('| ' + r.label + ' | ' + (r.n || 1) + ' | ' + fix(r.distal_atp, 2) + ' | ' + ci + ' | ' + surv + ' | ' + fix(r.motor_atp, 2) + ' | ' + fix((Number(r.attached_fraction) || 0) * 100, 0) + '% | ' + r.verdict + ' |');
     }
   }
   md.push('');
@@ -2212,7 +2238,7 @@ function renderRunDetail() {
   }
   setText($('run-detail-extra'), '');
   if (rec.kind === RUN_KIND_SWEEP && rec.sweep) {
-    setTableHead('run-detail-head', ['STMN2', 'SNPH', 'n', 'Mean ATP', '95% CI', 'Survival', 'Verdict']);
+    setTableHead('run-detail-head', ['STMN2', 'SNPH', 'n', 'Mean ATP', '95% CI', 'Survival', 'Motor ATP', 'Attach', 'Verdict']);
     const cells = (rec.sweep.cells || []).slice().sort((a, b) => (a.stmn2 - b.stmn2) || (a.snph - b.snph));
     for (const c of cells) {
       const st = c.stats || {};
@@ -2225,6 +2251,8 @@ function renderRunDetail() {
         fix(c.distal_atp, 2),
         n > 1 ? '[' + fix(st.distal_atp_ci95_low, 2) + ', ' + fix(st.distal_atp_ci95_high, 2) + ']' : '-',
         n > 0 ? (Number(st.survival_count) || 0) + '/' + n + ' (' + fix((Number(st.survival_fraction) || 0) * 100, 0) + '%)' : '-',
+        fix(c.motor_atp, 2),
+        fix((Number(c.attached_fraction) || 0) * 100, 0) + '%',
       ];
       for (const v of vals) {
         const td = document.createElement('td');
@@ -2245,7 +2273,7 @@ function renderRunDetail() {
       : 'Boundary: ' + boundary.map((p) => 'SNPH ' + fix(p.snph, 2) + ' -> STMN2 ' + (p.found ? fix(p.stmn2, 2) : 'not crossed') + ' (' + (p.found ? p.method : 'grid-limited') + ')').join('; ');
     setText($('run-detail-extra'), extra);
   } else if (rec.kind === RUN_KIND_COMPARISON && rec.comparison) {
-    setTableHead('run-detail-head', ['Scenario', 'n', 'Mean ATP', '95% CI', 'Survival', 'Verdict']);
+    setTableHead('run-detail-head', ['Scenario', 'n', 'Mean ATP', '95% CI', 'Survival', 'Motor ATP', 'Attach', 'Verdict']);
     for (const s of rec.comparison.summaries || []) {
       const st = s.stats || {};
       const tr = document.createElement('tr');
@@ -2255,6 +2283,8 @@ function renderRunDetail() {
         fix(st.distal_atp_mean, 2),
         Number(st.n) > 1 ? '[' + fix(st.distal_atp_ci95_low, 2) + ', ' + fix(st.distal_atp_ci95_high, 2) + ']' : '-',
         (Number(st.survival_count) || 0) + '/' + (st.n || 0),
+        fix(st.motor_atp_mean, 2),
+        fix((Number(st.attached_fraction_mean) || 0) * 100, 0) + '%',
       ];
       for (const v of vals) {
         const td = document.createElement('td');
@@ -2336,6 +2366,8 @@ function useRunInValidation(rec) {
       survival_fraction: s.stats.survival_fraction,
       survival_ci_low: s.stats.survival_ci95_low,
       survival_ci_high: s.stats.survival_ci95_high,
+      motor_atp: s.stats.motor_atp_mean,
+      attached_fraction: s.stats.attached_fraction_mean,
       nmj_health: s.stats.nmj_health_mean,
       dying_back: s.stats.dying_back_mean,
       mean_track_integrity: s.stats.track_integrity_mean,

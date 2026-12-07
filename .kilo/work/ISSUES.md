@@ -92,3 +92,13 @@
 - [2026-12-07] [OPEN] No commit or Draft PR yet for the persistence branch.
 - [2026-12-07] [DONE] Commit `74b0347`; Draft PR
   https://github.com/muhammadbadar1998/als-sim/pull/4.
+
+## 2026-12-07 Phase 12a Notes
+
+- [2026-12-07] [NOTE] The motor parameters are calibration targets. The ATP cost is an aggregate
+  per-cargo rate, not a per-step molecular count.
+- [2026-12-07] [NOTE] The motor model changes the stochastic trajectory. The pre-12a validation
+  values are superseded by the Phase 12a record in VALIDATION.md.
+- [2026-12-07] [OPEN] No commit or Draft PR yet for the motor branch.
+- [2026-12-07] [DONE] Commit `775d237`; Draft PR
+  https://github.com/muhammadbadar1998/als-sim/pull/5.

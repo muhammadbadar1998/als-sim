@@ -45,3 +45,9 @@
 - [DONE] One `RunStore` owns saves, list, load, delete, and raw CSV. The sweep and demo managers
   call it after completion; no duplicate persistence paths.
 - [DONE] The Runs tab reuses the existing comparison and phase-map renderers for saved records.
+
+## 2026-12-07 Motor Kinetics
+
+- [DONE] One `Attached` flag covers attached, detached, anchored, and jammed lifecycle endings.
+- [DONE] The motor cost and attachment stay in the existing cargo loop; there is no second motor
+  SoA.

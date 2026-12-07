@@ -4,12 +4,13 @@ Model observations, not validated biology. This file records one reproducibility
 local dashboard. It is not a clinical claim.
 
 - Date: 2026-12-07
-- Engine: `feat/validation-uncertainty`
+- Model: Phase 12a, explicit motor kinetics
 - Distal ATP survival threshold: 1.50
 - NMJ health threshold: 0.50
 - Fixed timestep: 0.01 s
 - Scenario duration: 120 s
 - Initial mitochondria: 800
+- Motor parameters: attach 1.2 1/s, detach 0.6 1/s, ATP cost 0.02 ATP/s
 
 ## Method
 
@@ -22,10 +23,15 @@ level. It is labeled grid-limited.
 The comparison runs the four scenario presets by 10 seeds each (seeds 1 to 10), 120 s per run. The
 same seed is used for every scenario, so the paired differences use common random numbers.
 
+The Phase 12a motor model gives every mitochondrion an explicit attached or detached motor. Attached
+moving cargo pays `motor_atp_cost` from its local ATP bin. Broken tracks detach cargo at
+`motor_detach`. Detached cargo waits and rejoins at `motor_attach`. The validation records the
+cumulative motor ATP use and the attached fraction for each run.
+
 ## Reproduce
 
 ```bash
-go run ./cmd/als-sim -addr 127.0.0.1:8080 -work-dir .kilo/work
+go run ./cmd/als-sim -addr 127.0.0.1:8080 -work-dir .kilo/work -data-dir data
 ```
 
 Then open `http://127.0.0.1:8080`:
@@ -35,93 +41,92 @@ Then open `http://127.0.0.1:8080`:
 2. Live: Run 10-seed validation, or send 4 presets by seeds 1 to 10 to `POST /api/demo`.
 3. Validation: review the tables and download the report.
 
-The sweep is 250 runs. It completed in 16.0 s on the development machine with four workers.
+The sweep is 250 runs. It completed in 13.0 s on the development machine with four workers.
 
 ## Phase map
 
-| STMN2 | SNPH | n | Mean ATP | 95% CI | Survival |
-|---:|---:|---:|---:|---|---:|
-| 0.05 | 0.05 | 10 | 1.634 | 1.271 to 1.998 | 5/10 |
-| 0.05 | 0.27 | 10 | 1.487 | 0.951 to 2.023 | 6/10 |
-| 0.05 | 0.50 | 10 | 1.472 | 0.984 to 1.959 | 4/10 |
-| 0.05 | 0.72 | 10 | 1.352 | 0.585 to 2.120 | 3/10 |
-| 0.05 | 0.95 | 10 | 1.275 | 0.768 to 1.782 | 3/10 |
-| 0.27 | 0.05 | 10 | 2.269 | 1.637 to 2.902 | 8/10 |
-| 0.27 | 0.27 | 10 | 1.197 | 0.742 to 1.652 | 4/10 |
-| 0.27 | 0.50 | 10 | 1.479 | 0.889 to 2.068 | 3/10 |
-| 0.27 | 0.72 | 10 | 1.706 | 1.063 to 2.350 | 5/10 |
-| 0.27 | 0.95 | 10 | 2.034 | 1.015 to 3.053 | 5/10 |
-| 0.50 | 0.05 | 10 | 2.637 | 1.164 to 4.110 | 7/10 |
-| 0.50 | 0.27 | 10 | 1.998 | 1.106 to 2.890 | 5/10 |
-| 0.50 | 0.50 | 10 | 2.201 | 1.464 to 2.937 | 8/10 |
-| 0.50 | 0.72 | 10 | 1.672 | 0.659 to 2.685 | 5/10 |
-| 0.50 | 0.95 | 10 | 2.109 | 1.094 to 3.124 | 6/10 |
-| 0.72 | 0.05 | 10 | 2.643 | 1.600 to 3.686 | 9/10 |
-| 0.72 | 0.27 | 10 | 3.029 | 2.014 to 4.043 | 9/10 |
-| 0.72 | 0.50 | 10 | 2.374 | 1.409 to 3.340 | 8/10 |
-| 0.72 | 0.72 | 10 | 2.561 | 1.042 to 4.080 | 6/10 |
-| 0.72 | 0.95 | 10 | 2.625 | 1.479 to 3.770 | 7/10 |
-| 0.95 | 0.05 | 10 | 3.434 | 2.209 to 4.658 | 8/10 |
-| 0.95 | 0.27 | 10 | 2.719 | 1.933 to 3.505 | 8/10 |
-| 0.95 | 0.50 | 10 | 4.033 | 2.530 to 5.535 | 9/10 |
-| 0.95 | 0.72 | 10 | 3.322 | 1.979 to 4.665 | 8/10 |
-| 0.95 | 0.95 | 10 | 3.757 | 1.430 to 6.083 | 8/10 |
+| STMN2 | SNPH | n | Mean ATP | 95% CI | Survival | Motor ATP | Attach |
+|---:|---:|---:|---:|---|---:|---:|---:|
+| 0.05 | 0.05 | 10 | 1.621 | 1.220 to 2.022 | 5/10 | 1232 | 56% |
+| 0.05 | 0.27 | 10 | 1.341 | 0.842 to 1.841 | 3/10 | 1233 | 55% |
+| 0.05 | 0.50 | 10 | 1.222 | 0.815 to 1.629 | 4/10 | 1225 | 55% |
+| 0.05 | 0.72 | 10 | 1.545 | 0.677 to 2.412 | 4/10 | 1217 | 56% |
+| 0.05 | 0.95 | 10 | 1.280 | 0.698 to 1.862 | 2/10 | 1164 | 55% |
+| 0.27 | 0.05 | 10 | 1.860 | 1.195 to 2.524 | 7/10 | 1329 | 60% |
+| 0.27 | 0.27 | 10 | 1.980 | 0.569 to 3.391 | 4/10 | 1321 | 61% |
+| 0.27 | 0.50 | 10 | 1.907 | 1.067 to 2.748 | 6/10 | 1315 | 60% |
+| 0.27 | 0.72 | 10 | 1.501 | 0.770 to 2.232 | 5/10 | 1296 | 60% |
+| 0.27 | 0.95 | 10 | 1.747 | 0.581 to 2.912 | 4/10 | 1246 | 60% |
+| 0.50 | 0.05 | 10 | 2.519 | 1.517 to 3.520 | 8/10 | 1410 | 66% |
+| 0.50 | 0.27 | 10 | 2.547 | 1.207 to 3.887 | 7/10 | 1420 | 66% |
+| 0.50 | 0.50 | 10 | 2.133 | 1.464 to 2.802 | 7/10 | 1402 | 65% |
+| 0.50 | 0.72 | 10 | 2.071 | 0.969 to 3.174 | 6/10 | 1391 | 65% |
+| 0.50 | 0.95 | 10 | 2.027 | 0.952 to 3.101 | 5/10 | 1335 | 65% |
+| 0.72 | 0.05 | 10 | 3.657 | 2.596 to 4.718 | 10/10 | 1511 | 70% |
+| 0.72 | 0.27 | 10 | 3.068 | 1.512 to 4.624 | 9/10 | 1501 | 71% |
+| 0.72 | 0.50 | 10 | 2.839 | 1.994 to 3.684 | 10/10 | 1495 | 70% |
+| 0.72 | 0.72 | 10 | 2.130 | 1.123 to 3.137 | 6/10 | 1506 | 72% |
+| 0.72 | 0.95 | 10 | 3.246 | 1.242 to 5.250 | 7/10 | 1425 | 70% |
+| 0.95 | 0.05 | 10 | 3.467 | 2.183 to 4.752 | 9/10 | 1617 | 76% |
+| 0.95 | 0.27 | 10 | 4.132 | 3.217 to 5.047 | 10/10 | 1619 | 76% |
+| 0.95 | 0.50 | 10 | 2.849 | 1.718 to 3.979 | 8/10 | 1614 | 77% |
+| 0.95 | 0.72 | 10 | 2.916 | 1.739 to 4.093 | 7/10 | 1603 | 76% |
+| 0.95 | 0.95 | 10 | 3.190 | 1.815 to 4.565 | 8/10 | 1533 | 75% |
 
 ## Phase boundary at 0.50 survival
 
 | SNPH | STMN2 boundary | Status |
 |---:|---:|---|
 | 0.05 | 0.05 | grid point |
-| 0.275 | 0.1625 | interpolated, grid-limited |
-| 0.50 | 0.365 | interpolated, grid-limited |
+| 0.275 | 0.350 | interpolated, grid-limited |
+| 0.50 | 0.1625 | interpolated, grid-limited |
 | 0.725 | 0.275 | interpolated, grid-limited |
-| 0.95 | 0.275 | interpolated, grid-limited |
+| 0.95 | 0.50 | interpolated, grid-limited |
 
-The boundary is not monotonic in SNPH at 10 replicates. The 0.05 and 0.275 SNPH rows cross early;
-the 0.725 and 0.95 rows cross near the same STMN2 value. Treat the boundary as grid-limited and
+The boundary is not monotonic in SNPH at 10 replicates. Treat it as grid-limited and
 replicate-limited, not a sharp biological threshold.
 
 ## 10-seed comparison
 
-| Scenario | n | Mean ATP | 95% CI | Survival | Verdict |
-|---|---:|---:|---|---:|---|
-| Healthy | 10 | 1.383 | 0.939 to 1.828 | 4/10 | Collapse |
-| ALS-like | 10 | 1.183 | 0.725 to 1.641 | 3/10 | Collapse |
-| Release the brake | 10 | 1.708 | 1.100 to 2.316 | 5/10 | Survives |
-| Dual rescue | 10 | 4.107 | 2.525 to 5.688 | 9/10 | Survives |
+| Scenario | n | Mean ATP | 95% CI | Survival | Motor ATP | Attach | Verdict |
+|---|---:|---:|---|---:|---:|---:|---|
+| Healthy | 10 | 2.146 | 1.319 to 2.972 | 6/10 | 1336 | 63% | Survives |
+| ALS-like | 10 | 0.935 | 0.594 to 1.276 | 2/10 | 1111 | 54% | Collapse |
+| Release the brake | 10 | 1.699 | 1.099 to 2.299 | 6/10 | 1250 | 58% | Survives |
+| Dual rescue | 10 | 3.273 | 2.139 to 4.407 | 7/10 | 1542 | 73% | Survives |
 
 ## Paired effects
 
 | Effect | n | Mean difference | 95% CI | Positive seeds |
 |---|---:|---:|---|---:|
-| Release the brake - ALS-like | 10 | +0.525 ATP | -0.039 to +1.089 | 70% |
-| Dual rescue - ALS-like | 10 | +2.9235 ATP | +1.519 to +4.328 | 90% |
-| Healthy - ALS-like | 10 | +0.2002 ATP | -0.320 to +0.720 | 70% |
+| Release the brake - ALS-like | 10 | +0.7645 ATP | +0.331 to +1.198 | 100% |
+| Dual rescue - ALS-like | 10 | +2.3384 ATP | +1.230 to +3.446 | 90% |
+| Healthy - ALS-like | 10 | +1.2112 ATP | +0.285 to +2.137 | 90% |
 
 ## Observations
 
-1. Dual rescue is the clearest effect. The mean is 4.107 ATP, 9 of 10 seeds survive, and the paired
-   gain over ALS-like is +2.9235 ATP with a 95% interval above zero.
-2. Releasing the SNPH brake has a positive release effect: mean 1.708 vs 1.183, paired +0.525 ATP.
-   The 10-seed interval crosses zero (-0.039 to +1.089), so this record does not establish a
-   decisive release effect at this sample size.
-3. The baseline is near the threshold at 10 seeds: mean 1.383, 4 of 10 survive, 95% CI 0.939 to
-   1.828. The earlier 5-seed demo mean was 1.716. The baseline survival margin is seed-sensitive.
-4. ALS-like is the lowest scenario at 1.183 ATP, 3 of 10 survive.
-5. No phase-map cell reached 10 of 10 survival. Survival fractions ranged from 0.30 to 0.90.
-   Higher STMN2 generally raises ATP, but the SNPH axis is not monotonic at this replicate count.
-6. The 5 by 5 grid with 10 replicates completed in 16.0 s. More replicates are feasible before an
-   optimization pass.
+1. Dual rescue is the strongest condition: mean 3.273 ATP, 7 of 10 seeds survive, and the paired
+   gain over ALS-like is +2.338 ATP with an interval above zero.
+2. Releasing the SNPH brake is now decisive at this sample size. The release mean is 1.699 vs 0.935
+   for ALS-like, and the paired effect is +0.7645 ATP with a 95% interval of +0.331 to +1.198. All
+   10 seeds improved.
+3. The baseline survives on the mean at 2.146 ATP, but 4 of 10 seeds still collapse. The mean is
+   above the threshold; the seed-level outcome is not uniform.
+4. ALS-like is the lowest condition at 0.935 ATP, with 2 of 10 seeds surviving.
+5. Motor attachment rises with STMN2. Mean attachment is about 55% at STMN2 0.05, 60% at 0.27, 65%
+   at 0.50, 70% to 72% at 0.72, and 75% to 77% at 0.95. Better tracks support more attached motors,
+   which is the expected direction and a new observable for the hypothesis.
+6. Cumulative motor ATP is about 1,100 to 1,600 ATP per 120 s run. It is highest in the high-STMN2
+   conditions, where more cargo stays attached and moving.
+7. The 0.50 boundary remains non-monotonic in SNPH at 10 replicates.
 
 ## Limitations
 
 - The model is not clinically validated.
-- Ten seeds per cell is a small sample; confidence intervals are wide and the phase boundary is
-  sensitive to the sampled seeds.
-- The phase boundary is linear interpolation on a coarse 5 by 5 grid. It is not a measured
-  transition.
-- The comparison uses the four preset scenarios, not a continuous parameter sweep.
-- Common random numbers reduce paired noise but do not remove seed dependence.
-- The baseline result suggests that the current calibration does not guarantee a clear 1.50 ATP
-  margin for the healthy scenario at 10 seeds. A calibration review or a larger replicate count is
-  a follow-up, not a change made in this validation phase.
+- The three motor parameters are calibration targets. The ATP cost is an aggregate per-cargo rate,
+  not a per-step molecular count. The attach and detach rates are not measured.
+- Ten seeds per cell is a small sample; intervals are wide and the boundary is grid-limited.
+- The comparison uses four preset scenarios, not a continuous parameter sweep.
+- The pre-Phase-12a validation values are superseded by this record. The motor mechanism changes the
+  stochastic trajectory and the observed ATP values, so the old numbers must not be presented as
+  current.

@@ -59,8 +59,9 @@ long, 8 lanes, and 5 um bins, which gives 400 bins per lane.
 - **Mitochondria:** each cargo entry has a position, lane, health, state, motor, velocity, and
   timer. Healthy mitochondria produce ATP; damaged ones produce little and are more likely to be
   recycled at the soma.
-- **Motors:** kinesin moves cargo toward the NMJ and dynein moves it back. The model uses fast,
-  slow, and paused regimes with a fixed timestep of 0.01 s.
+- **Motors:** kinesin moves cargo toward the NMJ and dynein moves it back. Motors attach and detach
+  explicitly, consume local ATP while attached, and detach more often at broken tracks. The model
+  uses fast, slow, and paused regimes with a fixed timestep of 0.01 s.
 - **SNPH:** controls whether cargo is anchored. Anchored cargo stays in place, occupies a bin, and
   blocks passing cargo.
 - **ATP:** is produced by mitochondria, diffuses in one dimension, decays, and is consumed at the
@@ -74,6 +75,15 @@ One tick does this work:
    anchoring, release, jams, and recycling.
 4. Diffuse ATP, apply NMJ demand, and update NMJ health and dying-back.
 5. Sample telemetry at 10 Hz and record a kymograph row at 5 Hz.
+
+### Explicit motor kinetics
+
+Phase 12a adds a per-cargo attached state. An attached moving mitochondrion pays `motor_atp_cost`
+from its local ATP bin. A broken track detaches it at `motor_detach`. Detached cargo waits and
+rejoins at `motor_attach`. The dashboard reports the attached fraction and cumulative motor ATP use.
+The three parameters are calibration targets, not measured values. The mechanism adds a feedback
+path that the earlier model did not have: transport itself spends local ATP, and a mitochondrion
+that cannot pay lets go and waits.
 
 Every run is deterministic from its seed. The state is a flat Struct-of-Arrays layout with parallel
 typed slices: `[]float32` for positions, health, velocities, timers, and track fields; `[]uint8`
@@ -120,6 +130,8 @@ The Live tab shows the current axon state and the current run.
 - **Mean track integrity** is the average across all lane bins.
 - **Jam density** is the fraction of bins that contain at least one anchored mitochondrion.
 - **Mean mitochondrial health** and **mitochondrion count** show the population state.
+- **Motor attachment** is the fraction of cargo with an attached motor.
+- **Motor ATP use** is the cumulative ATP spent by motors in the run.
 
 The stat cards show the **last single run**. The comparison table below them shows **seed means**.
 That difference is deliberate. A single run can look better or worse than the average, especially
@@ -133,7 +145,8 @@ and reports:
 - `n`, the number of runs per scenario.
 - Mean distal ATP and a 95% confidence interval.
 - The survival fraction, for example `4/10`, with a Wilson 95% interval.
-- NMJ health, dying-back, track integrity, and jam density means.
+- Motor ATP use and the attached fraction, in addition to NMJ health, dying-back, track integrity,
+  and jam density means.
 - A verdict based on the mean: survives when mean distal ATP is at or above the threshold and mean
   NMJ health is at or above 0.50.
 
@@ -203,30 +216,33 @@ overwritten.
 
 The recorded run is in [`VALIDATION.md`](./VALIDATION.md). The headline result:
 
-| Scenario | n | Mean ATP | 95% CI | Survival | Verdict |
-|---|---:|---:|---|---:|---|
-| Healthy | 10 | 1.383 | 0.939 to 1.828 | 4/10 | Collapse |
-| ALS-like | 10 | 1.183 | 0.725 to 1.641 | 3/10 | Collapse |
-| Release the brake | 10 | 1.708 | 1.100 to 2.316 | 5/10 | Survives |
-| Dual rescue | 10 | 4.107 | 2.525 to 5.688 | 9/10 | Survives |
+| Scenario | n | Mean ATP | 95% CI | Survival | Motor ATP | Attach | Verdict |
+|---|---:|---:|---|---:|---:|---:|---|
+| Healthy | 10 | 2.146 | 1.319 to 2.972 | 6/10 | 1336 | 63% | Survives |
+| ALS-like | 10 | 0.935 | 0.594 to 1.276 | 2/10 | 1111 | 54% | Collapse |
+| Release the brake | 10 | 1.699 | 1.099 to 2.299 | 6/10 | 1250 | 58% | Survives |
+| Dual rescue | 10 | 3.273 | 2.139 to 4.407 | 7/10 | 1542 | 73% | Survives |
 
 Paired effects:
 
-- Release the brake minus ALS-like: **+0.525 ATP**, 95% CI **-0.039 to +1.089**, 70% of seeds
+- Release the brake minus ALS-like: **+0.7645 ATP**, 95% CI **+0.331 to +1.198**, 100% of seeds
   positive.
-- Dual rescue minus ALS-like: **+2.9235 ATP**, 95% CI **+1.519 to +4.328**, 90% of seeds positive.
-- Healthy minus ALS-like: **+0.2002 ATP**, 95% CI **-0.320 to +0.720**, 70% of seeds positive.
+- Dual rescue minus ALS-like: **+2.3384 ATP**, 95% CI **+1.230 to +3.446**, 90% of seeds positive.
+- Healthy minus ALS-like: **+1.2112 ATP**, 95% CI **+0.285 to +2.137**, 90% of seeds positive.
 
 What this means, and what it does not:
 
-1. Dual rescue is the clearest effect. Restoring STMN2 and releasing the brake together raises ATP
-   and survival well above the ALS-like condition.
-2. Releasing the brake alone has a positive average effect, but the 10-seed interval crosses zero.
-   The dashboard reports that honestly instead of calling it decisive.
-3. The healthy baseline is close to the threshold at 10 seeds. Its mean was 1.716 with 5 seeds and
-   1.383 with 10. The healthy margin is seed-sensitive, and the model does not guarantee a clear
-   healthy survival margin.
-4. The 0.50 phase boundary is not monotonic in SNPH at 10 replicates. The grid and sample size limit
+1. Dual rescue is the strongest condition. Restoring STMN2 and releasing the brake together raises
+   ATP and survival well above the ALS-like condition.
+2. Releasing the brake alone is now decisive at 10 seeds. The paired effect is +0.7645 ATP with an
+   interval above zero, and every seed improved. The motor mechanism changed this result from the
+   previous model, where the interval crossed zero.
+3. The healthy baseline survives on the mean at 2.146 ATP, but 4 of 10 seeds still collapse. The
+   mean is above the threshold; the seed-level outcome is not uniform.
+4. ALS-like is the lowest condition at 0.935 ATP, with 2 of 10 seeds surviving.
+5. Motor attachment rises with STMN2. Mean attachment is about 55% at STMN2 0.05, 60% at 0.27, 65%
+   at 0.50, 70% to 72% at 0.72, and 75% to 77% at 0.95. Better tracks support more attached motors.
+6. The 0.50 phase boundary is not monotonic in SNPH at 10 replicates. The grid and sample size limit
    how sharply it can be resolved.
 
 This is why the project reports intervals and survival fractions. A single mean would hide exactly
@@ -298,6 +314,10 @@ A 9 by 9 grid with 10 replicates (810 runs, 120 s, 800 mitochondria) completed i
 workers, under the 60 s scale budget. The sweep exposes progress, an ETA, and cancel for larger
 runs.
 
+These benchmark numbers were recorded before Phase 12a. The motor mechanism adds work to every
+moving cargo. The Phase 12a 5 by 5 by 10 validation sweep (250 runs) completed in 13.0 s on the same
+machine with four workers.
+
 ## Experiment and program status
 
 The project is being delivered in phases:
@@ -309,9 +329,13 @@ The project is being delivered in phases:
 4. **Performance and scale** (done): benchmarks, duplicate-work removal, 9x9 grid support.
 5. **Experiment library and persistence** (done): local run store, automatic save, replay, and
    two-run comparison.
-6. **New biology module** (next): one additional mechanism with its own controls and observables.
+6. **Explicit motor kinetics** (done): attached and detached cargo, local ATP cost, and motor
+   observables.
+7. **Calcium and ROS stress** (next): an upstream stress field with damage and clearance.
+8. **Mitochondrial fission and fusion** (planned): population and quality dynamics.
 
-The program plan is in `.kilo/plans/1796615968069-scientific-program-plan.md`.
+The program plan is in `.kilo/plans/1796615968069-scientific-program-plan.md`. The Phase 12a plan is
+in `.kilo/plans/1796615968070-motor-kinetics-plan.md`.
 
 ## Logging
 

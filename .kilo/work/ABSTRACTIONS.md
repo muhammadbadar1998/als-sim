@@ -51,3 +51,9 @@
 - [ADDED] `dashboard.RunStore`: dependency-free local record store with `SavedRun`, `RunSummary`,
   atomic directory writes, content and raw hashes, and schema migration.
 - [ADDED] `POST /api/runs/{id}/replay`: replays a stored sweep config or comparison steps.
+
+## 2026-12-07 Motor Kinetics
+
+- [ADDED] `Attached` cargo field and `MotorATP` and `AttachedFraction` observables as the motor
+  state contract.
+- [ADDED] `motor_attach`, `motor_detach`, and `motor_atp_cost` as live calibration parameters.

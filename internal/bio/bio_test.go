@@ -40,8 +40,8 @@ func stepDirect(m *bio.Module, state *engine.State, rng *engine.RNG, ticks int) 
 
 func TestParamSpecsComplete(t *testing.T) {
 	specs := bio.New().ParamSpecs()
-	if len(specs) != 21 {
-		t.Fatalf("spec count: got %d want 21", len(specs))
+	if len(specs) != 24 {
+		t.Fatalf("spec count: got %d want 24", len(specs))
 	}
 	seen := make(map[string]bool, len(specs))
 	for _, s := range specs {
@@ -271,6 +271,7 @@ func TestObservablesBounded(t *testing.T) {
 		{"mean track integrity", state.Obs.MeanTrackIntegrity},
 		{"mean mito health", state.Obs.MeanMitoHealth},
 		{"jam density", state.Obs.JamDensity},
+		{"motor attachment", state.Obs.AttachedFraction},
 		{"nmj health", state.Obs.NMJHealth},
 		{"dying back", state.Obs.DyingBack},
 	}
@@ -278,6 +279,37 @@ func TestObservablesBounded(t *testing.T) {
 		if c.v < 0 || c.v > 1 {
 			t.Errorf("%s out of [0,1]: %v", c.name, c.v)
 		}
+	}
+}
+
+func TestMotorATPAccumulates(t *testing.T) {
+	m := newModule(t, map[string]float64{
+		bio.KeyATPProduction: 0,
+		bio.KeyMotorATPCost:  1,
+		bio.KeyMitoCount:     50,
+		bio.KeySpawnRate:     0,
+	})
+	state := run(m, 200, 5)
+	if state.Obs.MotorATP <= 0 {
+		t.Fatalf("motor ATP did not accumulate: %v", state.Obs.MotorATP)
+	}
+	if state.Obs.AttachedFraction < 0 || state.Obs.AttachedFraction > 1 {
+		t.Fatalf("motor attachment out of range: %v", state.Obs.AttachedFraction)
+	}
+}
+
+func TestMotorDetachesAtBrokenTracks(t *testing.T) {
+	m := newModule(t, map[string]float64{
+		bio.KeyMitoCount:        50,
+		bio.KeySpawnRate:        0,
+		bio.KeyMotorAttach:      0.1,
+		bio.KeyMotorDetach:      10,
+		bio.KeyTrackCatastrophe: 0.1,
+		bio.KeyTrackRepair:      0,
+	})
+	state := run(m, 1000, 7)
+	if state.Obs.AttachedFraction >= 0.5 {
+		t.Fatalf("motor attachment did not fall after broken tracks: %v", state.Obs.AttachedFraction)
 	}
 }
 

@@ -44,14 +44,15 @@ type Geometry struct {
 
 // CargoSoA is the flat Struct-of-Arrays storage for mitochondria.
 type CargoSoA struct {
-	X      []float32
-	Lane   []uint8
-	Health []float32
-	State  []uint8
-	Vel    []float32
-	SNPH   []float32
-	Motor  []uint8
-	Timer  []float32
+	X        []float32
+	Lane     []uint8
+	Health   []float32
+	State    []uint8
+	Vel      []float32
+	SNPH     []float32
+	Motor    []uint8
+	Timer    []float32
+	Attached []uint8
 }
 
 // TrackSoA is the flat per-lane, per-bin microtubule storage.
@@ -76,6 +77,8 @@ type Observables struct {
 	MeanTrackIntegrity float32 `json:"mean_track_integrity"`
 	JamDensity         float32 `json:"jam_density"`
 	MeanMitoHealth     float32 `json:"mean_mito_health"`
+	MotorATP           float32 `json:"motor_atp"`
+	AttachedFraction   float32 `json:"attached_fraction"`
 	Recycled           int32   `json:"recycled"`
 	Spawned            int32   `json:"spawned"`
 }
@@ -94,14 +97,15 @@ type State struct {
 
 // Cargo is a value used to append a new mitochondrion to the SoA state.
 type Cargo struct {
-	X      float32
-	Lane   uint8
-	Health float32
-	State  CargoState
-	Vel    float32
-	SNPH   float32
-	Motor  MotorKind
-	Timer  float32
+	X        float32
+	Lane     uint8
+	Health   float32
+	State    CargoState
+	Vel      float32
+	SNPH     float32
+	Motor    MotorKind
+	Timer    float32
+	Attached uint8
 }
 
 // Snapshot is a deep copy of state plus the RNG bytes.
@@ -128,6 +132,8 @@ type Telemetry struct {
 	MeanTrackIntegrity float64  `json:"mean_track_integrity"`
 	JamDensity         float64  `json:"jam_density"`
 	MeanMitoHealth     float64  `json:"mean_mito_health"`
+	MotorATP           float64  `json:"motor_atp"`
+	AttachedFraction   float64  `json:"attached_fraction"`
 	MitoCount          int      `json:"mito_count"`
 	Recycled           int      `json:"recycled"`
 	Spawned            int      `json:"spawned"`

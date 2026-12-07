@@ -102,15 +102,17 @@ func (c SweepConfig) Normalize() SweepConfig {
 
 // SweepCell is one point in the phase diagram with its uncertainty summary.
 type SweepCell struct {
-	STMN2          float64   `json:"stmn2"`
-	SNPH           float64   `json:"snph"`
-	DistalATP      float64   `json:"distal_atp"`
-	TrackIntegrity float64   `json:"track_integrity"`
-	JamDensity     float64   `json:"jam_density"`
-	NMJHealth      float64   `json:"nmj_health"`
-	DyingBack      float64   `json:"dying_back"`
-	Replicates     int       `json:"replicates"`
-	Stats          CellStats `json:"stats"`
+	STMN2            float64   `json:"stmn2"`
+	SNPH             float64   `json:"snph"`
+	DistalATP        float64   `json:"distal_atp"`
+	TrackIntegrity   float64   `json:"track_integrity"`
+	JamDensity       float64   `json:"jam_density"`
+	NMJHealth        float64   `json:"nmj_health"`
+	DyingBack        float64   `json:"dying_back"`
+	MotorATP         float64   `json:"motor_atp"`
+	AttachedFraction float64   `json:"attached_fraction"`
+	Replicates       int       `json:"replicates"`
+	Stats            CellStats `json:"stats"`
 }
 
 // SweepRun is one raw simulation run. Raw runs are excluded from status JSON
@@ -250,6 +252,8 @@ func summarizeCell(runs []SweepRun, cfg SweepConfig) SweepCell {
 	out.JamDensity = out.Stats.JamDensityMean
 	out.NMJHealth = out.Stats.NMJHealthMean
 	out.DyingBack = out.Stats.DyingBackMean
+	out.MotorATP = out.Stats.MotorATPMean
+	out.AttachedFraction = out.Stats.AttachedFractionMean
 	return out
 }
 
@@ -310,11 +314,13 @@ func runCell(cfg SweepConfig, j sweepJob) SweepRun {
 	}
 	tel := m.Observe(state)
 	out.Sample = Sample{
-		DistalATP:      tel.DistalATP,
-		TrackIntegrity: tel.MeanTrackIntegrity,
-		JamDensity:     tel.JamDensity,
-		NMJHealth:      tel.NMJHealth,
-		DyingBack:      tel.DyingBack,
+		DistalATP:        tel.DistalATP,
+		TrackIntegrity:   tel.MeanTrackIntegrity,
+		JamDensity:       tel.JamDensity,
+		NMJHealth:        tel.NMJHealth,
+		DyingBack:        tel.DyingBack,
+		MotorATP:         tel.MotorATP,
+		AttachedFraction: tel.AttachedFraction,
 	}
 	return out
 }

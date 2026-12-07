@@ -129,6 +129,9 @@ its source in `.kilo/work/PROGRESS.md` or `.kilo/work/ISSUES.md`.
 | `kinesin_slow` | Kinesin slow run speed | 0.36 | um/s | live |
 | `dynein_fast` | Dynein fast run speed | 0.77 | um/s | live |
 | `dynein_slow` | Dynein slow run speed | 0.36 | um/s | live |
+| `motor_attach` | Motor attachment rate | 1.2 | 1/s | live |
+| `motor_detach` | Motor detachment rate | 0.6 | 1/s | live |
+| `motor_atp_cost` | Motor ATP cost | 0.02 | ATP/s | live |
 | `health_decay` | Mitochondrial health decay `kd` | 0.002 | 1/s | live |
 | `atp_production` | ATP per healthy mitochondrion | 6.0 | ATP/s | live |
 | `atp_decay` | ATP decay | 0.50 | 1/s | live |
@@ -149,12 +152,20 @@ Calibration note (2026-12-07): `atp_production` (2.0 to 6.0), `atp_diffusion` (0
 for at least 120 s while low STMN2 plus high SNPH anchoring collapses. These remain calibration
 targets, not validated biology; the observed run is in `.kilo/work/PROGRESS.md`.
 
+Calibration note (2026-12-07, Phase 12a): the explicit motor model adds `motor_attach` 1.2 1/s,
+`motor_detach` 0.6 1/s, and `motor_atp_cost` 0.02 ATP/s. These are model targets. The ATP cost is an
+aggregate per-cargo rate informed by kinesin hydrolysis, not a per-step count. The motor model
+changes the observed values: the 10-seed means are healthy 2.146 ATP (6/10 survive), ALS-like 0.935
+(2/10), release 1.699 (6/10), and dual rescue 3.273 (7/10). The observed run is in `VALIDATION.md`.
+
 Starting functional forms:
 
 - Catastrophe: `kCat = track_catastrophe * (1 + 2 * (1 - stmn2))`.
 - Repair: `kRep = track_repair * stmn2`.
 - Mitochondrial ATP output: `atp_production * health`.
 - SNPH release probability: `snph_release * (1 - 0.5 * snph_anchor) * dt`.
+- Motor attachment: detached cargo rejoins at `motor_attach`; attached moving cargo pays
+  `motor_atp_cost * dt` from its local ATP bin. A broken track detaches it at `motor_detach`.
 - Dynein clearance preference: damaged cargo below `recycle_threshold` is routed retrograde when
   released.
 

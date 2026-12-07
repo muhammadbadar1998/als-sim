@@ -102,6 +102,8 @@ type DemoResult struct {
 	JamDensity         float64 `json:"jam_density"`
 	MeanMitoHealth     float64 `json:"mean_mito_health"`
 	MitoCount          int     `json:"mito_count"`
+	MotorATP           float64 `json:"motor_atp"`
+	AttachedFraction   float64 `json:"attached_fraction"`
 	Threshold          float64 `json:"threshold"`
 	Verdict            string  `json:"verdict"`
 	WallMS             float64 `json:"wall_ms"`
@@ -407,6 +409,8 @@ func (j *DemoJob) run(ctx context.Context, runner *engine.Runner, log *slog.Logg
 			JamDensity:         tel.JamDensity,
 			MeanMitoHealth:     tel.MeanMitoHealth,
 			MitoCount:          tel.MitoCount,
+			MotorATP:           tel.MotorATP,
+			AttachedFraction:   tel.AttachedFraction,
 			Threshold:          threshold,
 			Verdict:            verdict,
 			WallMS:             float64(time.Since(stepStart).Microseconds()) / 1000,
@@ -418,11 +422,13 @@ func (j *DemoJob) run(ctx context.Context, runner *engine.Runner, log *slog.Logg
 
 func demoResultSample(r DemoResult) sim.Sample {
 	return sim.Sample{
-		DistalATP:      r.DistalATP,
-		TrackIntegrity: r.MeanTrackIntegrity,
-		JamDensity:     r.JamDensity,
-		NMJHealth:      r.NMJHealth,
-		DyingBack:      r.DyingBack,
+		DistalATP:        r.DistalATP,
+		TrackIntegrity:   r.MeanTrackIntegrity,
+		JamDensity:       r.JamDensity,
+		NMJHealth:        r.NMJHealth,
+		DyingBack:        r.DyingBack,
+		MotorATP:         r.MotorATP,
+		AttachedFraction: r.AttachedFraction,
 	}
 }
 
