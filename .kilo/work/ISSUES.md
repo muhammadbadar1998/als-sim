@@ -90,3 +90,5 @@
 - [2026-12-07] [NOTE] Only completed grouped comparisons (`comparison`, `validation`) and sweeps
   are saved. Guided single-step runs and cancelled jobs are not.
 - [2026-12-07] [OPEN] No commit or Draft PR yet for the persistence branch.
+- [2026-12-07] [DONE] Commit `74b0347`; Draft PR
+  https://github.com/muhammadbadar1998/als-sim/pull/4.

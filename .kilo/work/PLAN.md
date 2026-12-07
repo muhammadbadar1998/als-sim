@@ -243,3 +243,5 @@ Verification ledger:
 - [DONE] Atomic local run store with content and raw hashes, schema migration, and automatic save.
 - [DONE] Runs API, Runs tab, use-in-validation, replay, same-kind compare, delete, and raw CSV.
 - [OBSERVED] Store and runs API tests pass; smoke and UAT pass with the Runs tab.
+- [2026-12-07] [DONE] Commit `74b0347`; Draft PR
+  https://github.com/muhammadbadar1998/als-sim/pull/4.
