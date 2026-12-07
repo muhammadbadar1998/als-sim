@@ -1211,22 +1211,22 @@ const DEMO_STEPS = [
   {
     key: 'baseline',
     label: 'Healthy',
-    narration: 'Step 1: healthy tracks and a moderate SNPH brake. Watch distal ATP stay above the survival threshold.',
+    narration: 'Step 1: healthy tracks and a moderate SNPH brake. Baseline for the goal test. Watch distal ATP stay above the survival threshold.',
   },
   {
     key: 'stmn2-loss-snph-brake',
     label: 'ALS-like',
-    narration: 'Step 2: STMN2 is depleted and SNPH anchoring is high. Tracks fray, mitochondria stay parked, and distal ATP is under pressure.',
+    narration: 'Step 2: STMN2 is depleted and SNPH anchoring is high. Tracks fray, mitochondria stay parked, and distal ATP is under pressure. Evidence: compare this row with the paired effects after Run key comparison.',
   },
   {
     key: 'stmn2-loss-snph-release',
     label: 'Release the brake',
-    narration: 'Step 3: STMN2 is still depleted, but SNPH anchoring is low and release is fast. Mobile mitochondria can reach the distal axon.',
+    narration: 'Step 3: STMN2 is still depleted, but SNPH anchoring is low and release is fast. Single intervention test: does the brake release alone restore distal ATP? Evidence: paired Release minus ALS-like.',
   },
   {
     key: 'dual-rescue',
     label: 'Dual rescue',
-    narration: 'Step 4: STMN2 is restored and the brake is released. Track repair and mitochondrial delivery improve together.',
+    narration: 'Step 4: STMN2 is restored and the brake is released. Combination test: does dual rescue beat either single change? Evidence: paired Dual rescue minus ALS-like versus Release minus ALS-like.',
   },
 ];
 const DEMO_SECONDS = 120;
@@ -1528,6 +1528,17 @@ function buildTakeaway(rows) {
       text += ' Releasing the SNPH brake restores distal ATP above the threshold in this run.';
     } else if (als.verdict === 'Collapse' && release.verdict === 'Collapse') {
       text += ' Releasing the SNPH brake alone does not restore distal ATP in this run.';
+    }
+  }
+  const dualPair = state.pairedEffects.find((p) => /Dual rescue/i.test(p.label));
+  if (dualPair && Number.isFinite(Number(dualPair.mean_diff)) && Number.isFinite(Number(dualPair.ci95_low))) {
+    const dualText = '+' + fix(dualPair.mean_diff, 2) + ' ATP (95% CI ' + fix(dualPair.ci95_low, 2) + ' to ' + fix(dualPair.ci95_high, 2) + ')';
+    if (Number(dualPair.ci95_low) > 0 && (!releasePair || Number(dualPair.mean_diff) > Number(releasePair.mean_diff))) {
+      text += ' The dual-rescue paired effect is ' + dualText + ', larger than the release effect; in this comparison the combination beat the single intervention.';
+    } else if (Number(dualPair.ci95_low) > 0) {
+      text += ' The dual-rescue paired effect is ' + dualText + '.';
+    } else {
+      text += ' The dual-rescue paired effect is ' + dualText + ', and its 95% CI crosses zero.';
     }
   }
   return text;

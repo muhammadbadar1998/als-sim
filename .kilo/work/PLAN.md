@@ -328,3 +328,12 @@ Verification ledger:
 - [NOTE] No commit or Draft PR yet for this branch.
 - [2026-12-07] [DONE] Commit `7d7c884` pushed to `feat/sensitivity-methodology`. Draft PR:
   https://github.com/muhammadbadar1998/als-sim/pull/11.
+
+## Demo v2 Goal Alignment Done 2026-12-07
+
+- [DONE] Demo copy, narration, and takeaway now state the selected goal and use server-computed
+  paired effects as evidence.
+- [OBSERVED] `verify: ok`; `dashboard smoke: ok`; `dashboard uat: ok`.
+- [OPEN] Next methodology work: bootstrap phase-boundary intervals, stronger global sensitivity,
+  and the Phase 17 benchmark refresh.
+- [NOTE] No commit or Draft PR yet for this branch.
