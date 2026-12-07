@@ -127,3 +127,13 @@ Observed output from the implementation slice:
   with NMJ health 0 and dying back 1.00; STMN2 loss plus SNPH release 1.92 with NMJ health 1.00
   and jam 0.
 - [2026-12-07] [OPEN] Browser click-through un-runnable.
+
+## Replicated Hypothesis Sweep 2026-12-07
+
+- [2026-12-07] [DONE] Sweep replicates, common random numbers, coupled SNPH axis, and 800-mito
+  default.
+- [2026-12-07] [OBSERVED] 5x5, 5 replicates, 800 mitochondria, 120 s, seed 7: 17 of 25 cells above
+  1.5, mean 2.05.
+- [2026-12-07] [OBSERVED] Low STMN2 with a released brake: 1.62 to 2.30 distal ATP. Low STMN2 with
+  a braked SNPH: about 1.29 to 1.31. High STMN2 rescues even with a braked SNPH.
+- [2026-12-07] [OPEN] Browser click-through un-runnable.

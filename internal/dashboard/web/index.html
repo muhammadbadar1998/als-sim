@@ -104,7 +104,7 @@
 
         <div class="panel">
           <div class="panel-head"><h2>STMN2 x SNPH sweep</h2></div>
-          <p class="hint">Runs a grid of independent simulators and reports distal NMJ ATP for each cell.</p>
+          <p class="hint">Runs a grid of independent simulators and reports distal NMJ ATP for each cell. The SNPH axis couples anchoring and release: low means released, high means braked. Each cell averages the configured replicates.</p>
           <form id="sweep-form" class="formgrid">
             <label for="sw-stmn2-min">STMN2 min<input id="sw-stmn2-min" type="number" min="0" max="1" step="0.05" value="0.2"></label>
             <label for="sw-stmn2-max">STMN2 max<input id="sw-stmn2-max" type="number" min="0" max="1" step="0.05" value="0.8"></label>
@@ -112,9 +112,10 @@
             <label for="sw-snph-min">SNPH min<input id="sw-snph-min" type="number" min="0" max="1" step="0.05" value="0.2"></label>
             <label for="sw-snph-max">SNPH max<input id="sw-snph-max" type="number" min="0" max="1" step="0.05" value="0.8"></label>
             <label for="sw-snph-steps">SNPH steps<input id="sw-snph-steps" type="number" min="2" max="25" step="1" value="5"></label>
-            <label for="sw-duration">Duration (s)<input id="sw-duration" type="number" min="1" max="600" step="1" value="30"></label>
+            <label for="sw-duration">Duration (s)<input id="sw-duration" type="number" min="1" max="600" step="1" value="120"></label>
+            <label for="sw-replicates">Replicates<input id="sw-replicates" type="number" min="1" max="5" step="1" value="3"></label>
             <label for="sw-seed">Seed<input id="sw-seed" type="number" min="1" step="1" value="7"></label>
-            <label for="sw-mito">Initial mitochondria<input id="sw-mito" type="number" min="50" max="5000" step="50" value="300"></label>
+            <label for="sw-mito">Initial mitochondria<input id="sw-mito" type="number" min="50" max="5000" step="50" value="800"></label>
             <button id="btn-sweep" class="btn primary span-all" type="submit">Start sweep</button>
           </form>
           <p class="status-line" id="sweep-state" aria-live="polite">No sweep yet.</p>

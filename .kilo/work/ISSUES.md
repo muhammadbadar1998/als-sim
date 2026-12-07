@@ -37,3 +37,11 @@
   calibration targets, not validated biology; see `PROGRESS.md`.
 - [2026-12-07] [OPEN] Browser click-through remains un-runnable because headless Chrome hangs on
   the open SSE stream.
+
+## 2026-12-07 Sweep Update
+
+- [2026-12-07] [UPDATE] The sweep now defaults to 800 mitochondria, couples the SNPH axis to
+  anchoring and release, and supports 1 to 5 replicates with common random numbers. The smoke test
+  still uses 200 mitochondria for speed.
+- [2026-12-07] [OPEN] Single-seed scenario results are unstable; use replicates for any biological
+  claim.

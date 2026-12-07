@@ -88,3 +88,20 @@ Tier: T2 execution on the existing T3 design.
   biology.
 - [2026-12-07] [OPEN] Browser click-through remains un-runnable: headless Chrome hangs on the open
   SSE stream even with a bounded virtual time budget.
+
+## 2026-12-07 Replicated Hypothesis Sweep
+
+- [DONE] The sweep now runs `replicates` independent simulators per cell, uses common random
+  numbers across the grid, and reports the per-cell mean.
+- [DONE] The SNPH sweep axis couples anchoring and release (low = released, high = braked), and the
+  sweep defaults to 800 mitochondria to match the live baseline. The smoke test stays at 200.
+- [DONE] The dashboard exposes replicates, defaults to 120 s, and labels progress in runs.
+- [OBSERVED] Single-seed conclusions were not robust. Over 10 seeds: loss+release 1.71 +/- 0.81,
+  loss+brake 1.18 +/- 0.61, rescue+release 2.12 +/- 0.94, rescue+brake 2.77 +/- 1.68 distal ATP.
+- [OBSERVED] 5x5 sweep, 5 replicates, 800 mitochondria, 120 s, seed 7: 17 of 25 cells above the
+  1.5 threshold, mean 2.05. Low SNPH row (released) across STMN2: 1.62, 2.30, 2.82, 2.27, 3.36.
+  High SNPH row (braked): 1.29, 1.31, 1.50, 2.46, 2.20.
+- [FINDING] Under the calibrated regime, low STMN2 plus a high SNPH brake collapses distal ATP
+  (about 1.3), while releasing the brake at low STMN2 restores it above threshold (about 1.6 to
+  2.3). High STMN2 also rescues even with a high brake. This is a model observation, not
+  validated biology.

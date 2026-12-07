@@ -20,6 +20,7 @@ type SweepConfig struct {
 	DurationS  float64 `json:"duration_s"`
 	Seed       int64   `json:"seed"`
 	MitoCount  int     `json:"mito_count"`
+	Replicates int     `json:"replicates"`
 }
 
 // Normalize applies safe defaults and clamps.
@@ -57,11 +58,20 @@ func (c SweepConfig) Normalize() SweepConfig {
 	if c.Seed == 0 {
 		c.Seed = 1
 	}
+	if c.MitoCount <= 0 {
+		c.MitoCount = 800
+	}
 	if c.MitoCount < 50 {
-		c.MitoCount = 300
+		c.MitoCount = 50
 	}
 	if c.MitoCount > 5000 {
 		c.MitoCount = 5000
+	}
+	if c.Replicates < 1 {
+		c.Replicates = 1
+	}
+	if c.Replicates > 5 {
+		c.Replicates = 5
 	}
 	return c
 }
@@ -75,6 +85,7 @@ type SweepCell struct {
 	JamDensity     float64 `json:"jam_density"`
 	NMJHealth      float64 `json:"nmj_health"`
 	DyingBack      float64 `json:"dying_back"`
+	Replicates     int     `json:"replicates"`
 }
 
 // SweepResult is the completed grid plus its normalized request.
@@ -84,18 +95,23 @@ type SweepResult struct {
 }
 
 type sweepJob struct {
-	index int
+	cell  int
+	run   int
+	rep   int
 	stmn2 float64
 	snph  float64
 }
 
-// RunSweep runs the grid with bounded concurrency. Each cell owns an
-// independent module, state, and seeded RNG, so results do not depend on
-// completion order.
+// RunSweep runs the grid with bounded concurrency. Each cell runs
+// cfg.Replicates independent simulators. Replicate r uses the same seed for
+// every cell, so the grid uses common random numbers and parameter effects are
+// not confounded with seed noise. The reported cell values are means over the
+// replicates.
 func RunSweep(cfg SweepConfig, progress func(done, total int)) SweepResult {
 	cfg = cfg.Normalize()
-	total := cfg.STMN2Steps * cfg.SNPHSteps
-	cells := make([]SweepCell, total)
+	cellCount := cfg.STMN2Steps * cfg.SNPHSteps
+	runs := cellCount * cfg.Replicates
+	results := make([]SweepCell, runs)
 	jobs := make(chan sweepJob)
 	var done atomic.Int64
 	var wg sync.WaitGroup
@@ -108,7 +124,7 @@ func RunSweep(cfg SweepConfig, progress func(done, total int)) SweepResult {
 		workers = 1
 	}
 	if progress != nil {
-		progress(0, total)
+		progress(0, runs)
 	}
 
 	for w := 0; w < workers; w++ {
@@ -116,10 +132,10 @@ func RunSweep(cfg SweepConfig, progress func(done, total int)) SweepResult {
 		go func() {
 			defer wg.Done()
 			for j := range jobs {
-				cells[j.index] = runCell(cfg, j)
+				results[j.run] = runCell(cfg, j)
 				n := int(done.Add(1))
 				if progress != nil {
-					progress(n, total)
+					progress(n, runs)
 				}
 			}
 		}()
@@ -129,12 +145,49 @@ func RunSweep(cfg SweepConfig, progress func(done, total int)) SweepResult {
 		stmn2 := lerp(cfg.STMN2Min, cfg.STMN2Max, x, cfg.STMN2Steps)
 		for y := 0; y < cfg.SNPHSteps; y++ {
 			snph := lerp(cfg.SNPHMin, cfg.SNPHMax, y, cfg.SNPHSteps)
-			jobs <- sweepJob{index: x*cfg.SNPHSteps + y, stmn2: stmn2, snph: snph}
+			cell := x*cfg.SNPHSteps + y
+			for rep := 0; rep < cfg.Replicates; rep++ {
+				jobs <- sweepJob{
+					cell:  cell,
+					run:   cell*cfg.Replicates + rep,
+					rep:   rep,
+					stmn2: stmn2,
+					snph:  snph,
+				}
+			}
 		}
 	}
 	close(jobs)
 	wg.Wait()
+
+	cells := make([]SweepCell, cellCount)
+	for i := 0; i < cellCount; i++ {
+		cells[i] = averageCell(results[i*cfg.Replicates:(i+1)*cfg.Replicates], cfg.Replicates)
+	}
 	return SweepResult{Config: cfg, Cells: cells}
+}
+
+func averageCell(runs []SweepCell, replicates int) SweepCell {
+	out := SweepCell{Replicates: replicates}
+	if len(runs) == 0 {
+		return out
+	}
+	out.STMN2 = runs[0].STMN2
+	out.SNPH = runs[0].SNPH
+	for _, r := range runs {
+		out.DistalATP += r.DistalATP
+		out.TrackIntegrity += r.TrackIntegrity
+		out.JamDensity += r.JamDensity
+		out.NMJHealth += r.NMJHealth
+		out.DyingBack += r.DyingBack
+	}
+	n := float64(len(runs))
+	out.DistalATP /= n
+	out.TrackIntegrity /= n
+	out.JamDensity /= n
+	out.NMJHealth /= n
+	out.DyingBack /= n
+	return out
 }
 
 func lerp(min, max float64, i, steps int) float64 {
@@ -144,16 +197,31 @@ func lerp(min, max float64, i, steps int) float64 {
 	return min + (max-min)*float64(i)/float64(steps-1)
 }
 
+// snphReleaseForBrake couples the SNPH sweep axis to both anchoring and
+// release. A low axis value means a released brake (weak anchoring, fast
+// release); a high value means an engaged brake (strong anchoring, slow
+// release).
+func snphReleaseForBrake(brake float64) float64 {
+	if brake < 0 {
+		brake = 0
+	}
+	if brake > 1 {
+		brake = 1
+	}
+	return 0.80 + (0.02-0.80)*brake
+}
+
 func runCell(cfg SweepConfig, j sweepJob) SweepCell {
 	m := bio.New()
 	p := m.DefaultParams()
 	p[bio.KeySTMN2] = j.stmn2
 	p[bio.KeySNPHAnchor] = j.snph
+	p[bio.KeySNPHRelease] = snphReleaseForBrake(j.snph)
 	p[bio.KeyMitoCount] = float64(cfg.MitoCount)
 	if err := m.SetParams(p); err != nil {
 		return SweepCell{STMN2: j.stmn2, SNPH: j.snph}
 	}
-	seed := cfg.Seed + int64(j.index+1)*104729
+	seed := cfg.Seed + int64(j.rep)*104729
 	rng := engine.NewRNG(seed)
 	state := m.NewState()
 	state.Seed = seed

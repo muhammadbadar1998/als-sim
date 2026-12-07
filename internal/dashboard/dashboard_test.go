@@ -445,7 +445,7 @@ func TestSweepLifecycle(t *testing.T) {
 	code := postJSON(t, client, ts.URL+"/api/sweep", map[string]any{
 		"stmn2_min": 0.3, "stmn2_max": 0.5, "stmn2_steps": 2,
 		"snph_min": 0.3, "snph_max": 0.5, "snph_steps": 2,
-		"duration_s": 1, "seed": 5, "mito_count": 50,
+		"duration_s": 1, "seed": 5, "mito_count": 50, "replicates": 2,
 	}, &started)
 	if code != http.StatusAccepted {
 		t.Fatalf("sweep start: %d", code)

@@ -41,7 +41,9 @@ go run ./cmd/als-sim -addr 127.0.0.1:8080 -work-dir .kilo/work -seed 1 -log-form
    track integrity, jam density, playback, pause, step, speed, reset, and a recorded-frame
    scrubber.
 2. **Experiment Configurator and Sweep:** every parameter wired to the engine, JSON preset import
-   and export, `STMN2 x SNPH` sweep, live progress, phase heatmap, CSV export.
+   and export, `STMN2 x SNPH` sweep, live progress, phase heatmap, CSV export. The SNPH sweep axis
+   couples anchoring and release: low means a released brake, high a braked one. Each cell averages
+   the configured replicates.
 3. **Engineering and Agent Progress:** reads `.kilo/work/PLAN.md`, `PROGRESS.md`, `ISSUES.md`,
    `OPTIMIZATIONS.md`, `SIMPLIFICATIONS.md`, and `ABSTRACTIONS.md` through `/api/work`.
 

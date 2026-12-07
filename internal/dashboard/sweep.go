@@ -74,7 +74,8 @@ func (m *SweepManager) Start(cfg sim.SweepConfig) *SweepJob {
 	cfg = cfg.Normalize()
 	n := m.next.Add(1)
 	id := fmt.Sprintf("sweep-%d", n)
-	total := cfg.STMN2Steps * cfg.SNPHSteps
+	cells := cfg.STMN2Steps * cfg.SNPHSteps
+	total := cells * cfg.Replicates
 	job := &SweepJob{
 		id:      id,
 		config:  cfg,
@@ -93,7 +94,9 @@ func (m *SweepManager) Start(cfg sim.SweepConfig) *SweepJob {
 		"sweep_id", id,
 		"stmn2_steps", cfg.STMN2Steps,
 		"snph_steps", cfg.SNPHSteps,
-		"total", total,
+		"cells", cells,
+		"runs", total,
+		"replicates", cfg.Replicates,
 		"duration_s", cfg.DurationS,
 		"seed", cfg.Seed,
 		"mito_count", cfg.MitoCount,
@@ -239,7 +242,7 @@ func (j *SweepJob) WriteCSV(w io.Writer) error {
 	}
 	cw := csv.NewWriter(w)
 	defer cw.Flush()
-	if err := cw.Write([]string{"stmn2", "snph", "distal_atp", "track_integrity", "jam_density", "nmj_health", "dying_back"}); err != nil {
+	if err := cw.Write([]string{"stmn2", "snph", "distal_atp", "track_integrity", "jam_density", "nmj_health", "dying_back", "replicates"}); err != nil {
 		return err
 	}
 	for _, c := range j.result.Cells {
@@ -251,6 +254,7 @@ func (j *SweepJob) WriteCSV(w io.Writer) error {
 			strconv.FormatFloat(c.JamDensity, 'f', 6, 64),
 			strconv.FormatFloat(c.NMJHealth, 'f', 6, 64),
 			strconv.FormatFloat(c.DyingBack, 'f', 6, 64),
+			strconv.Itoa(c.Replicates),
 		}
 		if err := cw.Write(row); err != nil {
 			return err

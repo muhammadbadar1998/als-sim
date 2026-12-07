@@ -65,8 +65,19 @@ func TestSweepNormalizeClamps(t *testing.T) {
 	if cfg.Seed != 1 {
 		t.Fatalf("seed default: %v", cfg.Seed)
 	}
-	if cfg.MitoCount != 300 {
+	if cfg.MitoCount != 50 {
 		t.Fatalf("mito clamp: %v", cfg.MitoCount)
+	}
+	if cfg.Replicates != 1 {
+		t.Fatalf("replicates default: %v", cfg.Replicates)
+	}
+	zero := sim.SweepConfig{}.Normalize()
+	if zero.MitoCount != 800 {
+		t.Fatalf("mito default: %v", zero.MitoCount)
+	}
+	high := sim.SweepConfig{Replicates: 99}.Normalize()
+	if high.Replicates != 5 {
+		t.Fatalf("replicates clamp: %v", high.Replicates)
 	}
 }
 
@@ -74,7 +85,7 @@ func TestSweepDeterministic(t *testing.T) {
 	cfg := sim.SweepConfig{
 		STMN2Min: 0.2, STMN2Max: 0.6, STMN2Steps: 3,
 		SNPHMin: 0.2, SNPHMax: 0.8, SNPHSteps: 3,
-		DurationS: 2, Seed: 7, MitoCount: 50,
+		DurationS: 2, Seed: 7, MitoCount: 50, Replicates: 2,
 	}
 	a := sim.RunSweep(cfg, nil)
 	b := sim.RunSweep(cfg, nil)
@@ -109,6 +120,9 @@ func TestSweepGridShape(t *testing.T) {
 	if res.Cells[0].STMN2 != 0.1 || res.Cells[0].SNPH != 0.2 {
 		t.Fatalf("first cell is not the minimum corner: %+v", res.Cells[0])
 	}
+	if res.Cells[0].Replicates != 1 {
+		t.Fatalf("default replicates: got %d want 1", res.Cells[0].Replicates)
+	}
 	last := res.Cells[len(res.Cells)-1]
 	if math.Abs(last.STMN2-0.9) > 1e-9 || math.Abs(last.SNPH-0.8) > 1e-9 {
 		t.Fatalf("last cell is not the maximum corner: %+v", last)
@@ -142,5 +156,40 @@ func TestSweepProgressCompletes(t *testing.T) {
 	}
 	if !sawFinal {
 		t.Fatalf("never reported final progress: %+v", calls)
+	}
+}
+
+func TestSweepReplicates(t *testing.T) {
+	cfg := sim.SweepConfig{
+		STMN2Min: 0.3, STMN2Max: 0.5, STMN2Steps: 2,
+		SNPHMin: 0.3, SNPHMax: 0.5, SNPHSteps: 2,
+		DurationS: 1, Seed: 5, MitoCount: 50, Replicates: 3,
+	}
+	var mu sync.Mutex
+	var calls [][2]int
+	res := sim.RunSweep(cfg, func(done, total int) {
+		mu.Lock()
+		calls = append(calls, [2]int{done, total})
+		mu.Unlock()
+	})
+	if len(res.Cells) != 4 {
+		t.Fatalf("cells: got %d want 4", len(res.Cells))
+	}
+	for _, c := range res.Cells {
+		if c.Replicates != 3 {
+			t.Fatalf("cell replicates: got %d want 3", c.Replicates)
+		}
+	}
+	if len(calls) == 0 || calls[0] != [2]int{0, 12} {
+		t.Fatalf("first progress: got %+v want [0 12]", calls)
+	}
+	sawFinal := false
+	for _, c := range calls {
+		if c == [2]int{12, 12} {
+			sawFinal = true
+		}
+	}
+	if !sawFinal {
+		t.Fatalf("never reported final replicate progress: %+v", calls)
 	}
 }

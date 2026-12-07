@@ -569,6 +569,7 @@ function sweepConfig() {
     duration_s: value('sw-duration'),
     seed: Math.round(value('sw-seed')),
     mito_count: Math.round(value('sw-mito')),
+    replicates: Math.round(value('sw-replicates')),
   };
 }
 
@@ -580,11 +581,11 @@ function updateSweepProgress(p) {
     bar.value = p.done || 0;
   }
   if (p.status === 'done') {
-    setStatus('sweep-state', 'Sweep complete: ' + p.done + ' cells.', 'ok');
+    setStatus('sweep-state', 'Sweep complete: ' + p.done + ' runs.', 'ok');
   } else if (p.status === 'error') {
     setStatus('sweep-state', 'Sweep error: ' + (p.error || 'unknown'), 'error');
   } else {
-    setStatus('sweep-state', 'Running ' + p.done + ' of ' + p.total + ' cells.', null);
+    setStatus('sweep-state', 'Running ' + p.done + ' of ' + p.total + ' runs.', null);
   }
 }
 
