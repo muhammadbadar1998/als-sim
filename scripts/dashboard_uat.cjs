@@ -27,6 +27,8 @@ fs.mkdirSync(artifacts, { recursive: true });
     check((await page.locator('#axon, #kymo, #chart-atp, #chart-int, #chart-jam').count()) === 5, 'canvases missing');
     const atp = (await page.locator('#stat-atp').textContent()) || '';
     check(/\d/.test(atp), 'distal ATP stat empty');
+    check((((await page.locator('#stat-attach').textContent()) || '')).includes('%'), 'motor attach stat empty');
+    check(/\d/.test((await page.locator('#stat-motoratp').textContent()) || ''), 'motor ATP stat empty');
     const clock0 = (await page.locator('#clock').textContent()) || '';
     check(/step\s+\d+/.test(clock0), 'clock missing step');
     check(((await page.locator('#compare-body').textContent()) || '').includes('No runs yet'), 'comparison empty state');
@@ -161,11 +163,11 @@ fs.mkdirSync(artifacts, { recursive: true });
 
     await page.getByRole('tab', { name: 'Validation' }).click();
     let calRows = 0;
-    for (let i = 0; i < 50 && calRows !== 21; i++) {
+    for (let i = 0; i < 50 && calRows !== 24; i++) {
       calRows = await page.locator('#calibration-body tr').count();
-      if (calRows !== 21) await page.waitForTimeout(200);
+      if (calRows !== 24) await page.waitForTimeout(200);
     }
-    check(calRows === 21, 'calibration rows ' + calRows);
+    check(calRows === 24, 'calibration rows ' + calRows);
     check((await page.locator('#repro-body tr').count()) === 4, 'repro rows');
     check((await page.locator('#validation-boundary-body tr').count()) === 5, 'validation boundary rows');
     check((await page.locator('#validation-paired-body tr').count()) === 3, 'validation paired rows');
@@ -213,16 +215,21 @@ fs.mkdirSync(artifacts, { recursive: true });
     }
     check(replayRows >= 3, 'replayed run not saved: ' + replayRows);
     await page.locator('#runs-body tr').filter({ hasText: 'comparison' }).first().getByRole('button', { name: 'View' }).click();
+    await page.waitForTimeout(800);
     await page.waitForFunction(() => document.querySelectorAll('#run-detail-body tr').length === 4, null, { timeout: 15000 }).catch(() => {});
     await page.waitForFunction(() => document.querySelectorAll('#run-compare-select option').length > 1, null, { timeout: 15000 }).catch(() => {});
     await page.selectOption('#run-compare-select', { index: 1 });
+    await page.waitForTimeout(200);
     await page.locator('#btn-run-compare').click();
     let runCompareRows = 0;
     for (let i = 0; i < 60 && runCompareRows !== 4; i++) {
       runCompareRows = await page.locator('#run-compare-body tr').count();
       if (runCompareRows !== 4) await page.waitForTimeout(100);
     }
-    check(runCompareRows === 4, 'compare rows ' + runCompareRows);
+    if (runCompareRows !== 4) {
+      const cmpState = (await page.locator('#run-compare-state').textContent()) || '';
+      check(false, 'compare rows ' + runCompareRows + ': ' + cmpState);
+    }
     check(/Delta/.test(((await page.locator('#run-compare-head').textContent()) || '')), 'compare head missing delta');
     page.once('dialog', (d) => d.accept());
     await page.locator('#btn-run-delete').click();

@@ -4,33 +4,39 @@ import "math"
 
 // Sample is one simulation run used for uncertainty summaries.
 type Sample struct {
-	DistalATP      float64
-	TrackIntegrity float64
-	JamDensity     float64
-	NMJHealth      float64
-	DyingBack      float64
+	DistalATP        float64
+	TrackIntegrity   float64
+	JamDensity       float64
+	NMJHealth        float64
+	DyingBack        float64
+	MotorATP         float64
+	AttachedFraction float64
 }
 
 // CellStats is the uncertainty summary for one grid cell or scenario.
 type CellStats struct {
-	N                  int     `json:"n"`
-	DistalATPMean      float64 `json:"distal_atp_mean"`
-	DistalATPSD        float64 `json:"distal_atp_sd"`
-	DistalATPSE        float64 `json:"distal_atp_se"`
-	DistalATPCI95Low   float64 `json:"distal_atp_ci95_low"`
-	DistalATPCI95High  float64 `json:"distal_atp_ci95_high"`
-	TrackIntegrityMean float64 `json:"track_integrity_mean"`
-	TrackIntegritySD   float64 `json:"track_integrity_sd"`
-	JamDensityMean     float64 `json:"jam_density_mean"`
-	JamDensitySD       float64 `json:"jam_density_sd"`
-	NMJHealthMean      float64 `json:"nmj_health_mean"`
-	NMJHealthSD        float64 `json:"nmj_health_sd"`
-	DyingBackMean      float64 `json:"dying_back_mean"`
-	DyingBackSD        float64 `json:"dying_back_sd"`
-	SurvivalCount      int     `json:"survival_count"`
-	SurvivalFraction   float64 `json:"survival_fraction"`
-	SurvivalCI95Low    float64 `json:"survival_ci95_low"`
-	SurvivalCI95High   float64 `json:"survival_ci95_high"`
+	N                    int     `json:"n"`
+	DistalATPMean        float64 `json:"distal_atp_mean"`
+	DistalATPSD          float64 `json:"distal_atp_sd"`
+	DistalATPSE          float64 `json:"distal_atp_se"`
+	DistalATPCI95Low     float64 `json:"distal_atp_ci95_low"`
+	DistalATPCI95High    float64 `json:"distal_atp_ci95_high"`
+	TrackIntegrityMean   float64 `json:"track_integrity_mean"`
+	TrackIntegritySD     float64 `json:"track_integrity_sd"`
+	JamDensityMean       float64 `json:"jam_density_mean"`
+	JamDensitySD         float64 `json:"jam_density_sd"`
+	NMJHealthMean        float64 `json:"nmj_health_mean"`
+	NMJHealthSD          float64 `json:"nmj_health_sd"`
+	DyingBackMean        float64 `json:"dying_back_mean"`
+	DyingBackSD          float64 `json:"dying_back_sd"`
+	MotorATPMean         float64 `json:"motor_atp_mean"`
+	MotorATPSD           float64 `json:"motor_atp_sd"`
+	AttachedFractionMean float64 `json:"attached_fraction_mean"`
+	AttachedFractionSD   float64 `json:"attached_fraction_sd"`
+	SurvivalCount        int     `json:"survival_count"`
+	SurvivalFraction     float64 `json:"survival_fraction"`
+	SurvivalCI95Low      float64 `json:"survival_ci95_low"`
+	SurvivalCI95High     float64 `json:"survival_ci95_high"`
 }
 
 // PairedStats is the paired difference between two aligned sample sets.
@@ -65,6 +71,8 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 		out.JamDensityMean += s.JamDensity
 		out.NMJHealthMean += s.NMJHealth
 		out.DyingBackMean += s.DyingBack
+		out.MotorATPMean += s.MotorATP
+		out.AttachedFractionMean += s.AttachedFraction
 		if s.DistalATP >= threshold && s.NMJHealth >= nmjThreshold {
 			out.SurvivalCount++
 		}
@@ -74,6 +82,8 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 	out.JamDensityMean /= n
 	out.NMJHealthMean /= n
 	out.DyingBackMean /= n
+	out.MotorATPMean /= n
+	out.AttachedFractionMean /= n
 
 	if len(samples) > 1 {
 		for _, s := range samples {
@@ -87,6 +97,10 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 			out.NMJHealthSD += d * d
 			d = s.DyingBack - out.DyingBackMean
 			out.DyingBackSD += d * d
+			d = s.MotorATP - out.MotorATPMean
+			out.MotorATPSD += d * d
+			d = s.AttachedFraction - out.AttachedFractionMean
+			out.AttachedFractionSD += d * d
 		}
 		df := float64(len(samples) - 1)
 		out.DistalATPSD = math.Sqrt(out.DistalATPSD / df)
@@ -94,6 +108,8 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 		out.JamDensitySD = math.Sqrt(out.JamDensitySD / df)
 		out.NMJHealthSD = math.Sqrt(out.NMJHealthSD / df)
 		out.DyingBackSD = math.Sqrt(out.DyingBackSD / df)
+		out.MotorATPSD = math.Sqrt(out.MotorATPSD / df)
+		out.AttachedFractionSD = math.Sqrt(out.AttachedFractionSD / df)
 		out.DistalATPSE = out.DistalATPSD / math.Sqrt(n)
 		t := tCritical95(len(samples) - 1)
 		out.DistalATPCI95Low = out.DistalATPMean - t*out.DistalATPSE

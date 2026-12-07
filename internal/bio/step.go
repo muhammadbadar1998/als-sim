@@ -54,6 +54,7 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 			s.Cargo.Motor[i] = uint8(engine.MotorKinesin)
 			s.Cargo.Vel[i] = 0
 			s.Cargo.Timer[i] = 0
+			s.Cargo.Attached[i] = 1
 
 		case engine.CargoAnchored:
 			if s.Cargo.Timer[i] > 0 {
@@ -73,12 +74,14 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 			}
 			s.Cargo.Vel[i] = 0
 			s.Cargo.Timer[i] = 0
+			s.Cargo.Attached[i] = 1
 
 		case engine.CargoJammed:
 			s.Cargo.Timer[i] -= dtf
 			if s.Cargo.Timer[i] <= 0 {
 				s.Cargo.Timer[i] = 0
 				s.Cargo.Vel[i] = 0
+				s.Cargo.Attached[i] = 0
 				if engine.MotorKind(s.Cargo.Motor[i]) == engine.MotorDynein {
 					s.Cargo.State[i] = uint8(engine.CargoRetrograde)
 				} else {
@@ -87,10 +90,37 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 			}
 
 		case engine.CargoAnterograde, engine.CargoRetrograde:
+			if s.Cargo.Attached[i] == 0 {
+				if s.Cargo.Timer[i] > 0 {
+					s.Cargo.Timer[i] -= dtf
+				}
+				if s.Cargo.Timer[i] <= 0 && rng.Float64() < p.MotorAttach*dt {
+					s.Cargo.Attached[i] = 1
+					s.Cargo.Vel[i] = 0
+					s.Cargo.Timer[i] = 0
+				}
+				i++
+				continue
+			}
+
 			dir := float32(1)
 			if state == engine.CargoRetrograde {
 				dir = -1
 			}
+			cost := float32(p.MotorATPCost) * dtf
+			if cost > 0 {
+				if s.Fields.ATP[bin] <= cost {
+					s.Fields.ATP[bin] = 0
+					s.Cargo.Attached[i] = 0
+					s.Cargo.Vel[i] = 0
+					s.Cargo.Timer[i] = float32(0.2 + 0.8*rng.Float64())
+					i++
+					continue
+				}
+				s.Fields.ATP[bin] -= cost
+				s.Obs.MotorATP += cost
+			}
+
 			if s.Cargo.Timer[i] > 0 {
 				s.Cargo.Timer[i] -= dtf
 				if s.Cargo.Timer[i] <= 0 {
@@ -120,10 +150,10 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 			ti := s.TrackIndex(lane, curBin)
 			if s.Tracks.Broken[ti] != 0 {
 				speed *= 0.2
-				if rng.Float64() < 0.5*float64(dt) {
-					s.Cargo.State[i] = uint8(engine.CargoJammed)
+				if rng.Float64() < p.MotorDetach*dt {
+					s.Cargo.Attached[i] = 0
 					s.Cargo.Vel[i] = 0
-					s.Cargo.Timer[i] = float32(0.4 + 0.8*rng.Float64())
+					s.Cargo.Timer[i] = float32(0.2 + 0.8*rng.Float64())
 					i++
 					continue
 				}
@@ -149,6 +179,7 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 				s.Cargo.Motor[i] = uint8(engine.MotorNone)
 				s.Cargo.Vel[i] = 0
 				s.Cargo.Timer[i] = float32(0.5 + 4*rng.Float64())
+				s.Cargo.Attached[i] = 0
 			} else if x <= 0 {
 				if state == engine.CargoRetrograde {
 					s.RemoveCargo(i)
@@ -161,6 +192,7 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 				s.Cargo.Motor[i] = uint8(engine.MotorKinesin)
 				s.Cargo.Vel[i] = 0
 				s.Cargo.Timer[i] = 0
+				s.Cargo.Attached[i] = 1
 			}
 		}
 		i++
@@ -180,14 +212,15 @@ func (m *Module) spawnFresh(s *engine.State, rng *engine.RNG) {
 	}
 	lanes := s.Geometry.Lanes
 	s.AddCargo(engine.Cargo{
-		X:      rng.Float32() * 0.5,
-		Lane:   uint8(rng.IntN(lanes)),
-		Health: 0.90 + 0.10*rng.Float32(),
-		State:  engine.CargoAnterograde,
-		Vel:    0,
-		SNPH:   float32(m.p.SNPHAnchor),
-		Motor:  engine.MotorKinesin,
-		Timer:  0,
+		X:        rng.Float32() * 0.5,
+		Lane:     uint8(rng.IntN(lanes)),
+		Health:   0.90 + 0.10*rng.Float32(),
+		State:    engine.CargoAnterograde,
+		Vel:      0,
+		SNPH:     float32(m.p.SNPHAnchor),
+		Motor:    engine.MotorKinesin,
+		Timer:    0,
+		Attached: 1,
 	})
 	s.Obs.Spawned++
 }

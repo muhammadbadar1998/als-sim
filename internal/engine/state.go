@@ -16,14 +16,15 @@ func NewState(g Geometry, capacity int) *State {
 	return &State{
 		Geometry: g,
 		Cargo: CargoSoA{
-			X:      make([]float32, 0, capacity),
-			Lane:   make([]uint8, 0, capacity),
-			Health: make([]float32, 0, capacity),
-			State:  make([]uint8, 0, capacity),
-			Vel:    make([]float32, 0, capacity),
-			SNPH:   make([]float32, 0, capacity),
-			Motor:  make([]uint8, 0, capacity),
-			Timer:  make([]float32, 0, capacity),
+			X:        make([]float32, 0, capacity),
+			Lane:     make([]uint8, 0, capacity),
+			Health:   make([]float32, 0, capacity),
+			State:    make([]uint8, 0, capacity),
+			Vel:      make([]float32, 0, capacity),
+			SNPH:     make([]float32, 0, capacity),
+			Motor:    make([]uint8, 0, capacity),
+			Timer:    make([]float32, 0, capacity),
+			Attached: make([]uint8, 0, capacity),
 		},
 		Tracks: TrackSoA{
 			Integrity: make([]float32, cells),
@@ -103,6 +104,7 @@ func (s *State) AddCargo(c Cargo) int {
 	s.Cargo.SNPH = append(s.Cargo.SNPH, c.SNPH)
 	s.Cargo.Motor = append(s.Cargo.Motor, uint8(c.Motor))
 	s.Cargo.Timer = append(s.Cargo.Timer, c.Timer)
+	s.Cargo.Attached = append(s.Cargo.Attached, c.Attached)
 	return len(s.Cargo.X) - 1
 }
 
@@ -121,6 +123,7 @@ func (s *State) RemoveCargo(i int) {
 		s.Cargo.SNPH[i] = s.Cargo.SNPH[last]
 		s.Cargo.Motor[i] = s.Cargo.Motor[last]
 		s.Cargo.Timer[i] = s.Cargo.Timer[last]
+		s.Cargo.Attached[i] = s.Cargo.Attached[last]
 	}
 	s.Cargo.X = s.Cargo.X[:last]
 	s.Cargo.Lane = s.Cargo.Lane[:last]
@@ -130,6 +133,7 @@ func (s *State) RemoveCargo(i int) {
 	s.Cargo.SNPH = s.Cargo.SNPH[:last]
 	s.Cargo.Motor = s.Cargo.Motor[:last]
 	s.Cargo.Timer = s.Cargo.Timer[:last]
+	s.Cargo.Attached = s.Cargo.Attached[:last]
 }
 
 // Clone deep-copies the state. Snapshots are plain struct copies plus slice
@@ -142,14 +146,15 @@ func (s *State) Clone() *State {
 		Obs:      s.Obs,
 		Seed:     s.Seed,
 		Cargo: CargoSoA{
-			X:      append([]float32(nil), s.Cargo.X...),
-			Lane:   append([]uint8(nil), s.Cargo.Lane...),
-			Health: append([]float32(nil), s.Cargo.Health...),
-			State:  append([]uint8(nil), s.Cargo.State...),
-			Vel:    append([]float32(nil), s.Cargo.Vel...),
-			SNPH:   append([]float32(nil), s.Cargo.SNPH...),
-			Motor:  append([]uint8(nil), s.Cargo.Motor...),
-			Timer:  append([]float32(nil), s.Cargo.Timer...),
+			X:        append([]float32(nil), s.Cargo.X...),
+			Lane:     append([]uint8(nil), s.Cargo.Lane...),
+			Health:   append([]float32(nil), s.Cargo.Health...),
+			State:    append([]uint8(nil), s.Cargo.State...),
+			Vel:      append([]float32(nil), s.Cargo.Vel...),
+			SNPH:     append([]float32(nil), s.Cargo.SNPH...),
+			Motor:    append([]uint8(nil), s.Cargo.Motor...),
+			Timer:    append([]float32(nil), s.Cargo.Timer...),
+			Attached: append([]uint8(nil), s.Cargo.Attached...),
 		},
 		Tracks: TrackSoA{
 			Integrity: append([]float32(nil), s.Tracks.Integrity...),
@@ -191,6 +196,7 @@ func (s *State) Signature() [32]byte {
 		f32(s.Cargo.SNPH[i])
 		u64(uint64(s.Cargo.Motor[i]))
 		f32(s.Cargo.Timer[i])
+		u64(uint64(s.Cargo.Attached[i]))
 	}
 	for i := range s.Tracks.Integrity {
 		f32(s.Tracks.Integrity[i])
@@ -206,6 +212,8 @@ func (s *State) Signature() [32]byte {
 	f32(s.Obs.MeanTrackIntegrity)
 	f32(s.Obs.JamDensity)
 	f32(s.Obs.MeanMitoHealth)
+	f32(s.Obs.MotorATP)
+	f32(s.Obs.AttachedFraction)
 	i64(int64(s.Obs.Recycled))
 	i64(int64(s.Obs.Spawned))
 	var out [32]byte

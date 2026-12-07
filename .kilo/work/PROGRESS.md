@@ -247,3 +247,23 @@ Tier: T2 execution on the existing T3 design.
 - [NOTE] No commit or Draft PR yet for this branch.
 - [2026-12-07] [DONE] Commit `74b0347` pushed to `feat/experiment-persistence`. Draft PR:
   https://github.com/muhammadbadar1998/als-sim/pull/4.
+
+## 2026-12-07 Phase 12a Explicit Motor Kinetics
+
+- [TIER] T3 design, T2 implementation.
+- [DONE] Added the `Attached` cargo state and lifecycle coverage; added `MotorATP` and
+  `AttachedFraction` observables and metrics.
+- [DONE] Added `motor_attach` 1.2 1/s, `motor_detach` 0.6 1/s, and `motor_atp_cost` 0.02 ATP/s.
+- [DONE] Attached moving cargo pays local ATP; low ATP or broken tracks detach; detached cargo
+  waits and reattaches.
+- [DONE] Extended Sample, CellStats, SweepCell, SweepRun, DemoResult, CSV, dashboard, and store paths.
+- [DONE] Added Live stat cards, comparison and phase-data columns, Validation and Runs columns, and
+  report and CSV fields.
+- [OBSERVED] 10-seed comparison: Healthy 2.146 (6/10), ALS-like 0.935 (2/10), Release 1.699
+  (6/10), Dual rescue 3.273 (7/10).
+- [OBSERVED] Paired release effect +0.7645 ATP, 95% CI +0.331 to +1.198, 100% positive.
+- [OBSERVED] 5x5x10 sweep 250 runs in 13.0 s; motor attachment rises from about 55% at STMN2 0.05
+  to about 76% at 0.95.
+- [OBSERVED] `go test ./...` pass; `bash scripts/dashboard_uat.sh` pass; motor tests pass; zero
+  allocations.
+- [NOTE] No commit or Draft PR yet for this branch.

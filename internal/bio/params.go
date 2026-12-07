@@ -11,6 +11,9 @@ const (
 	KeyKinesinSlow      = "kinesin_slow"
 	KeyDyneinFast       = "dynein_fast"
 	KeyDyneinSlow       = "dynein_slow"
+	KeyMotorAttach      = "motor_attach"
+	KeyMotorDetach      = "motor_detach"
+	KeyMotorATPCost     = "motor_atp_cost"
 	KeyHealthDecay      = "health_decay"
 	KeyATPProduction    = "atp_production"
 	KeyATPDecay         = "atp_decay"
@@ -37,6 +40,9 @@ type BioParams struct {
 	KinesinSlow      float64
 	DyneinFast       float64
 	DyneinSlow       float64
+	MotorAttach      float64
+	MotorDetach      float64
+	MotorATPCost     float64
 	HealthDecay      float64
 	ATPProduction    float64
 	ATPDecay         float64
@@ -80,6 +86,9 @@ func (m *Module) ParamSpecs() []engine.ParamSpec {
 		floatSpec(KeyKinesinSlow, "Kinesin slow run", "Motors", "Kinesin and dynein", "um/s", 0.36, 0.1, 2, 0.01, engine.ApplyLive),
 		floatSpec(KeyDyneinFast, "Dynein fast run", "Motors", "Kinesin and dynein", "um/s", 0.77, 0.1, 2, 0.01, engine.ApplyLive),
 		floatSpec(KeyDyneinSlow, "Dynein slow run", "Motors", "Kinesin and dynein", "um/s", 0.36, 0.1, 2, 0.01, engine.ApplyLive),
+		floatSpec(KeyMotorAttach, "Motor attachment rate", "Motors", "Kinesin and dynein", "1/s", 1.2, 0.1, 10, 0.1, engine.ApplyLive),
+		floatSpec(KeyMotorDetach, "Motor detachment rate", "Motors", "Kinesin and dynein", "1/s", 0.6, 0, 10, 0.1, engine.ApplyLive),
+		floatSpec(KeyMotorATPCost, "Motor ATP cost", "Motors", "Kinesin and dynein", "ATP/s", 0.02, 0, 1, 0.005, engine.ApplyLive),
 		floatSpec(KeyHealthDecay, "Mitochondrial health decay", "Metabolism", "Mitochondria", "1/s", 0.002, 0, 0.05, 0.0005, engine.ApplyLive),
 		floatSpec(KeyATPProduction, "ATP production per healthy mitochondrion", "Metabolism", "ATP", "ATP/s", 6.0, 0, 10, 0.1, engine.ApplyLive),
 		floatSpec(KeyATPDecay, "ATP decay", "Metabolism", "ATP", "1/s", 0.50, 0, 5, 0.01, engine.ApplyLive),
@@ -116,6 +125,9 @@ func (m *Module) SetParams(p engine.Params) error {
 		KinesinSlow:      p[KeyKinesinSlow],
 		DyneinFast:       p[KeyDyneinFast],
 		DyneinSlow:       p[KeyDyneinSlow],
+		MotorAttach:      p[KeyMotorAttach],
+		MotorDetach:      p[KeyMotorDetach],
+		MotorATPCost:     p[KeyMotorATPCost],
 		HealthDecay:      p[KeyHealthDecay],
 		ATPProduction:    p[KeyATPProduction],
 		ATPDecay:         p[KeyATPDecay],

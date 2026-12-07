@@ -36,9 +36,21 @@ func ObserveState(s *State) Telemetry {
 		jamDensity = float32(jam) / float32(s.Geometry.Bins)
 	}
 
+	attached := 0
+	for _, a := range s.Cargo.Attached {
+		if a != 0 {
+			attached++
+		}
+	}
+	attachFraction := float32(0)
+	if len(s.Cargo.Attached) > 0 {
+		attachFraction = float32(attached) / float32(len(s.Cargo.Attached))
+	}
+
 	s.Obs.MeanTrackIntegrity = meanTrack
 	s.Obs.MeanMitoHealth = meanHealth
 	s.Obs.JamDensity = jamDensity
+	s.Obs.AttachedFraction = attachFraction
 
 	tel := Telemetry{
 		Time:               s.Time,
@@ -49,6 +61,8 @@ func ObserveState(s *State) Telemetry {
 		MeanTrackIntegrity: float64(meanTrack),
 		JamDensity:         float64(jamDensity),
 		MeanMitoHealth:     float64(meanHealth),
+		MotorATP:           float64(s.Obs.MotorATP),
+		AttachedFraction:   float64(attachFraction),
 		MitoCount:          len(s.Cargo.X),
 		Recycled:           int(s.Obs.Recycled),
 		Spawned:            int(s.Obs.Spawned),
@@ -60,6 +74,8 @@ func ObserveState(s *State) Telemetry {
 		{Key: "track_integrity", Label: "Mean track integrity", Unit: "fraction", Value: tel.MeanTrackIntegrity},
 		{Key: "jam_density", Label: "Jam density", Unit: "fraction", Value: tel.JamDensity},
 		{Key: "mito_health", Label: "Mean mitochondrial health", Unit: "fraction", Value: tel.MeanMitoHealth},
+		{Key: "motor_atp", Label: "Motor ATP use", Unit: "ATP", Value: tel.MotorATP},
+		{Key: "motor_attach", Label: "Motor attachment", Unit: "fraction", Value: tel.AttachedFraction},
 		{Key: "mito_count", Label: "Mitochondria", Unit: "count", Value: float64(tel.MitoCount)},
 		{Key: "recycled", Label: "Recycled at soma", Unit: "count", Value: float64(tel.Recycled)},
 	}

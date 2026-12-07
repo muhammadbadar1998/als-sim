@@ -62,3 +62,9 @@
 - [DONE] Run list reads only `meta.json`; raw CSV hash verification happens on detail load and raw
   download, not during list.
 - [DONE] Records are staged in a hidden temp directory and renamed, so incomplete runs never appear.
+
+## 2026-12-07 Motor Kinetics
+
+- [OBSERVED] 5x5x10 sweep 250 runs in 13.0 s with four workers.
+- [DONE] Motor cost is per attached moving cargo per tick; the cargo loop remains allocation-free.
+- [NOTE] Motor ATP use is about 1.1k to 1.6k ATP per 120 s run.

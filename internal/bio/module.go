@@ -76,6 +76,7 @@ func (m *Module) Init(s *engine.State, rng *engine.RNG) {
 		health := 0.65 + 0.35*rng.Float32()
 		state := engine.CargoAnterograde
 		motor := engine.MotorKinesin
+		attached := uint8(1)
 		if rng.Float64() < 0.45 {
 			state = engine.CargoRetrograde
 			motor = engine.MotorDynein
@@ -85,21 +86,25 @@ func (m *Module) Init(s *engine.State, rng *engine.RNG) {
 			state = engine.CargoAnchored
 			motor = engine.MotorNone
 			timer = float32(0.5 + 4*rng.Float64())
+			attached = 0
 		}
 		s.AddCargo(engine.Cargo{
-			X:      x,
-			Lane:   lane,
-			Health: health,
-			State:  state,
-			Vel:    0,
-			SNPH:   float32(m.p.SNPHAnchor),
-			Motor:  motor,
-			Timer:  timer,
+			X:        x,
+			Lane:     lane,
+			Health:   health,
+			State:    state,
+			Vel:      0,
+			SNPH:     float32(m.p.SNPHAnchor),
+			Motor:    motor,
+			Timer:    timer,
+			Attached: attached,
 		})
 	}
 	s.Obs.DistalATP = s.Fields.ATP[s.Geometry.Bins-1]
 	s.Obs.MeanTrackIntegrity = 1
 	s.Obs.MeanMitoHealth = 0.82
+	s.Obs.MotorATP = 0
+	s.Obs.AttachedFraction = 0.9
 }
 
 // Snapshot returns a deep state copy.
