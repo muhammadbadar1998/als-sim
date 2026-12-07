@@ -100,3 +100,5 @@
 - [2026-12-07] [NOTE] The motor model changes the stochastic trajectory. The pre-12a validation
   values are superseded by the Phase 12a record in VALIDATION.md.
 - [2026-12-07] [OPEN] No commit or Draft PR yet for the motor branch.
+- [2026-12-07] [DONE] Commit `775d237`; Draft PR
+  https://github.com/muhammadbadar1998/als-sim/pull/5.

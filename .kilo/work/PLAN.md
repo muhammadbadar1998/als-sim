@@ -253,3 +253,5 @@ Verification ledger:
 - [OBSERVED] 10-seed comparison: Healthy 2.146, ALS-like 0.935, Release 1.699, Dual rescue 3.273.
 - [OBSERVED] Paired release effect +0.7645 ATP (95% CI +0.331 to +1.198, 100% positive).
 - [OBSERVED] 5x5x10 sweep 250 runs in 13.0 s; UAT pass.
+- [2026-12-07] [DONE] Commit `775d237`; Draft PR
+  https://github.com/muhammadbadar1998/als-sim/pull/5.

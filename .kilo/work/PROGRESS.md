@@ -267,3 +267,5 @@ Tier: T2 execution on the existing T3 design.
 - [OBSERVED] `go test ./...` pass; `bash scripts/dashboard_uat.sh` pass; motor tests pass; zero
   allocations.
 - [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `775d237` pushed to `feat/motor-kinetics`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/5.
