@@ -47,28 +47,48 @@ type SensitivityResult struct {
 	Effects   []SensitivityEffect `json:"effects"`
 }
 
+func sensitivityLevels(s engine.ParamSpec, base float64) (low, high float64) {
+	span := s.Max - s.Min
+	if span <= 0 {
+		return base, base
+	}
+	if base > 0 {
+		low = math.Max(s.Min, base/2)
+		high = math.Min(s.Max, base*2)
+		if low == base {
+			low = math.Max(s.Min, base-0.1*span)
+		}
+		if high == base {
+			high = math.Min(s.Max, base+0.1*span)
+		}
+	} else {
+		step := span * 0.25
+		low = math.Max(s.Min, base-step)
+		high = math.Min(s.Max, base+step)
+	}
+	if low >= high {
+		step := span * 0.25
+		low = math.Max(s.Min, base-step)
+		high = math.Min(s.Max, base+step)
+	}
+	return low, high
+}
+
 // sensitivitySpecs returns live parameters in dashboard order with low/base/high values.
 func sensitivitySpecs() []engine.ParamSpec {
 	mod := bio.New()
 	specs := mod.ParamSpecs()
 	defaults := mod.DefaultParams()
-	classes := make(map[string]string)
-	for _, e := range bio.CalibrationEntries() {
-		classes[e.Key] = e.EvidenceClass
-	}
 	out := make([]engine.ParamSpec, 0, len(specs))
 	for _, s := range specs {
 		if s.Apply != engine.ApplyLive {
 			continue
 		}
-		span := s.Max - s.Min
-		if span <= 0 {
+		if s.Max-s.Min <= 0 {
 			continue
 		}
 		base := defaults[s.Key]
-		step := span * 0.25
-		low := math.Max(s.Min, base-step)
-		high := math.Min(s.Max, base+step)
+		low, high := sensitivityLevels(s, base)
 		if low >= high {
 			continue
 		}
@@ -76,7 +96,6 @@ func sensitivitySpecs() []engine.ParamSpec {
 		s.Max = high
 		s.Default = base
 		out = append(out, s)
-		_ = classes
 	}
 	return out
 }
@@ -129,7 +148,7 @@ func SensitivityRequest(seeds int, baseSeed int64, durationS float64) DemoReques
 // SummarizeSensitivity groups sensitivity results by parameter and level.
 func SummarizeSensitivity(results []DemoResult) SensitivityResult {
 	out := SensitivityResult{
-		Method:    "Morris one-at-a-time elementary effect over live parameters",
+		Method:    "Morris one-at-a-time elementary effect over live parameters (bounded multiplicative steps)",
 		Preset:    "baseline",
 		Runs:      len(results),
 		Threshold: sim.SweepDefaultThreshold,

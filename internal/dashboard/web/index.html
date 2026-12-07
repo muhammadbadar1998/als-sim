@@ -358,7 +358,7 @@
           <h2>Parameter sensitivity</h2>
           <span class="hint">Morris one-at-a-time over live parameters.</span>
         </div>
-        <p class="hint">Each live parameter is run at low, base, and high values with common seeds. Effects rank the distal ATP change across that parameter step. This is a screening method, not a causal estimate.</p>
+        <p class="hint">Each live parameter is run at bounded low, base, and high values with common seeds. Positive parameters use a half-to-double step around the default. Effects rank the distal ATP change across that parameter step. This is a screening method, not a causal estimate.</p>
         <form id="sens-form" class="formgrid">
           <label for="sens-seeds">Seeds per level<input id="sens-seeds" type="number" min="1" max="4" step="1" value="3"></label>
           <label for="sens-duration">Duration (s)<input id="sens-duration" type="number" min="1" max="600" step="1" value="120"></label>

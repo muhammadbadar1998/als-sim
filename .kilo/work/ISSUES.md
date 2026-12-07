@@ -22,6 +22,8 @@
 ## Resolved
 
 - None yet.
+- [2026-12-07] [RESOLVED] Sensitivity spec-minimum degeneracies are bounded by half/double
+  multiplicative steps for positive defaults, with a regression test.
 
 ## Notes
 

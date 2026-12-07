@@ -369,3 +369,15 @@ Tier: T2 execution on the existing T3 design.
 - [NOTE] No commit or Draft PR yet for this branch.
 - [2026-12-07] [DONE] Commit `c84c1ac` pushed to `feat/goal-calibration`. Draft PR:
   https://github.com/muhammadbadar1998/als-sim/pull/10.
+
+## 2026-12-07 Sensitivity Methodology
+
+- [DONE] Revised the sensitivity step to bounded multiplicative perturbations: positive defaults
+  use half and double, clamped to the spec. Added a regression test for bounded levels.
+- [OBSERVED] Revised real screen: 288 runs in 66.1 s. Top effects are `atp_decay` -6.192,
+  `track_catastrophe` -3.349, `fusion_rescue` +2.058, `kinesin_fast` +2.023, and
+  `atp_production` +1.833.
+- [DONE] Phase 15 decisions recorded in `VALIDATION.md`: accept ATP/NMJ bookkeeping as model
+  output units; accept track, stress, fission/fusion, and motor defaults for now; prioritize
+  literature calibration for track catastrophe/repair and fission/fusion. No defaults changed.
+- [NOTE] No commit or Draft PR yet for this branch.
