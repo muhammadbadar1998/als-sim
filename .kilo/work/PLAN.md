@@ -326,3 +326,5 @@ Verification ledger:
 - [OPEN] Next: bootstrap phase-boundary intervals, stronger global sensitivity, and the
   Phase 17 benchmark refresh.
 - [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `7d7c884` pushed to `feat/sensitivity-methodology`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/11.

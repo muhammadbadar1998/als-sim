@@ -381,3 +381,5 @@ Tier: T2 execution on the existing T3 design.
   output units; accept track, stress, fission/fusion, and motor defaults for now; prioritize
   literature calibration for track catastrophe/repair and fission/fusion. No defaults changed.
 - [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `7d7c884` pushed to `feat/sensitivity-methodology`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/11.
