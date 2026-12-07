@@ -346,3 +346,24 @@ Verification ledger:
 - [OBSERVED] Fresh 5 x 5 x 10 sweep in 14.0 s; intervals are wide and grid-limited.
 - [OPEN] Next: stronger global sensitivity and the Phase 17 benchmark refresh.
 - [NOTE] No commit or Draft PR yet for this branch.
+
+## Global Sensitivity Done 2026-12-07
+
+- [DONE] Latin-hypercube global sensitivity with Pearson/Spearman ranking in Explore.
+- [OBSERVED] 64-sample screen in 16.0 s; output-unit parameters dominate and `stmn2` is weak
+  across the joint sample (+0.089 Spearman).
+- [OPEN] Next: Phase 17 benchmark refresh with all mechanisms enabled.
+- [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `4707560` pushed to `feat/global-sensitivity`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/14.
+
+## Sobol Sensitivity Done 2026-12-07
+
+- [DONE] Saltelli Sobol indices over key mechanism parameters with corrected estimator and
+  dominant-variable regression test.
+- [OBSERVED] 640 runs in 145.2 s; first-order sum 0.872. Ranking is a calibration screen,
+  not a precise apportionment.
+- [OPEN] Next rigor iteration: quasi-random Sobol sequences and larger base samples, then the
+  Phase 17 benchmark refresh.
+- [NOTE] No commit yet for the Sobol changes on this branch.
+- [2026-12-07] [DONE] Commit `015bc16` pushed to `feat/global-sensitivity` (PR #14).

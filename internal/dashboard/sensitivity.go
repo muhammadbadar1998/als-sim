@@ -248,3 +248,421 @@ func evidenceClassFor(key string) string {
 	}
 	return ""
 }
+
+const (
+	globalSensitivityMaxSamples  = 128
+	globalSensitivityMinSamples  = 16
+	globalSensitivityDurationMax = 600.0
+)
+
+// GlobalSensitivityEffect is one rank correlation over LHS samples.
+type GlobalSensitivityEffect struct {
+	Key              string  `json:"key"`
+	Label            string  `json:"label"`
+	Unit             string  `json:"unit,omitempty"`
+	EvidenceClass    string  `json:"evidence_class"`
+	Pearson          float64 `json:"pearson"`
+	Spearman         float64 `json:"spearman"`
+	AbsoluteSpearman float64 `json:"absolute_spearman"`
+}
+
+// GlobalSensitivityResult is the LHS global sensitivity summary.
+type GlobalSensitivityResult struct {
+	Method    string                    `json:"method"`
+	Samples   int                       `json:"samples"`
+	Runs      int                       `json:"runs"`
+	Threshold float64                   `json:"threshold"`
+	Effects   []GlobalSensitivityEffect `json:"effects"`
+}
+
+type splitmix64 struct{ state uint64 }
+
+func (r *splitmix64) next() uint64 {
+	r.state += 0x9e3779b97f4a7c15
+	z := r.state
+	z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+	z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+	return z ^ (z >> 31)
+}
+
+func (r *splitmix64) float() float64 {
+	return float64(r.next()>>11) / float64(uint64(1)<<53)
+}
+
+// GlobalSensitivityRequest builds a Latin-hypercube sample over live parameters.
+// All samples use the same engine seed so parameter draws, not seed noise, drive the ranking.
+func GlobalSensitivityRequest(samples int, baseSeed int64, durationS float64) DemoRequest {
+	if samples < globalSensitivityMinSamples {
+		samples = globalSensitivityMinSamples
+	}
+	if samples > globalSensitivityMaxSamples {
+		samples = globalSensitivityMaxSamples
+	}
+	if baseSeed <= 0 {
+		baseSeed = 1
+	}
+	if durationS <= 0 {
+		durationS = 120
+	}
+	if durationS > globalSensitivityDurationMax {
+		durationS = globalSensitivityDurationMax
+	}
+	specs := sensitivitySpecs()
+	rng := &splitmix64{state: uint64(baseSeed)*0x9e3779b97f4a7c15 + 0x1234567}
+	overrides := make([]engine.Params, samples)
+	for i := range overrides {
+		overrides[i] = engine.Params{}
+	}
+	for _, spec := range specs {
+		perm := make([]int, samples)
+		for i := range perm {
+			perm[i] = i
+		}
+		for i := samples - 1; i > 0; i-- {
+			j := int(rng.next() % uint64(i+1))
+			perm[i], perm[j] = perm[j], perm[i]
+		}
+		for i := 0; i < samples; i++ {
+			u := (float64(perm[i]) + rng.float()) / float64(samples)
+			overrides[i][spec.Key] = spec.Min + u*(spec.Max-spec.Min)
+		}
+	}
+	steps := make([]DemoStep, samples)
+	for i := 0; i < samples; i++ {
+		steps[i] = DemoStep{
+			Label:     "Global sample " + itoa(i+1),
+			Preset:    "baseline",
+			Seed:      baseSeed,
+			DurationS: durationS,
+			Pace:      0,
+			Config:    "lhs-" + itoa(i+1),
+			Overrides: engine.CloneParams(overrides[i]),
+		}
+	}
+	return DemoRequest{Label: "sensitivity-global", Steps: steps}
+}
+
+func itoa(v int) string {
+	if v == 0 {
+		return "0"
+	}
+	neg := v < 0
+	if neg {
+		v = -v
+	}
+	var b []byte
+	for v > 0 {
+		b = append([]byte{byte('0' + v%10)}, b...)
+		v /= 10
+	}
+	if neg {
+		b = append([]byte{'-'}, b...)
+	}
+	return string(b)
+}
+
+func rankValues(values []float64) []float64 {
+	idx := make([]int, len(values))
+	for i := range idx {
+		idx[i] = i
+	}
+	for i := 1; i < len(idx); i++ {
+		for j := i; j > 0 && values[idx[j]] < values[idx[j-1]]; j-- {
+			idx[j], idx[j-1] = idx[j-1], idx[j]
+		}
+	}
+	ranks := make([]float64, len(values))
+	for rank, id := range idx {
+		ranks[id] = float64(rank)
+	}
+	return ranks
+}
+
+const (
+	sobolMaxBaseSamples = 64
+	sobolMinBaseSamples = 16
+	sobolDurationMax    = 600.0
+)
+
+var sobolKeys = []string{
+	bio.KeySTMN2,
+	bio.KeySNPHAnchor,
+	bio.KeySNPHRelease,
+	bio.KeyTrackCatastrophe,
+	bio.KeyTrackRepair,
+	bio.KeyStressProduction,
+	bio.KeyFissionRate,
+	bio.KeyFusionRate,
+}
+
+// SobolEffect is one variance-based sensitivity index.
+type SobolEffect struct {
+	Key           string  `json:"key"`
+	Label         string  `json:"label"`
+	Unit          string  `json:"unit,omitempty"`
+	EvidenceClass string  `json:"evidence_class"`
+	FirstOrder    float64 `json:"first_order"`
+	TotalEffect   float64 `json:"total_effect"`
+	AbsoluteTotal float64 `json:"absolute_total"`
+}
+
+// SobolResult is the Saltelli sampling sensitivity summary.
+type SobolResult struct {
+	Method      string        `json:"method"`
+	BaseSamples int           `json:"base_samples"`
+	Runs        int           `json:"runs"`
+	Threshold   float64       `json:"threshold"`
+	Effects     []SobolEffect `json:"effects"`
+}
+
+func sobolSpecs() []engine.ParamSpec {
+	all := sensitivitySpecs()
+	byKey := make(map[string]engine.ParamSpec, len(all))
+	for _, s := range all {
+		byKey[s.Key] = s
+	}
+	out := make([]engine.ParamSpec, 0, len(sobolKeys))
+	for _, key := range sobolKeys {
+		if s, ok := byKey[key]; ok {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func lhsMatrix(rng *splitmix64, n, dims int, specs []engine.ParamSpec) [][]float64 {
+	out := make([][]float64, n)
+	for i := 0; i < n; i++ {
+		out[i] = make([]float64, dims)
+	}
+	for j := 0; j < dims; j++ {
+		perm := make([]int, n)
+		for i := range perm {
+			perm[i] = i
+		}
+		for i := n - 1; i > 0; i-- {
+			k := int(rng.next() % uint64(i+1))
+			perm[i], perm[k] = perm[k], perm[i]
+		}
+		for i := 0; i < n; i++ {
+			u := (float64(perm[i]) + rng.float()) / float64(n)
+			out[i][j] = specs[j].Min + u*(specs[j].Max-specs[j].Min)
+		}
+	}
+	return out
+}
+
+func sobolIndices(ya, yb []float64, yab [][]float64) (first, total []float64) {
+	n := len(ya)
+	p := len(yab)
+	first = make([]float64, p)
+	total = make([]float64, p)
+	if n < 2 || p == 0 {
+		return first, total
+	}
+	combined := append(append([]float64(nil), ya...), yb...)
+	variance := varianceValues(combined)
+	if variance <= 0 {
+		return first, total
+	}
+	f0 := 0.0
+	for i := 0; i < n; i++ {
+		f0 += ya[i] * yb[i]
+	}
+	f0 /= float64(n)
+	for j := 0; j < p; j++ {
+		meanAC := 0.0
+		meanBC := 0.0
+		for i := 0; i < n; i++ {
+			meanAC += ya[i] * yab[j][i]
+			meanBC += yb[i] * yab[j][i]
+		}
+		meanAC /= float64(n)
+		meanBC /= float64(n)
+		first[j] = (meanAC - f0) / variance
+		total[j] = 1 - (meanBC-f0)/variance
+	}
+	return first, total
+}
+
+// SobolRequest builds Saltelli A/B/AB samples over the key mechanism parameters.
+func SobolRequest(baseSamples int, baseSeed int64, durationS float64) DemoRequest {
+	if baseSamples < sobolMinBaseSamples {
+		baseSamples = sobolMinBaseSamples
+	}
+	if baseSamples > sobolMaxBaseSamples {
+		baseSamples = sobolMaxBaseSamples
+	}
+	if baseSeed <= 0 {
+		baseSeed = 1
+	}
+	if durationS <= 0 {
+		durationS = 120
+	}
+	if durationS > sobolDurationMax {
+		durationS = sobolDurationMax
+	}
+	specs := sobolSpecs()
+	p := len(specs)
+	rng := &splitmix64{state: uint64(baseSeed)*0x2545f4914f6cdd1d + 0xabcdef}
+	a := lhsMatrix(rng, baseSamples, p, specs)
+	b := lhsMatrix(rng, baseSamples, p, specs)
+	steps := make([]DemoStep, 0, baseSamples*(p+2))
+	appendSample := func(label, config string, values []float64) {
+		overrides := engine.Params{}
+		for j, spec := range specs {
+			overrides[spec.Key] = values[j]
+		}
+		steps = append(steps, DemoStep{
+			Label:     label,
+			Preset:    "baseline",
+			Seed:      baseSeed,
+			DurationS: durationS,
+			Pace:      0,
+			Config:    config,
+			Overrides: overrides,
+		})
+	}
+	for i := 0; i < baseSamples; i++ {
+		appendSample("Sobol A "+itoa(i+1), "sobol:A:"+itoa(i+1), a[i])
+	}
+	for i := 0; i < baseSamples; i++ {
+		appendSample("Sobol B "+itoa(i+1), "sobol:B:"+itoa(i+1), b[i])
+	}
+	for j, spec := range specs {
+		for i := 0; i < baseSamples; i++ {
+			values := append([]float64(nil), b[i]...)
+			values[j] = a[i][j]
+			appendSample("Sobol AB "+spec.Key+" "+itoa(i+1), "sobol:AB:"+spec.Key+":"+itoa(i+1), values)
+		}
+	}
+	return DemoRequest{Label: "sensitivity-sobol", Steps: steps}
+}
+
+func meanValues(values []float64) float64 {
+	if len(values) == 0 {
+		return 0
+	}
+	sum := 0.0
+	for _, v := range values {
+		sum += v
+	}
+	return sum / float64(len(values))
+}
+
+func varianceValues(values []float64) float64 {
+	if len(values) == 0 {
+		return 0
+	}
+	mean := meanValues(values)
+	sum := 0.0
+	for _, v := range values {
+		sum += (v - mean) * (v - mean)
+	}
+	return sum / float64(len(values))
+}
+
+// SummarizeSobol computes Saltelli first-order and total-effect indices.
+func SummarizeSobol(steps []DemoStep, results []DemoResult) SobolResult {
+	out := SobolResult{
+		Method:    "Saltelli variance-based Sobol indices over key mechanism parameters",
+		Runs:      len(results),
+		Threshold: sim.SweepDefaultThreshold,
+	}
+	if len(results) == 0 {
+		return out
+	}
+	if results[0].Threshold > 0 {
+		out.Threshold = results[0].Threshold
+	}
+	specs := sobolSpecs()
+	p := len(specs)
+	if p == 0 {
+		return out
+	}
+	n := len(results) / (p + 2)
+	if n < 2 {
+		return out
+	}
+	out.BaseSamples = n
+	y := make([]float64, (p+2)*n)
+	for i := 0; i < len(y) && i < len(results); i++ {
+		y[i] = results[i].DistalATP
+	}
+	a := y[:n]
+	b := y[n : 2*n]
+	yab := make([][]float64, p)
+	for j := 0; j < p; j++ {
+		yab[j] = y[(2+j)*n : (3+j)*n]
+	}
+	first, total := sobolIndices(a, b, yab)
+	for j, spec := range specs {
+		out.Effects = append(out.Effects, SobolEffect{
+			Key:           spec.Key,
+			Label:         spec.Label,
+			Unit:          spec.Unit,
+			EvidenceClass: evidenceClassFor(spec.Key),
+			FirstOrder:    first[j],
+			TotalEffect:   total[j],
+			AbsoluteTotal: math.Abs(total[j]),
+		})
+	}
+	sort.Slice(out.Effects, func(i, j int) bool {
+		if out.Effects[i].AbsoluteTotal != out.Effects[j].AbsoluteTotal {
+			return out.Effects[i].AbsoluteTotal > out.Effects[j].AbsoluteTotal
+		}
+		return out.Effects[i].Key < out.Effects[j].Key
+	})
+	return out
+}
+
+// SummarizeGlobalSensitivity correlates each sampled parameter with distal ATP.
+func SummarizeGlobalSensitivity(steps []DemoStep, results []DemoResult) GlobalSensitivityResult {
+	out := GlobalSensitivityResult{
+		Method:    "Latin hypercube global sensitivity with Pearson and Spearman correlations",
+		Samples:   len(results),
+		Runs:      len(results),
+		Threshold: sim.SweepDefaultThreshold,
+	}
+	if len(results) == 0 {
+		return out
+	}
+	if results[0].Threshold > 0 {
+		out.Threshold = results[0].Threshold
+	}
+	n := len(results)
+	if len(steps) < n {
+		n = len(steps)
+	}
+	out.Samples = n
+	out.Runs = n
+	specs := sensitivitySpecs()
+	y := make([]float64, n)
+	for i := 0; i < n; i++ {
+		y[i] = results[i].DistalATP
+	}
+	for _, spec := range specs {
+		x := make([]float64, n)
+		for i := 0; i < n; i++ {
+			x[i] = steps[i].Overrides[spec.Key]
+		}
+		pearson, _ := Pearson(x, y)
+		spearman, _ := Pearson(rankValues(x), rankValues(y))
+		out.Effects = append(out.Effects, GlobalSensitivityEffect{
+			Key:              spec.Key,
+			Label:            spec.Label,
+			Unit:             spec.Unit,
+			EvidenceClass:    evidenceClassFor(spec.Key),
+			Pearson:          pearson,
+			Spearman:         spearman,
+			AbsoluteSpearman: math.Abs(spearman),
+		})
+	}
+	sort.Slice(out.Effects, func(i, j int) bool {
+		if out.Effects[i].AbsoluteSpearman != out.Effects[j].AbsoluteSpearman {
+			return out.Effects[i].AbsoluteSpearman > out.Effects[j].AbsoluteSpearman
+		}
+		return out.Effects[i].Key < out.Effects[j].Key
+	})
+	return out
+}

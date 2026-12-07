@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	demoMaxSteps    = 400
+	demoMaxSteps    = 800
 	demoMaxDuration = 600.0
 	demoMaxPace     = 16.0
 	demoChunkTicks  = 100
@@ -156,21 +156,23 @@ type DemoProgress struct {
 
 // DemoStatus is the full poll response for a demo job.
 type DemoStatus struct {
-	ID          string             `json:"id"`
-	Label       string             `json:"label"`
-	Status      string             `json:"status"`
-	Done        int                `json:"done"`
-	Total       int                `json:"total"`
-	Current     string             `json:"current,omitempty"`
-	Steps       []DemoStep         `json:"steps"`
-	Results     []DemoResult       `json:"results"`
-	Summaries   []DemoSummary      `json:"summaries,omitempty"`
-	Paired      []PairedEffect     `json:"paired,omitempty"`
-	EDA         *EDAResult         `json:"eda,omitempty"`
-	Sensitivity *SensitivityResult `json:"sensitivity,omitempty"`
-	Error       string             `json:"error,omitempty"`
-	Started     string             `json:"started"`
-	Finished    string             `json:"finished,omitempty"`
+	ID                string                   `json:"id"`
+	Label             string                   `json:"label"`
+	Status            string                   `json:"status"`
+	Done              int                      `json:"done"`
+	Total             int                      `json:"total"`
+	Current           string                   `json:"current,omitempty"`
+	Steps             []DemoStep               `json:"steps"`
+	Results           []DemoResult             `json:"results"`
+	Summaries         []DemoSummary            `json:"summaries,omitempty"`
+	Paired            []PairedEffect           `json:"paired,omitempty"`
+	EDA               *EDAResult               `json:"eda,omitempty"`
+	Sensitivity       *SensitivityResult       `json:"sensitivity,omitempty"`
+	GlobalSensitivity *GlobalSensitivityResult `json:"global_sensitivity,omitempty"`
+	Sobol             *SobolResult             `json:"sobol,omitempty"`
+	Error             string                   `json:"error,omitempty"`
+	Started           string                   `json:"started"`
+	Finished          string                   `json:"finished,omitempty"`
 }
 
 // DemoJob is one running or completed demo request.
@@ -181,19 +183,21 @@ type DemoJob struct {
 	started time.Time
 	cancel  context.CancelFunc
 
-	mu          sync.RWMutex
-	status      string
-	done        int
-	total       int
-	current     string
-	results     []DemoResult
-	summaries   []DemoSummary
-	paired      []PairedEffect
-	eda         *EDAResult
-	sensitivity *SensitivityResult
-	err         string
-	finished    time.Time
-	subs        map[chan DemoProgress]struct{}
+	mu                sync.RWMutex
+	status            string
+	done              int
+	total             int
+	current           string
+	results           []DemoResult
+	summaries         []DemoSummary
+	paired            []PairedEffect
+	eda               *EDAResult
+	sensitivity       *SensitivityResult
+	globalSensitivity *GlobalSensitivityResult
+	sobol             *SobolResult
+	err               string
+	finished          time.Time
+	subs              map[chan DemoProgress]struct{}
 }
 
 // DemoManager owns demo jobs for one runner.
@@ -691,9 +695,17 @@ func (j *DemoJob) finish(log *slog.Logger) {
 	j.summaries, j.paired = summarizeDemo(j.results)
 	j.eda = nil
 	j.sensitivity = nil
+	j.globalSensitivity = nil
+	j.sobol = nil
 	if j.label == "sensitivity" {
 		sensitivity := SummarizeSensitivity(j.results)
 		j.sensitivity = &sensitivity
+	} else if j.label == "sensitivity-global" {
+		globalSensitivity := SummarizeGlobalSensitivity(j.steps, j.results)
+		j.globalSensitivity = &globalSensitivity
+	} else if j.label == "sensitivity-sobol" {
+		sobol := SummarizeSobol(j.steps, j.results)
+		j.sobol = &sobol
 	} else {
 		for _, r := range j.results {
 			if r.Config != "" {
@@ -792,21 +804,35 @@ func (j *DemoJob) Snapshot() DemoStatus {
 		cp.Effects = append([]SensitivityEffect(nil), j.sensitivity.Effects...)
 		sensitivity = &cp
 	}
+	var globalSensitivity *GlobalSensitivityResult
+	if j.globalSensitivity != nil {
+		cp := *j.globalSensitivity
+		cp.Effects = append([]GlobalSensitivityEffect(nil), j.globalSensitivity.Effects...)
+		globalSensitivity = &cp
+	}
+	var sobol *SobolResult
+	if j.sobol != nil {
+		cp := *j.sobol
+		cp.Effects = append([]SobolEffect(nil), j.sobol.Effects...)
+		sobol = &cp
+	}
 	out := DemoStatus{
-		ID:          j.id,
-		Label:       j.label,
-		Status:      j.status,
-		Done:        j.done,
-		Total:       j.total,
-		Current:     j.current,
-		Steps:       append([]DemoStep(nil), j.steps...),
-		Results:     append([]DemoResult(nil), j.results...),
-		Summaries:   append([]DemoSummary(nil), j.summaries...),
-		Paired:      append([]PairedEffect(nil), j.paired...),
-		EDA:         eda,
-		Sensitivity: sensitivity,
-		Error:       j.err,
-		Started:     j.started.Format(time.RFC3339),
+		ID:                j.id,
+		Label:             j.label,
+		Status:            j.status,
+		Done:              j.done,
+		Total:             j.total,
+		Current:           j.current,
+		Steps:             append([]DemoStep(nil), j.steps...),
+		Results:           append([]DemoResult(nil), j.results...),
+		Summaries:         append([]DemoSummary(nil), j.summaries...),
+		Paired:            append([]PairedEffect(nil), j.paired...),
+		EDA:               eda,
+		Sensitivity:       sensitivity,
+		GlobalSensitivity: globalSensitivity,
+		Sobol:             sobol,
+		Error:             j.err,
+		Started:           j.started.Format(time.RFC3339),
 	}
 	if !j.finished.IsZero() {
 		out.Finished = j.finished.Format(time.RFC3339)

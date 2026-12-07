@@ -407,3 +407,27 @@ Tier: T2 execution on the existing T3 design.
 - [OBSERVED] Fresh 5 x 5 x 10 sweep: 250 runs in 14.0 s. Boundary CIs are wide
   (for example SNPH 0.27: 0.20 with CI 0.05 to 0.64), so the boundary remains grid-limited.
 - [NOTE] No commit or Draft PR yet for this branch.
+
+## 2026-12-07 Global Sensitivity
+
+- [DONE] Added Latin-hypercube global sensitivity over live parameters with Pearson and
+  Spearman correlations, exposed in Explore and via `POST /api/sensitivity/global`.
+- [OBSERVED] 64-sample screen in 16.0 s. Strongest Spearman correlations are `atp_decay`
+  -0.424, `atp_production` +0.382, `nmj_demand` -0.289, `dynein_slow` -0.288, and
+  `kinesin_fast` +0.251. `stmn2` is +0.089 across the joint sample.
+- [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `4707560` pushed to `feat/global-sensitivity`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/14.
+
+## 2026-12-07 Sobol Sensitivity
+
+- [DONE] Added Saltelli Sobol indices over eight key mechanism parameters, exposed in Explore
+  and via `POST /api/sensitivity/sobol`.
+- [FIXED] Corrected the AB construction (B with A column) and the `f0² = mean(A·B)` estimator;
+  added a dominant-variable regression test.
+- [OBSERVED] 64-base-sample screen: 640 runs in 145.2 s. First-order sum 0.872. Top totals:
+  `stmn2` 0.756, `fusion_rate` 0.545, `snph_release` 0.540, `snph_anchor` 0.498.
+- [FINDING] Sobol remains noisy at this sample size (`track_repair` total is negative). Present
+  it as a prioritization screen, not a precise apportionment.
+- [NOTE] No commit yet for the Sobol changes on this branch.
+- [2026-12-07] [DONE] Commit `015bc16` pushed to `feat/global-sensitivity` (PR #14).

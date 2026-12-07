@@ -1,6 +1,7 @@
 package dashboard_test
 
 import (
+	"math"
 	"net/http"
 	"strings"
 	"testing"
@@ -81,6 +82,166 @@ func TestSummarizeSensitivityKnownValues(t *testing.T) {
 	}
 	if e.EvidenceClass == "" {
 		t.Fatalf("missing evidence class: %+v", e)
+	}
+}
+
+func TestGlobalSensitivityRequestShape(t *testing.T) {
+	req := dashboard.GlobalSensitivityRequest(16, 1, 1)
+	if req.Label != "sensitivity-global" || len(req.Steps) != 16 {
+		t.Fatalf("request: %+v", req)
+	}
+	for _, s := range req.Steps {
+		if s.Seed != 1 {
+			t.Fatalf("global samples must share the engine seed: %+v", s)
+		}
+		if len(s.Overrides) == 0 {
+			t.Fatalf("missing overrides: %+v", s)
+		}
+	}
+	again := dashboard.GlobalSensitivityRequest(16, 1, 1)
+	for i := range req.Steps {
+		for k, v := range req.Steps[i].Overrides {
+			if again.Steps[i].Overrides[k] != v {
+				t.Fatalf("LHS not deterministic at sample %d key %q", i, k)
+			}
+		}
+	}
+}
+
+func TestSummarizeGlobalSensitivity(t *testing.T) {
+	steps := make([]dashboard.DemoStep, 3)
+	results := make([]dashboard.DemoResult, 3)
+	for i := 0; i < 3; i++ {
+		steps[i].Overrides = map[string]float64{"stmn2": float64(i)}
+		results[i] = dashboard.DemoResult{DistalATP: float64(i), Threshold: 1.5}
+	}
+	res := dashboard.SummarizeGlobalSensitivity(steps, results)
+	if len(res.Effects) == 0 {
+		t.Fatal("missing effects")
+	}
+	byKey := map[string]dashboard.GlobalSensitivityEffect{}
+	for _, e := range res.Effects {
+		byKey[e.Key] = e
+	}
+	if byKey["stmn2"].Spearman < 0.999999 {
+		t.Fatalf("stmn2 spearman: %+v", byKey["stmn2"])
+	}
+	for i := 1; i < len(res.Effects); i++ {
+		if res.Effects[i].AbsoluteSpearman > res.Effects[i-1].AbsoluteSpearman+1e-12 {
+			t.Fatalf("effects not ranked: %+v", res.Effects)
+		}
+	}
+}
+
+func TestGlobalSensitivityJob(t *testing.T) {
+	ts := newTestServer(t)
+	client := ts.Client()
+	var started dashboard.DemoStatus
+	code := postJSON(t, client, ts.URL+"/api/sensitivity/global", map[string]any{
+		"samples": 16, "base_seed": 1, "duration_s": 1,
+	}, &started)
+	if code != http.StatusAccepted {
+		t.Fatalf("global sensitivity start: %d", code)
+	}
+	st := waitDemoStatus(t, client, ts.URL, started.ID)
+	if st.Status != "done" {
+		t.Fatalf("status: %s (%s)", st.Status, st.Error)
+	}
+	if st.GlobalSensitivity == nil {
+		t.Fatal("missing global sensitivity payload")
+	}
+	if len(st.GlobalSensitivity.Effects) < 30 {
+		t.Fatalf("effects: %d", len(st.GlobalSensitivity.Effects))
+	}
+	for _, e := range st.GlobalSensitivity.Effects {
+		if e.Spearman < -1.000001 || e.Spearman > 1.000001 {
+			t.Fatalf("spearman out of range: %+v", e)
+		}
+	}
+}
+
+func TestSobolRequestShape(t *testing.T) {
+	req := dashboard.SobolRequest(16, 1, 1)
+	if req.Label != "sensitivity-sobol" {
+		t.Fatalf("label: %q", req.Label)
+	}
+	if len(req.Steps) != 16*10 {
+		t.Fatalf("steps: got %d want 160", len(req.Steps))
+	}
+	counts := map[string]int{}
+	for _, s := range req.Steps {
+		counts[s.Config]++
+	}
+	_ = counts
+}
+
+func TestSummarizeSobolKnownValues(t *testing.T) {
+	// Two key parameters are enough to exercise the estimator shape through the
+	// public request builder; a zero-variance outcome must not produce NaN.
+	req := dashboard.SobolRequest(16, 1, 1)
+	results := make([]dashboard.DemoResult, len(req.Steps))
+	for i := range results {
+		results[i] = dashboard.DemoResult{DistalATP: 1, Threshold: 1.5}
+	}
+	res := dashboard.SummarizeSobol(req.Steps, results)
+	if len(res.Effects) != 8 {
+		t.Fatalf("effects: %+v", res.Effects)
+	}
+	for _, e := range res.Effects {
+		if math.IsNaN(e.FirstOrder) || math.IsNaN(e.TotalEffect) {
+			t.Fatalf("NaN index: %+v", e)
+		}
+	}
+}
+
+func TestSummarizeSobolDominantVariable(t *testing.T) {
+	// End-to-end estimator check: outcomes are dominated by stmn2, so the
+	// Sobol summary must rank stmn2 first by total effect.
+	req := dashboard.SobolRequest(32, 1, 1)
+	results := make([]dashboard.DemoResult, len(req.Steps))
+	for i := range req.Steps {
+		ov := req.Steps[i].Overrides
+		results[i] = dashboard.DemoResult{
+			DistalATP: 10*ov["stmn2"] + 0.5*ov["snph_anchor"],
+			Threshold: 1.5,
+		}
+	}
+	res := dashboard.SummarizeSobol(req.Steps, results)
+	if len(res.Effects) != 8 {
+		t.Fatalf("effects: %+v", res.Effects)
+	}
+	if res.Effects[0].Key != "stmn2" {
+		t.Fatalf("dominant variable not ranked first: %+v", res.Effects)
+	}
+	if res.Effects[0].FirstOrder <= 0 {
+		t.Fatalf("dominant first-order index not positive: %+v", res.Effects[0])
+	}
+}
+
+func TestSobolJob(t *testing.T) {
+	ts := newTestServer(t)
+	client := ts.Client()
+	var started dashboard.DemoStatus
+	code := postJSON(t, client, ts.URL+"/api/sensitivity/sobol", map[string]any{
+		"base_samples": 16, "base_seed": 1, "duration_s": 1,
+	}, &started)
+	if code != http.StatusAccepted {
+		t.Fatalf("sobol start: %d", code)
+	}
+	st := waitDemoStatus(t, client, ts.URL, started.ID)
+	if st.Status != "done" {
+		t.Fatalf("status: %s (%s)", st.Status, st.Error)
+	}
+	if st.Sobol == nil {
+		t.Fatal("missing sobol payload")
+	}
+	if len(st.Sobol.Effects) != 8 {
+		t.Fatalf("effects: %d", len(st.Sobol.Effects))
+	}
+	for i := 1; i < len(st.Sobol.Effects); i++ {
+		if st.Sobol.Effects[i].AbsoluteTotal > st.Sobol.Effects[i-1].AbsoluteTotal+1e-12 {
+			t.Fatalf("effects not ranked: %+v", st.Sobol.Effects)
+		}
 	}
 }
 

@@ -294,6 +294,57 @@ Phase 15 accept-or-retune decisions after the revised screen:
 
 No parameter default was changed in this phase.
 
+## Global sensitivity screen
+
+The Explore global sensitivity job samples all live parameters jointly with a Latin
+hypercube over the bounded low/high steps and ranks Pearson and Spearman correlations with
+distal ATP. A 64-sample screen completed in 16.0 s using the Healthy preset.
+
+Top absolute Spearman correlations:
+
+| Rank | Parameter | Evidence class | Pearson r | Spearman r |
+|---:|---|---|---:|---:|
+| 1 | `atp_decay` | `output_unit` | -0.351 | -0.424 |
+| 2 | `atp_production` | `output_unit` | +0.275 | +0.382 |
+| 3 | `nmj_demand` | `output_unit` | -0.212 | -0.289 |
+| 4 | `dynein_slow` | `literature_range` | -0.230 | -0.288 |
+| 5 | `kinesin_fast` | `literature_range` | +0.306 | +0.251 |
+| 6 | `snph_release` | `model_proxy` | -0.108 | -0.248 |
+| 7 | `fission_rate` | `reference_informed` | +0.228 | +0.237 |
+| 8 | `health_decay` | `reference_informed` | -0.240 | -0.230 |
+| 9 | `track_catastrophe` | `reference_informed` | -0.246 | -0.217 |
+| 10 | `stress_production` | `model_proxy` | -0.025 | -0.209 |
+
+The global screen tempers the one-at-a-time ranking. Output-unit bookkeeping still dominates.
+Among literature-range parameters, motor speeds rank highest. `stmn2` is only +0.089 by
+Spearman across the joint sample, so the selected goal should not be read as a claim that
+STMN2 alone dominates the joint parameter space.
+
+## Sobol variance-based sensitivity
+
+The Sobol job uses Saltelli A/B/AB sampling over eight key mechanism parameters
+(`stmn2`, `snph_anchor`, `snph_release`, `track_catastrophe`, `track_repair`,
+`stress_production`, `fission_rate`, `fusion_rate`) inside the bounded low/high steps.
+A 64-base-sample screen completed 640 runs in 145.2 s using the Healthy preset. The
+estimator uses `f0² = mean(A·B)` and was checked with a dominant-variable regression test.
+
+| Rank | Parameter | Evidence class | First order | Total effect |
+|---:|---|---|---:|---:|
+| 1 | `stmn2` | `model_proxy` | -0.188 | +0.756 |
+| 2 | `fusion_rate` | `reference_informed` | +0.150 | +0.545 |
+| 3 | `snph_release` | `model_proxy` | +0.022 | +0.540 |
+| 4 | `snph_anchor` | `model_proxy` | +0.472 | +0.498 |
+| 5 | `track_catastrophe` | `reference_informed` | +0.228 | +0.480 |
+| 6 | `stress_production` | `model_proxy` | -0.127 | +0.450 |
+| 7 | `track_repair` | `reference_informed` | +0.369 | -0.326 |
+| 8 | `fission_rate` | `reference_informed` | -0.055 | +0.075 |
+
+First-order indices sum to 0.872. The decomposition is therefore usable as a within-model
+screen, but total effects remain noisy at this sample size: `track_repair` is negative and
+several totals share interaction variance. Treat Sobol here as a prioritization tool for
+calibration, not as a precise variance apportionment. The next rigor iteration should use
+quasi-random Sobol sequences and larger base samples.
+
 ## Bootstrap phase-boundary intervals
 
 Sweep boundary points now include bootstrap 95% CIs from 1000 deterministic binomial
