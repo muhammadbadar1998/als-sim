@@ -501,3 +501,62 @@ func TestSweepLifecycle(t *testing.T) {
 		t.Fatalf("missing csv: %d want 404", code)
 	}
 }
+
+func TestPresetsAPI(t *testing.T) {
+	ts := newTestServer(t)
+	client := ts.Client()
+
+	var list struct {
+		Presets []struct {
+			Name        string             `json:"name"`
+			Label       string             `json:"label"`
+			Description string             `json:"description"`
+			Overrides   map[string]float64 `json:"overrides"`
+		} `json:"presets"`
+	}
+	if code := getJSON(t, client, ts.URL+"/api/presets", &list); code != http.StatusOK {
+		t.Fatalf("presets status: %d", code)
+	}
+	if len(list.Presets) < 5 {
+		t.Fatalf("presets: got %d want at least 5", len(list.Presets))
+	}
+	for _, p := range list.Presets {
+		if p.Name == "" || p.Label == "" || p.Description == "" {
+			t.Fatalf("preset metadata missing: %+v", p)
+		}
+	}
+
+	var applied struct {
+		Preset string            `json:"preset"`
+		Status engine.StatusView `json:"status"`
+		Values engine.Params     `json:"values"`
+	}
+	if code := postJSON(t, client, ts.URL+"/api/presets/dual-rescue", map[string]any{}, &applied); code != http.StatusOK {
+		t.Fatalf("apply preset status: %d", code)
+	}
+	if applied.Preset != "dual-rescue" {
+		t.Fatalf("preset echo: %q", applied.Preset)
+	}
+	if applied.Values[bio.KeySTMN2] != 0.80 {
+		t.Fatalf("stmn2 not applied: %v", applied.Values[bio.KeySTMN2])
+	}
+
+	if code := postJSON(t, client, ts.URL+"/api/params", map[string]any{
+		"params": map[string]float64{bio.KeySTMN2: 0.5},
+	}, nil); code != http.StatusOK {
+		t.Fatalf("param change status: %d", code)
+	}
+	var reset struct {
+		Values engine.Params `json:"values"`
+	}
+	if code := postJSON(t, client, ts.URL+"/api/presets/baseline", map[string]any{}, &reset); code != http.StatusOK {
+		t.Fatalf("baseline status: %d", code)
+	}
+	if reset.Values[bio.KeySTMN2] != 0.35 {
+		t.Fatalf("baseline did not reset stmn2: %v", reset.Values[bio.KeySTMN2])
+	}
+
+	if code := postJSON(t, client, ts.URL+"/api/presets/nope", map[string]any{}, nil); code != http.StatusNotFound {
+		t.Fatalf("unknown preset status: %d want 404", code)
+	}
+}

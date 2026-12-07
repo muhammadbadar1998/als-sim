@@ -76,6 +76,8 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /api/params", s.handleParamsPost)
 	s.mux.HandleFunc("GET /api/preset", s.handlePresetGet)
 	s.mux.HandleFunc("POST /api/preset", s.handlePresetPost)
+	s.mux.HandleFunc("GET /api/presets", s.handlePresets)
+	s.mux.HandleFunc("POST /api/presets/{name}", s.handlePresetApply)
 	s.mux.HandleFunc("POST /api/control", s.handleControl)
 	s.mux.HandleFunc("GET /api/stream", s.handleStream)
 	s.mux.HandleFunc("GET /api/kymograph", s.handleKymograph)

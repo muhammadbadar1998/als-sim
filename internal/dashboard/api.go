@@ -78,6 +78,28 @@ func (s *Server) handlePresetPost(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"params": s.runner.Params()})
 }
 
+func (s *Server) handlePresets(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"presets": sim.Presets()})
+}
+
+func (s *Server) handlePresetApply(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	preset, ok := sim.PresetByName(name)
+	if !ok {
+		writeError(w, http.StatusNotFound, fmt.Errorf("unknown preset %q", name))
+		return
+	}
+	if err := s.runner.SetParams(preset.Params()); err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"preset": preset.Name,
+		"status": s.runner.Status(),
+		"values": s.runner.Params(),
+	})
+}
+
 func (s *Server) handleControl(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Action  string  `json:"action"`

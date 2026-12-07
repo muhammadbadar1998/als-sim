@@ -106,3 +106,12 @@ Observed output from the implementation slice:
 - `GET /` -> 200 with CSP header and title `ALS Axon Lab`.
 - `/static/app.js` and `/static/styles.css` -> 200 with correct content types.
 - Browser console and click-through -> un-runnable: headless Chrome hung on the open SSE stream.
+
+## Presets 2026-12-07
+
+- [2026-12-07] [DONE] `GET /api/presets` returns five named scenarios; `POST /api/presets/{name}`
+  applies defaults plus overrides.
+- [2026-12-07] [DONE] `go test ./internal/sim ./internal/dashboard` covers preset validity,
+  independence, application, and the unknown-name 404.
+- [2026-12-07] [OPEN] Browser click-through remains un-runnable: headless Chrome hangs on the open
+  SSE stream even with `--virtual-time-budget` and a bounded timeout.

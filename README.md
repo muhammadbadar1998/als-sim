@@ -51,6 +51,7 @@ go run ./cmd/als-sim -addr 127.0.0.1:8080 -work-dir .kilo/work -seed 1
 - `GET /api/state`
 - `GET /api/params`, `POST /api/params`
 - `GET /api/preset`, `POST /api/preset`
+- `GET /api/presets`, `POST /api/presets/{name}`
 - `POST /api/control` (`play`, `pause`, `step`, `reset`, `speed`, `seed`)
 - `GET /api/stream` (SSE: `status`, `telemetry`, `kymo`)
 - `GET /api/kymograph?from=&to=`

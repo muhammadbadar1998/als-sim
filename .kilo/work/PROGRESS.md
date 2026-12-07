@@ -47,3 +47,14 @@ Tier: T2 execution on the existing T3 design.
 - [2026-12-07] [OPEN] Browser click-through: headless Chrome hung on the open SSE stream, so the
   console and click-through gate is un-runnable until a bounded CDP or Playwright run exists.
 - [2026-12-07] [OPEN] Calibration (M7) not started.
+
+## 2026-12-07 Hypothesis Presets
+
+- [2026-12-07] [DONE] Added `internal/sim/presets.go`: baseline, STMN2 loss, SNPH brake,
+  STMN2 loss plus SNPH release, and dual rescue, each defined as defaults plus overrides.
+- [2026-12-07] [DONE] Added `GET /api/presets` and `POST /api/presets/{name}`; the Config tab now
+  has a preset selector and Apply preset button.
+- [2026-12-07] [DONE] Added preset validity, independence, application, and 404 tests.
+- [2026-12-07] [DONE] `bash scripts/verify.sh` -> `verify: ok`; dashboard smoke -> `ok`.
+- [2026-12-07] [OPEN] Browser click-through still un-runnable: headless Chrome hangs even with a
+  virtual time budget, so it needs a CDP or Playwright harness with an explicit close.

@@ -14,6 +14,7 @@ const state = {
   series: { atp: [], integrity: [], jam: [] },
   specs: [],
   values: {},
+  presets: [],
   es: null,
   sweep: { id: null, es: null, timer: null },
   work: null,
@@ -87,7 +88,7 @@ function selectTab(name) {
   document.querySelectorAll('.tabpanel').forEach((p) => {
     p.classList.toggle('hidden', p.id !== 'tab-' + name);
   });
-  if (name === 'config' && state.specs.length === 0) loadParams();
+  if (name === 'config') loadConfig();
   if (name === 'engineering' && !state.work) loadWork();
 }
 
@@ -382,6 +383,67 @@ async function loadParams() {
     setStatus('params-state', '', null);
   } catch (e) {
     setStatus('params-state', 'Parameters unavailable: ' + e.message, 'error');
+  }
+}
+
+function loadConfig() {
+  if (state.specs.length === 0) loadParams();
+  if (state.presets.length === 0) loadPresets();
+}
+
+async function loadPresets() {
+  try {
+    const data = await getJSON('/api/presets');
+    state.presets = data.presets || [];
+    buildPresetSelect();
+  } catch (e) {
+    setStatus('params-state', 'Presets unavailable: ' + e.message, 'error');
+  }
+}
+
+function buildPresetSelect() {
+  const sel = $('preset-select');
+  if (!sel) return;
+  sel.textContent = '';
+  if (state.presets.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = 'No presets available';
+    sel.appendChild(opt);
+    sel.disabled = true;
+    updatePresetDesc();
+    return;
+  }
+  sel.disabled = false;
+  state.presets.forEach((preset) => {
+    const opt = document.createElement('option');
+    opt.value = preset.name;
+    opt.textContent = preset.label;
+    sel.appendChild(opt);
+  });
+  updatePresetDesc();
+}
+
+function updatePresetDesc() {
+  const sel = $('preset-select');
+  const desc = $('preset-desc');
+  if (!sel || !desc) return;
+  const preset = state.presets.find((p) => p.name === sel.value);
+  desc.textContent = preset ? preset.description : '';
+}
+
+async function applyPreset() {
+  const sel = $('preset-select');
+  if (!sel || !sel.value) return;
+  try {
+    const res = await postJSON('/api/presets/' + encodeURIComponent(sel.value), {});
+    if (res.values) state.values = res.values;
+    if (res.status) applyStatus(res.status);
+    buildParams();
+    const preset = state.presets.find((p) => p.name === sel.value);
+    setStatus('params-state', 'Preset applied: ' + (preset ? preset.label : sel.value) + '.', 'ok');
+  } catch (e) {
+    setStatus('params-state', 'Preset failed: ' + e.message, 'error');
   }
 }
 
@@ -780,6 +842,8 @@ function init() {
     }
   });
   $('btn-export').addEventListener('click', exportPreset);
+  $('btn-preset').addEventListener('click', applyPreset);
+  $('preset-select').addEventListener('change', updatePresetDesc);
   $('import').addEventListener('change', (ev) => {
     const file = ev.target.files && ev.target.files[0];
     if (file) importPreset(file);
