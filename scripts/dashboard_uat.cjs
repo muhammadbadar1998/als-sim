@@ -1,0 +1,203 @@
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+
+const base = process.env.ALS_BASE_URL || 'http://127.0.0.1:18181';
+const artifacts = process.env.ALS_UAT_ARTIFACTS || 'output/uat';
+const failures = [];
+const check = (cond, msg) => { if (!cond) failures.push(msg); };
+fs.mkdirSync(artifacts, { recursive: true });
+
+(async () => {
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(30000);
+  const consoleErrors = [];
+  page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+  page.on('pageerror', (e) => consoleErrors.push('pageerror: ' + e.message));
+
+  try {
+    const resp = await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
+    check(resp && resp.status() === 200, 'root status ' + (resp && resp.status()));
+    check((await page.title()) === 'ALS Axon Lab', 'title');
+    check((await page.getByRole('heading', { name: 'ALS Axon Lab' }).count()) === 1, 'h1 missing');
+    await page.waitForFunction(() => document.getElementById('conn')?.textContent === 'Live', null, { timeout: 15000 }).catch(() => {});
+    check((await page.locator('#conn').textContent()) === 'Live', 'connection not Live');
+    check((await page.locator('#axon, #kymo, #chart-atp, #chart-int, #chart-jam').count()) === 5, 'canvases missing');
+    const atp = (await page.locator('#stat-atp').textContent()) || '';
+    check(/\d/.test(atp), 'distal ATP stat empty');
+    const clock0 = (await page.locator('#clock').textContent()) || '';
+    check(/step\s+\d+/.test(clock0), 'clock missing step');
+    check(((await page.locator('#compare-body').textContent()) || '').includes('No runs yet'), 'comparison empty state');
+    check(((await page.locator('#heat-data-body').textContent()) || '').includes('No sweep yet'), 'phase map empty state');
+    check(await page.locator('#btn-demo-cancel').isHidden(), 'cancel visible while idle');
+    check(await page.locator('#csv-link').isHidden(), 'csv link visible before sweep');
+    await page.locator('#btn-demo-start').focus();
+    check(await page.evaluate(() => document.activeElement === document.getElementById('btn-demo-start')), 'demo start not focusable');
+    await page.screenshot({ path: path.join(artifacts, 'live.png'), fullPage: true });
+
+    await page.getByRole('tab', { name: 'Config and sweep' }).click();
+    await page.waitForSelector('#preset-select option', { state: 'attached' });
+    const presetCount = await page.locator('#preset-select option').count();
+    check(presetCount >= 7, 'preset options ' + presetCount);
+    await page.selectOption('#preset-select', 'stmn2-loss-snph-release');
+    const desc = (await page.locator('#preset-desc').textContent()) || '';
+    check(desc.length > 10, 'preset description empty');
+    await page.getByRole('button', { name: 'Apply preset' }).click();
+    await page.waitForFunction(() => document.getElementById('params-state')?.textContent?.includes('Preset applied'), null, { timeout: 15000 }).catch(() => {});
+    check(((await page.locator('#params-state').textContent()) || '').includes('Preset applied'), 'preset apply status');
+    const paramCount = await page.locator('.param-input').count();
+    check(paramCount >= 21, 'param inputs ' + paramCount);
+
+    await page.getByRole('tab', { name: 'Live simulation' }).click();
+    const survival = (await page.locator('#survival-text').textContent()) || '';
+    check(/Survives|Starving/.test(survival), 'survival status missing');
+    const demoButtons = await page.locator('[data-demo]').count();
+    check(demoButtons === 4, 'demo scenario buttons ' + demoButtons);
+    await page.locator('[data-demo="baseline"]').click();
+    await page.waitForFunction(() => document.getElementById('demo-state')?.textContent?.includes('complete'), null, { timeout: 60000 }).catch(() => {});
+    check(((await page.locator('#demo-state').textContent()) || '').includes('complete'), 'single demo scenario did not complete');
+    check((await page.locator('#compare-body tr').count()) >= 1, 'comparison row missing after single scenario');
+
+    check((await page.locator('.demo-step').count()) === 4, 'guided step strip missing');
+    await page.locator('#btn-demo-start').click();
+    await page.waitForFunction(() => (document.getElementById('demo-state')?.textContent || '').includes('Running'), null, { timeout: 15000 }).catch(() => {});
+    const guidedLabels = ['Healthy', 'ALS-like', 'Release the brake', 'Dual rescue'];
+    for (let i = 0; i < guidedLabels.length; i++) {
+      const label = guidedLabels[i];
+      await page.waitForFunction(
+        (want) => (document.getElementById('demo-state')?.textContent || '').includes('Demo complete: ' + want + '.'),
+        label,
+        { timeout: 90000 },
+      ).catch(() => {});
+      check(((await page.locator('#demo-state').textContent()) || '').includes('Demo complete: ' + label + '.'), 'guided step ' + label);
+      check((await page.locator('.demo-step.is-done').count()) === i + 1, 'guided step not marked done: ' + label);
+      if (i < guidedLabels.length - 1) {
+        await page.locator('#btn-demo-next').click();
+      }
+    }
+    check((await page.locator('#compare-body tr').count()) === 4, 'guided comparison rows');
+    check((await page.locator('.demo-step.is-done').count()) === 4, 'guided steps not all done');
+    check((await page.locator('.demo-step.is-active').count()) === 0, 'guided active step remains');
+    check(await page.locator('#takeaway').isVisible(), 'takeaway not visible');
+    const takeaway = (await page.locator('#takeaway').textContent()) || '';
+    check(/ATP/.test(takeaway), 'takeaway missing ATP');
+    const kymoInfo = await page.evaluate(() => {
+      const c = document.getElementById('kymo');
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let colored = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (Math.abs(d[i] - 11) + Math.abs(d[i + 1] - 14) + Math.abs(d[i + 2] - 17) > 30) colored++;
+      }
+      return { colored: colored, w: c.width, h: c.height, scrub: document.getElementById('scrub').value, label: document.getElementById('scrub-label').textContent };
+    });
+    check(kymoInfo.colored > 100, 'kymograph blank after guided demo: ' + kymoInfo.colored);
+    check(await page.locator('#btn-demo-cancel').isHidden(), 'cancel still visible after demo');
+    await page.screenshot({ path: path.join(artifacts, 'demo-guided.png'), fullPage: true });
+
+    await page.locator('#btn-compare').click();
+    await page.waitForFunction(() => document.getElementById('demo-state')?.textContent?.includes('Key comparison complete'), null, { timeout: 180000 }).catch(() => {});
+    check(((await page.locator('#demo-state').textContent()) || '').includes('Key comparison complete'), 'comparison did not complete');
+    const compareRows = await page.locator('#compare-body tr').count();
+    check(compareRows === 4, 'comparison rows ' + compareRows);
+    const compareText = (await page.locator('#compare-body').textContent()) || '';
+    check(compareText.includes('(n=5)'), 'comparison missing n=5 label');
+    const verdicts = await page.locator('#compare-body tr td:last-child').allTextContents();
+    check(verdicts.length === 4 && verdicts.every((v) => v === 'Survives' || v === 'Collapse'), 'comparison verdicts missing');
+    check(verdicts.includes('Survives'), 'comparison shows no surviving scenario');
+    const downloadPromise = page.waitForEvent('download');
+    await page.locator('#btn-compare-csv').click();
+    const download = await downloadPromise;
+    check(download.suggestedFilename() === 'als-comparison.csv', 'comparison csv filename: ' + download.suggestedFilename());
+    await page.screenshot({ path: path.join(artifacts, 'comparison.png'), fullPage: true });
+
+    await page.locator('#btn-phase').click();
+    await page.waitForFunction(() => document.getElementById('sweep-state')?.textContent?.includes('Sweep complete'), null, { timeout: 120000 }).catch(() => {});
+    check(((await page.locator('#sweep-state').textContent()) || '').includes('Sweep complete'), 'phase map did not complete');
+    let csvVisible = true;
+    try {
+      await page.locator('#csv-link').waitFor({ state: 'visible', timeout: 30000 });
+    } catch (e) {
+      csvVisible = false;
+    }
+    check(csvVisible, 'CSV link not visible');
+    let nonBlank = false;
+    for (let i = 0; i < 25 && !nonBlank; i++) {
+      nonBlank = await page.evaluate(() => {
+        const c = document.getElementById('heatmap');
+        if (!c) return false;
+        const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+        for (let j = 0; j < data.length; j += 4) {
+          if (Math.abs(data[j] - 11) + Math.abs(data[j + 1] - 14) + Math.abs(data[j + 2] - 17) > 30) return true;
+        }
+        return false;
+      });
+      if (!nonBlank) await page.waitForTimeout(200);
+    }
+    check(nonBlank, 'heatmap blank');
+    let heatRows = 0;
+    for (let i = 0; i < 50 && heatRows !== 25; i++) {
+      heatRows = await page.locator('#heat-data-body tr').count();
+      if (heatRows !== 25) await page.waitForTimeout(200);
+    }
+    check(heatRows === 25, 'heat data rows ' + heatRows);
+    const thresholdText = (await page.locator('#heat-threshold-label').textContent()) || '';
+    check(/threshold/i.test(thresholdText), 'threshold label missing: ' + thresholdText);
+    await page.screenshot({ path: path.join(artifacts, 'phase-map.png'), fullPage: true });
+
+    await page.getByRole('tab', { name: 'Engineering progress' }).click();
+    await page.waitForSelector('#docnav .docbtn', { state: 'visible' });
+    const docCount = await page.locator('#docnav .docbtn').count();
+    check(docCount === 6, 'doc buttons ' + docCount);
+    await page.getByRole('tab', { name: 'ISSUES' }).click();
+    await page.waitForTimeout(300);
+    const docText = (await page.locator('#work-doc').textContent()) || '';
+    check(docText.length > 10, 'work doc empty');
+    await page.screenshot({ path: path.join(artifacts, 'engineering.png'), fullPage: true });
+
+    await page.getByRole('tab', { name: 'Live simulation' }).click();
+    const before = (await page.locator('#clock').textContent()) || '';
+    await page.locator('#btn-play').click();
+    const label = ((await page.locator('#btn-play').textContent()) || '').trim();
+    check(label === 'Play' || label === 'Pause', 'play label ' + label);
+    await page.locator('#btn-step').click();
+    await page.waitForTimeout(300);
+    const afterStep = (await page.locator('#clock').textContent()) || '';
+    check(before !== afterStep, 'step did not advance clock');
+    await page.locator('#btn-reset').click();
+    await page.waitForTimeout(500);
+    const afterReset = (await page.locator('#clock').textContent()) || '';
+    check(/step\s+0\b/.test(afterReset), 'reset did not zero step: ' + afterReset);
+    check((await page.locator('#scrub').inputValue()) === '0', 'scrubber did not reset');
+    check(await page.locator('#scrub').isDisabled(), 'scrubber not disabled after reset');
+
+    for (const [name, width, height] of [['small', 1280, 720], ['mobile', 390, 844]]) {
+      const rctx = await browser.newContext({ viewport: { width, height } });
+      const rp = await rctx.newPage();
+      rp.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(name + ' console error: ' + m.text()); });
+      rp.on('pageerror', (e) => consoleErrors.push(name + ' pageerror: ' + e.message));
+      await rp.goto(base + '/', { waitUntil: 'domcontentloaded' });
+      await rp.waitForTimeout(600);
+      const overflow = await rp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+      check(overflow, name + ' horizontal overflow');
+      check(await rp.locator('#btn-demo-start').isVisible(), name + ' demo start hidden');
+      check(await rp.locator('#btn-phase').isVisible(), name + ' phase button hidden');
+      await rp.screenshot({ path: path.join(artifacts, name + '.png'), fullPage: true });
+      await rctx.close();
+    }
+  } catch (e) {
+    failures.push(String(e.stack || e));
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+
+  for (const err of consoleErrors) failures.push('console error: ' + err);
+  if (failures.length) {
+    console.error('ALS UAT failures:');
+    for (const f of failures) console.error(' - ' + f);
+    process.exit(1);
+  }
+  console.log('als dashboard UAT: ok');
+})();

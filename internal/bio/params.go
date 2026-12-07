@@ -1,0 +1,135 @@
+package bio
+
+import "github.com/muhammadbadar1998/als-sim/internal/engine"
+
+// Parameter keys shared by the module, the dashboard, and the sweep runner.
+const (
+	KeySTMN2            = "stmn2"
+	KeySNPHAnchor       = "snph_anchor"
+	KeySNPHRelease      = "snph_release"
+	KeyKinesinFast      = "kinesin_fast"
+	KeyKinesinSlow      = "kinesin_slow"
+	KeyDyneinFast       = "dynein_fast"
+	KeyDyneinSlow       = "dynein_slow"
+	KeyHealthDecay      = "health_decay"
+	KeyATPProduction    = "atp_production"
+	KeyATPDecay         = "atp_decay"
+	KeyATPDiffusion     = "atp_diffusion"
+	KeyNMJDemand        = "nmj_demand"
+	KeyNMJThreshold     = "nmj_survival_threshold"
+	KeyDyingBackRate    = "dying_back_rate"
+	KeySpawnRate        = "spawn_rate"
+	KeyRecycleThreshold = "recycle_threshold"
+	KeyTrackCatastrophe = "track_catastrophe"
+	KeyTrackRepair      = "track_repair"
+	KeyAxonLength       = "axon_length"
+	KeyLanes            = "lanes"
+	KeyMitoCount        = "mito_count"
+)
+
+// BioParams is the typed parameter set used inside Step. Keeping it typed
+// avoids map iteration in the hot path.
+type BioParams struct {
+	STMN2            float64
+	SNPHAnchor       float64
+	SNPHRelease      float64
+	KinesinFast      float64
+	KinesinSlow      float64
+	DyneinFast       float64
+	DyneinSlow       float64
+	HealthDecay      float64
+	ATPProduction    float64
+	ATPDecay         float64
+	ATPDiffusion     float64
+	NMJDemand        float64
+	NMJThreshold     float64
+	DyingBackRate    float64
+	SpawnRate        float64
+	RecycleThreshold float64
+	TrackCatastrophe float64
+	TrackRepair      float64
+	AxonLength       float64
+	Lanes            int
+	MitoCount        int
+}
+
+func floatSpec(key, label, group, section, unit string, def, min, max, step float64, apply engine.ApplyMode) engine.ParamSpec {
+	return engine.ParamSpec{
+		Key: key, Label: label, Group: group, Section: section, Unit: unit,
+		Kind: engine.ParamFloat, Default: def, Min: min, Max: max, Step: step, Apply: apply,
+	}
+}
+
+func intSpec(key, label, group, section, unit string, def, min, max float64, apply engine.ApplyMode) engine.ParamSpec {
+	return engine.ParamSpec{
+		Key: key, Label: label, Group: group, Section: section, Unit: unit,
+		Kind: engine.ParamInt, Default: def, Min: min, Max: max, Step: 1, Apply: apply,
+	}
+}
+
+// ParamSpecs returns every ALS parameter in dashboard order.
+func (m *Module) ParamSpecs() []engine.ParamSpec {
+	return []engine.ParamSpec{
+		floatSpec(KeySTMN2, "STMN2 expression", "Track integrity", "Microtubules", "fraction", 0.35, 0, 1, 0.01, engine.ApplyLive),
+		floatSpec(KeyTrackCatastrophe, "Track catastrophe rate", "Track integrity", "Microtubules", "1/s", 0.005, 0, 0.1, 0.001, engine.ApplyLive),
+		floatSpec(KeyTrackRepair, "Track repair rate", "Track integrity", "Microtubules", "1/s", 0.010, 0, 0.1, 0.001, engine.ApplyLive),
+		floatSpec(KeySNPHAnchor, "SNPH anchoring propensity", "Anchoring", "Syntaphilin", "fraction", 0.60, 0, 1, 0.01, engine.ApplyLive),
+		floatSpec(KeySNPHRelease, "SNPH release rate", "Anchoring", "Syntaphilin", "1/s", 0.15, 0, 1, 0.01, engine.ApplyLive),
+		floatSpec(KeyRecycleThreshold, "Retrograde clearance threshold", "Anchoring", "Syntaphilin", "fraction", 0.25, 0, 1, 0.01, engine.ApplyLive),
+		floatSpec(KeyKinesinFast, "Kinesin fast run", "Motors", "Kinesin and dynein", "um/s", 0.77, 0.1, 2, 0.01, engine.ApplyLive),
+		floatSpec(KeyKinesinSlow, "Kinesin slow run", "Motors", "Kinesin and dynein", "um/s", 0.36, 0.1, 2, 0.01, engine.ApplyLive),
+		floatSpec(KeyDyneinFast, "Dynein fast run", "Motors", "Kinesin and dynein", "um/s", 0.77, 0.1, 2, 0.01, engine.ApplyLive),
+		floatSpec(KeyDyneinSlow, "Dynein slow run", "Motors", "Kinesin and dynein", "um/s", 0.36, 0.1, 2, 0.01, engine.ApplyLive),
+		floatSpec(KeyHealthDecay, "Mitochondrial health decay", "Metabolism", "Mitochondria", "1/s", 0.002, 0, 0.05, 0.0005, engine.ApplyLive),
+		floatSpec(KeyATPProduction, "ATP production per healthy mitochondrion", "Metabolism", "ATP", "ATP/s", 6.0, 0, 10, 0.1, engine.ApplyLive),
+		floatSpec(KeyATPDecay, "ATP decay", "Metabolism", "ATP", "1/s", 0.50, 0, 5, 0.01, engine.ApplyLive),
+		floatSpec(KeyATPDiffusion, "ATP diffusion", "Metabolism", "ATP", "bin^2/s", 5.0, 0, 5, 0.01, engine.ApplyLive),
+		floatSpec(KeyNMJDemand, "NMJ ATP demand", "NMJ", "Distal synapse", "ATP/s", 1.0, 0, 20, 0.1, engine.ApplyLive),
+		floatSpec(KeyNMJThreshold, "NMJ survival threshold", "NMJ", "Distal synapse", "ATP", 1.5, 0, 10, 0.1, engine.ApplyLive),
+		floatSpec(KeyDyingBackRate, "Dying-back rate", "NMJ", "Distal synapse", "1/s", 0.02, 0, 1, 0.005, engine.ApplyLive),
+		floatSpec(KeySpawnRate, "Soma mitochondrial supply", "Supply", "Soma", "1/s", 2.0, 0, 10, 0.1, engine.ApplyLive),
+		floatSpec(KeyAxonLength, "Axon length", "Geometry", "Axon", "um", 2000, 1000, 5000, 100, engine.ApplyRestart),
+		intSpec(KeyLanes, "Microtubule lanes", "Geometry", "Axon", "lanes", 8, 1, 16, engine.ApplyRestart),
+		intSpec(KeyMitoCount, "Initial mitochondria", "Geometry", "Axon", "count", 800, 50, 5000, engine.ApplyRestart),
+	}
+}
+
+// DefaultParams returns the default external parameter set.
+func (m *Module) DefaultParams() engine.Params {
+	return engine.DefaultParams(m.ParamSpecs())
+}
+
+// Params returns a copy of the current external parameter set.
+func (m *Module) Params() engine.Params { return engine.CloneParams(m.raw) }
+
+// SetParams validates and applies a complete parameter set.
+func (m *Module) SetParams(p engine.Params) error {
+	if err := engine.ValidateParams(m.ParamSpecs(), p); err != nil {
+		return err
+	}
+	m.raw = engine.CloneParams(p)
+	m.p = BioParams{
+		STMN2:            p[KeySTMN2],
+		SNPHAnchor:       p[KeySNPHAnchor],
+		SNPHRelease:      p[KeySNPHRelease],
+		KinesinFast:      p[KeyKinesinFast],
+		KinesinSlow:      p[KeyKinesinSlow],
+		DyneinFast:       p[KeyDyneinFast],
+		DyneinSlow:       p[KeyDyneinSlow],
+		HealthDecay:      p[KeyHealthDecay],
+		ATPProduction:    p[KeyATPProduction],
+		ATPDecay:         p[KeyATPDecay],
+		ATPDiffusion:     p[KeyATPDiffusion],
+		NMJDemand:        p[KeyNMJDemand],
+		NMJThreshold:     p[KeyNMJThreshold],
+		DyingBackRate:    p[KeyDyingBackRate],
+		SpawnRate:        p[KeySpawnRate],
+		RecycleThreshold: p[KeyRecycleThreshold],
+		TrackCatastrophe: p[KeyTrackCatastrophe],
+		TrackRepair:      p[KeyTrackRepair],
+		AxonLength:       p[KeyAxonLength],
+		Lanes:            int(p[KeyLanes]),
+		MitoCount:        int(p[KeyMitoCount]),
+	}
+	return nil
+}

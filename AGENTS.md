@@ -46,6 +46,8 @@ localhost dashboard.
 - **Format:** `gofmt -w .`; CI checks `gofmt -l .`.
 - **Verify:** `bash scripts/verify.sh` (gofmt + vet + tests + race + build).
 - **Dashboard smoke:** start the server, then `bash scripts/dashboard_smoke.sh`.
+- **Dashboard UAT:** `bash scripts/dashboard_uat.sh` (Playwright 1.65.1, scratch server, screenshots
+  in `output/uat/`).
 - **Hermetic tests:** fixed seeds, `t.TempDir()`, no network; dashboard tests use `httptest`.
 
 ## Engine and Biology Invariants
@@ -75,7 +77,7 @@ localhost dashboard.
 | Sim/sweep | `go test ./internal/sim` (registry, sweep determinism) |
 | Dashboard | `go test ./internal/dashboard` (work parser, API, CSV) |
 | Purity | `go list -deps ./internal/engine ./internal/bio` has no `net/http` or `internal/dashboard` |
-| Dashboard UAT | `bash scripts/dashboard_smoke.sh` plus the browser click-through list |
+| Dashboard UAT | `bash scripts/dashboard_smoke.sh`, then `bash scripts/dashboard_uat.sh` |
 
 If a check cannot run (for example no browser for a manual console check), state exactly which
 check was not run. Never claim green without running it.

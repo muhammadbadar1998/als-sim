@@ -21,3 +21,12 @@
 - `engine.Telemetry`: one named-observable snapshot used by SSE, charts, and CSV.
 - `dashboard.StreamEvent`: typed SSE payload (`status`, `telemetry`, `frame`, `kymo`, `sweep`).
 - `sim.Preset`: typed parameter bundle with A/B variants and a stable JSON shape.
+
+## 2026-12-07 Demo Job
+
+- [ADDED] `dashboard.DemoManager`: single-active-job owner with `Start`, `Get`, `Busy`, `Active`,
+  and `Shutdown`.
+- [ADDED] `dashboard.DemoJob`: request steps, chunked runner loop, pacing, cancel, progress
+  subscribers, and a JSON-safe snapshot.
+- [ADDED] `normalizeFrame`: browser boundary that accepts base64 or numeric byte payloads for
+  kymograph `codes` and `tracks`.

@@ -1,0 +1,292 @@
+package dashboard
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/muhammadbadar1998/als-sim/internal/engine"
+	"github.com/muhammadbadar1998/als-sim/internal/logging"
+)
+
+// Version is the dashboard and simulator version.
+const Version = "0.2.0"
+
+// Config controls the dashboard server.
+type Config struct {
+	Addr    string
+	WorkDir string
+	Logger  *slog.Logger
+}
+
+// Server serves the embedded dashboard and the simulation API.
+type Server struct {
+	cfg     Config
+	log     *slog.Logger
+	runner  *engine.Runner
+	hub     *Hub
+	sweeps  *SweepManager
+	demos   *DemoManager
+	mux     *http.ServeMux
+	http    *http.Server
+	started time.Time
+
+	simCancel context.CancelFunc
+	closeOnce sync.Once
+
+	lastKymoStep      int64
+	lastTelemetryStep int64
+}
+
+// New constructs a dashboard server. Addr defaults to 127.0.0.1:8080 and
+// WorkDir defaults to .kilo/work.
+func New(runner *engine.Runner, cfg Config) *Server {
+	if cfg.Addr == "" {
+		cfg.Addr = "127.0.0.1:8080"
+	}
+	if cfg.WorkDir == "" {
+		cfg.WorkDir = ".kilo/work"
+	}
+	if cfg.Logger == nil {
+		cfg.Logger = logging.Discard()
+	}
+	s := &Server{
+		cfg:               cfg,
+		log:               cfg.Logger,
+		runner:            runner,
+		hub:               NewHub(),
+		sweeps:            NewSweepManager(cfg.Logger),
+		demos:             NewDemoManager(runner, cfg.Logger),
+		mux:               http.NewServeMux(),
+		started:           time.Now().UTC(),
+		lastKymoStep:      -1,
+		lastTelemetryStep: -1,
+	}
+	s.routes()
+	return s
+}
+
+// Addr returns the configured listen address.
+func (s *Server) Addr() string { return s.cfg.Addr }
+
+// Handler returns the routed handler with security headers and request logs.
+func (s *Server) Handler() http.Handler { return s.security(s.logRequests(s.mux)) }
+
+func (s *Server) routes() {
+	s.mux.HandleFunc("GET /api/health", s.handleHealth)
+	s.mux.HandleFunc("GET /api/version", s.handleVersion)
+	s.mux.HandleFunc("GET /api/state", s.handleState)
+	s.mux.HandleFunc("GET /api/history", s.handleHistory)
+	s.mux.HandleFunc("GET /api/params", s.handleParamsGet)
+	s.mux.HandleFunc("POST /api/params", s.handleParamsPost)
+	s.mux.HandleFunc("GET /api/preset", s.handlePresetGet)
+	s.mux.HandleFunc("POST /api/preset", s.handlePresetPost)
+	s.mux.HandleFunc("GET /api/presets", s.handlePresets)
+	s.mux.HandleFunc("POST /api/presets/{name}", s.handlePresetApply)
+	s.mux.HandleFunc("POST /api/control", s.handleControl)
+	s.mux.HandleFunc("GET /api/stream", s.handleStream)
+	s.mux.HandleFunc("GET /api/kymograph", s.handleKymograph)
+	s.mux.HandleFunc("GET /api/work", s.handleWork)
+	s.mux.HandleFunc("GET /api/work/{name}", s.handleWorkDoc)
+	s.mux.HandleFunc("POST /api/sweep", s.handleSweepStart)
+	s.mux.HandleFunc("GET /api/sweep/{id}", s.handleSweepStatus)
+	s.mux.HandleFunc("GET /api/sweep/{id}/events", s.handleSweepEvents)
+	s.mux.HandleFunc("GET /api/sweep/{id}/export.csv", s.handleSweepCSV)
+	s.mux.HandleFunc("POST /api/demo", s.handleDemoStart)
+	s.mux.HandleFunc("GET /api/demo/active", s.handleDemoActive)
+	s.mux.HandleFunc("GET /api/demo/{id}", s.handleDemoStatus)
+	s.mux.HandleFunc("GET /api/demo/{id}/events", s.handleDemoEvents)
+	s.mux.HandleFunc("POST /api/demo/{id}/cancel", s.handleDemoCancel)
+
+	sub := webFS()
+	fileServer := http.FileServer(http.FS(sub))
+	s.mux.Handle("/static/", http.StripPrefix("/static/", noStore(fileServer)))
+	s.mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		data, err := fsReadFile(sub, "index.html")
+		if err != nil {
+			http.Error(w, "dashboard not built", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = w.Write(data)
+	})
+}
+
+func (s *Server) security(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Content-Security-Policy",
+			"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'")
+		next.ServeHTTP(w, r)
+	})
+}
+
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (r *statusRecorder) WriteHeader(code int) {
+	if r.status == 0 {
+		r.status = code
+	}
+	r.ResponseWriter.WriteHeader(code)
+}
+
+func (r *statusRecorder) Write(b []byte) (int, error) {
+	if r.status == 0 {
+		r.status = http.StatusOK
+	}
+	return r.ResponseWriter.Write(b)
+}
+
+func (r *statusRecorder) Flush() {
+	if f, ok := r.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
+func (r *statusRecorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
+
+func (s *Server) logRequests(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id := logging.NewRequestID()
+		w.Header().Set("X-Request-ID", id)
+		r = r.WithContext(logging.WithRequestID(r.Context(), id))
+		start := time.Now()
+		s.log.Debug("http request start",
+			"component", "http",
+			"event", "http_request_start",
+			"request_id", id,
+			"method", r.Method,
+			"path", r.URL.Path,
+		)
+		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(rec, r)
+		s.log.Info("http request",
+			"component", "http",
+			"event", "http_request",
+			"request_id", id,
+			"method", r.Method,
+			"path", r.URL.Path,
+			"status", rec.status,
+			"duration_ms", float64(time.Since(start).Microseconds())/1000,
+		)
+	})
+}
+
+func noStore(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// ListenAndServe starts the simulation loop and blocks on the HTTP server.
+func (s *Server) ListenAndServe() error {
+	ctx, cancel := context.WithCancel(context.Background())
+	s.simCancel = cancel
+	status := s.runner.Status()
+	s.log.Info("simulation loop starting",
+		"component", "runner",
+		"event", "runner_start",
+		"module", status.Module,
+		"seed", status.Seed,
+	)
+	go s.simLoop(ctx)
+	s.http = &http.Server{
+		Addr:              s.cfg.Addr,
+		Handler:           s.Handler(),
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+	err := s.http.ListenAndServe()
+	cancel()
+	if errors.Is(err, http.ErrServerClosed) {
+		return nil
+	}
+	return err
+}
+
+// Shutdown stops the simulation loop and drains the HTTP server.
+func (s *Server) Shutdown(ctx context.Context) error {
+	var demoErr error
+	s.closeOnce.Do(func() {
+		if s.simCancel != nil {
+			s.simCancel()
+		}
+		if s.demos != nil {
+			demoErr = s.demos.Shutdown(ctx)
+		}
+	})
+	if demoErr != nil {
+		return demoErr
+	}
+	if s.http == nil {
+		return nil
+	}
+	return s.http.Shutdown(ctx)
+}
+
+func (s *Server) simLoop(ctx context.Context) {
+	ticker := time.NewTicker(100 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			s.log.Info("simulation loop stopped", "component", "runner", "event", "runner_stop")
+			return
+		case <-ticker.C:
+			s.runner.Advance(0.1)
+			s.publish()
+		}
+	}
+}
+
+func (s *Server) publish() {
+	status := s.runner.Status()
+	if status.Step < s.lastKymoStep || status.Step < s.lastTelemetryStep {
+		s.lastKymoStep = -1
+		s.lastTelemetryStep = -1
+	}
+	s.hub.Publish("status", status)
+
+	if tel := s.runner.Telemetry(); tel.Step != s.lastTelemetryStep {
+		s.hub.Publish("telemetry", tel)
+		s.lastTelemetryStep = tel.Step
+	}
+	for _, f := range s.runner.KymoSince(s.lastKymoStep) {
+		s.hub.Publish("kymo", f)
+		if f.Step > s.lastKymoStep {
+			s.lastKymoStep = f.Step
+		}
+	}
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeError(w http.ResponseWriter, status int, err error) {
+	writeJSON(w, status, map[string]string{"error": err.Error()})
+}
+
+func readAll(r *http.Request, max int64) ([]byte, error) {
+	if r.Body == nil {
+		return nil, io.EOF
+	}
+	return io.ReadAll(io.LimitReader(r.Body, max))
+}

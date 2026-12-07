@@ -29,3 +29,37 @@
 
 - Engine and biology invariants: `AGENTS.md`, `.kilo/BIO_CONTEXT.md`.
 - Process and dashboard rules: `.kilo/WORKFLOW.md`.
+
+## 2026-12-07 Calibration Update
+
+- [2026-12-07] [UPDATE] ATP defaults were retuned so the baseline sustains distal ATP above the
+  1.5 threshold for 120 s while low STMN2 plus high SNPH anchoring collapses. The values remain
+  calibration targets, not validated biology; see `PROGRESS.md`.
+- [2026-12-07] [OPEN] Browser click-through remains un-runnable because headless Chrome hangs on
+  the open SSE stream.
+
+## 2026-12-07 Sweep Update
+
+- [2026-12-07] [UPDATE] The sweep now defaults to 800 mitochondria, couples the SNPH axis to
+  anchoring and release, and supports 1 to 5 replicates with common random numbers. The smoke test
+  still uses 200 mitochondria for speed.
+- [2026-12-07] [OPEN] Single-seed scenario results are unstable; use replicates for any biological
+  claim.
+
+## 2026-12-07 Browser UAT Resolved
+
+- [DONE] Browser click-through now runs via `bash scripts/dashboard_uat.sh` (Playwright 1.65.1,
+  scratch server). Observed `dashboard uat: ok` with no console errors.
+
+## 2026-12-07 Interactive Demo MVP Fixes
+
+- [2026-12-07] [FIXED] Kymograph blank and axon washed green: `engine.KymoFrame.Codes` and
+  `.Tracks` are `[]uint8`, which Go marshals as base64 strings; the browser indexed them as
+  arrays. Added `decodeBytes` and `normalizeFrame` in `app.js`. Evidence: UAT kymograph colored
+  pixels 0 before, over 100 after.
+- [2026-12-07] [FIXED] Cancel run and Download CSV stayed visible at idle because `.btn {
+  display: inline-flex }` overrode the `hidden` attribute. Added `[hidden] { display: none
+  !important; }`. Evidence: UAT idle visibility checks pass.
+- [2026-12-07] [FIXED] Phase-map data table check raced the sweep SSE done event. UAT now waits
+  for 25 rows. Evidence: UAT pass.
+- [2026-12-07] [OPEN] No commit or Draft PR yet; the user has not requested one.

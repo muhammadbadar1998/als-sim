@@ -30,3 +30,146 @@ Next:
 - [2026-12-07] [NOTE] The premise that `kilo.jsonc` already referenced `antislop.md` was not true:
   ALS had no `.git`, `.kilo/work`, or `kilo.jsonc`, and no local `kilo.jsonc` referenced it. The
   file and reference are created in this bootstrap.
+
+## 2026-12-07 Implementation Slice
+
+Tier: T2 execution on the existing T3 design.
+
+- [2026-12-07] [DONE] Added `cmd/als-sim/main.go`: flags, module lookup, runner, dashboard server,
+  graceful SIGINT/SIGTERM shutdown.
+- [2026-12-07] [DONE] Added embedded dashboard UI at `internal/dashboard/web/` (index.html,
+  styles.css, app.js): live axon viewport, kymograph, charts, playback and scrubber, parameter
+  controls with preset import/export, STMN2 x SNPH sweep with heatmap and CSV, work-doc view.
+- [2026-12-07] [DONE] Populated `Runner.StateView.Tracks` for the axon viewport.
+- [2026-12-07] [DONE] Added tests for engine, bio, sim, and dashboard packages.
+- [2026-12-07] [DONE] `bash scripts/verify.sh` -> `verify: ok`.
+- [2026-12-07] [DONE] `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.
+- [2026-12-07] [OPEN] Browser click-through: headless Chrome hung on the open SSE stream, so the
+  console and click-through gate is un-runnable until a bounded CDP or Playwright run exists.
+- [2026-12-07] [OPEN] Calibration (M7) not started.
+
+## 2026-12-07 Hypothesis Presets
+
+- [2026-12-07] [DONE] Added `internal/sim/presets.go`: baseline, STMN2 loss, SNPH brake,
+  STMN2 loss plus SNPH release, and dual rescue, each defined as defaults plus overrides.
+- [2026-12-07] [DONE] Added `GET /api/presets` and `POST /api/presets/{name}`; the Config tab now
+  has a preset selector and Apply preset button.
+- [2026-12-07] [DONE] Added preset validity, independence, application, and 404 tests.
+- [2026-12-07] [DONE] `bash scripts/verify.sh` -> `verify: ok`; dashboard smoke -> `ok`.
+- [2026-12-07] [OPEN] Browser click-through still un-runnable: headless Chrome hangs even with a
+  virtual time budget, so it needs a CDP or Playwright harness with an explicit close.
+
+## 2026-12-07 Structured Logging, Hardening, and Calibration
+
+- [2026-12-07] [DONE] Added the structured logging contract to the ALS, EconData Go, and
+  simulations workflows.
+- [2026-12-07] [DONE] Added `internal/logging` (slog JSON/text, `ts` key, request IDs) and wired
+  HTTP request logs with `X-Request-ID`, SSE connect/disconnect, parameter/preset/control events,
+  sweep start/progress/done, work-doc warnings, and startup/shutdown.
+- [2026-12-07] [DONE] Added `TestStepAllocatesNothing` and `TestHubDropsOnSlowClient`, plus
+  `TestHTTPLogging`, `TestSweepManagerLogs`, and logging package tests.
+- [2026-12-07] [DONE] Retuned ATP defaults for a viable baseline: `atp_production` 2.0 -> 6.0,
+  `atp_diffusion` 0.80 -> 5.0, `nmj_demand` 4.0 -> 1.0.
+- [2026-12-07] [DONE] Added `stmn2-loss-snph-brake` and `stmn2-rescue-snph-brake` to complete the
+  STMN2 x SNPH 2x2.
+- [2026-12-07] [OBSERVED] Seed 1, 120 s, calibrated defaults. Distal ATP / NMJ health / dying back
+  / track integrity / jam density:
+  baseline 1.74 / 1.00 / 0.00 / 0.33 / 0.00;
+  stmn2-loss 1.40 / 0.86 / 0.27 / 0.23 / 0.00;
+  snph-brake 0.72 / 0.00 / 1.00 / 0.34 / 0.10;
+  stmn2-loss-snph-release 1.92 / 1.00 / 0.00 / 0.22 / 0.00;
+  stmn2-loss-snph-brake 0.82 / 0.00 / 1.00 / 0.24 / 0.12;
+  stmn2-rescue-snph-brake 1.51 / 0.89 / 0.58 / 0.56 / 0.11;
+  dual-rescue 2.35 / 1.00 / 0.00 / 0.57 / 0.00.
+- [2026-12-07] [FINDING] Under this calibration, low STMN2 plus high SNPH anchoring collapses the
+  NMJ, and releasing SNPH restores distal ATP above threshold even though track integrity stays
+  low. Strong anchoring alone also collapses ATP with intact tracks. This supports the anchoring
+  brake as the dominant driver in this parameter regime; it is a model observation, not validated
+  biology.
+- [2026-12-07] [OPEN] Browser click-through remains un-runnable: headless Chrome hangs on the open
+  SSE stream even with a bounded virtual time budget.
+
+## 2026-12-07 Replicated Hypothesis Sweep
+
+- [DONE] The sweep now runs `replicates` independent simulators per cell, uses common random
+  numbers across the grid, and reports the per-cell mean.
+- [DONE] The SNPH sweep axis couples anchoring and release (low = released, high = braked), and the
+  sweep defaults to 800 mitochondria to match the live baseline. The smoke test stays at 200.
+- [DONE] The dashboard exposes replicates, defaults to 120 s, and labels progress in runs.
+- [OBSERVED] Single-seed conclusions were not robust. Over 10 seeds: loss+release 1.71 +/- 0.81,
+  loss+brake 1.18 +/- 0.61, rescue+release 2.12 +/- 0.94, rescue+brake 2.77 +/- 1.68 distal ATP.
+- [OBSERVED] 5x5 sweep, 5 replicates, 800 mitochondria, 120 s, seed 7: 17 of 25 cells above the
+  1.5 threshold, mean 2.05. Low SNPH row (released) across STMN2: 1.62, 2.30, 2.82, 2.27, 3.36.
+  High SNPH row (braked): 1.29, 1.31, 1.50, 2.46, 2.20.
+- [FINDING] Under the calibrated regime, low STMN2 plus a high SNPH brake collapses distal ATP
+  (about 1.3), while releasing the brake at low STMN2 restores it above threshold (about 1.6 to
+  2.3). High STMN2 also rescues even with a high brake. This is a model observation, not
+  validated biology.
+
+## 2026-12-07 Browser UAT
+
+- [DONE] Added `scripts/dashboard_uat.sh` and `scripts/dashboard_uat.cjs`, following the EconData Go
+  Playwright 1.65.1 pattern: build the server, start it on a scratch port, drive the live view,
+  preset apply, 3x3 replicated sweep, heatmap, CSV link, engineering docs, and playback controls,
+  and fail on console errors.
+- [DONE] `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok` and `dashboard uat: ok`;
+  screenshots in `output/uat/`; no browser console errors.
+- [DONE] Added `make uat` and documented the gate in `WORKFLOW.md`, `README.md`, and `AGENTS.md`.
+
+## 2026-12-07 Demo/MVP Plan
+
+- [PLAN] Target: interactive demo for 2026-12-08. Demo panel, 4-scenario x 3-seed comparison,
+  phase-map shortcut, history backfill, survival status, 16x speed, and UAT coverage. See
+  `PLAN.md` for deliverables and the verification ledger.
+
+## 2026-12-07 Demo/MVP Delivered
+
+- [DONE] Added the Live-tab demo panel with Healthy, ALS-like, SNPH release, and Dual rescue.
+- [DONE] Added the key comparison: four scenarios averaged over three seeds with a verdict table.
+- [DONE] Added the phase-map shortcut: 5x5, 5 replicates, 120 s, 800 mitochondria.
+- [DONE] Added `/api/history` and chart backfill so a 120 s run shows its trajectory.
+- [DONE] Added the NMJ survival status card and raised the speed control to 16x.
+- [DONE] Extended `scripts/dashboard_uat.sh` to cover the demo, comparison, phase map, and survival.
+- [OBSERVED] `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok`; `dashboard uat: ok`.
+- [OBSERVED] `bash scripts/verify.sh` -> `verify: ok`.
+- [OBSERVED] `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.
+- [NOTE] The comparison averages three seeds; results remain model observations, not validated
+  biology.
+
+## 2026-12-07 Interactive Demo MVP
+
+- [TIER] T2.
+- [DONE] Added `dashboard.DemoManager` and `dashboard.DemoJob`: chunked 100-tick stepping, 0 to 16x
+  pacing, cancel, progress SSE, results, and structured demo events.
+- [DONE] Added `POST /api/demo`, `GET /api/demo/active`, `GET /api/demo/{id}`,
+  `GET /api/demo/{id}/events`, and `POST /api/demo/{id}/cancel`.
+- [DONE] Control, params, presets, and sweep start return 409 while a demo runs. Server shutdown
+  cancels the active job.
+- [DONE] Added the guided four-step presenter panel, comparison n=3 means, data-derived takeaway,
+  comparison CSV, threshold-anchored phase map with cell values, ticks, accessible data table, and
+  kymograph reset/reconnect fixes.
+- [DONE] Added `DESIGN.md`, removed the draft footer, and added the model caveat.
+- [FIXED] Go marshals `[]uint8` frames as base64; added `decodeBytes` and `normalizeFrame` in
+  `app.js`. Kymograph now renders and axon track shades are correct.
+- [FIXED] `[hidden]` was overridden by `.btn`; added `[hidden] { display: none !important; }`.
+- [OBSERVED] `go test ./... -count=1` -> all packages pass.
+- [OBSERVED] `go test ./internal/dashboard -run 'TestDemo' -count=1 -v` -> 7 tests pass.
+- [OBSERVED] Busy-guard mutation: returning `false` from `Busy()` -> `TestDemoGuardAndCancel`
+  failed with `/api/control during demo: 200 want 409`; restored -> pass.
+- [OBSERVED] `bash scripts/verify.sh` -> `verify: ok`.
+- [OBSERVED] `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok` including the demo job.
+- [OBSERVED] `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok`; `dashboard uat: ok`.
+- [OBSERVED] UAT covers guided four steps, n=3 comparison, comparison CSV download, phase-map
+  data rows, threshold label, kymograph pixels, idle hidden controls, focus, 1280x720, 390x844,
+  and no console errors. Screenshots in `output/uat/`.
+- [OBSERVED] Contrast: text/panel 14.88, muted/panel 8.36, accent/panel 8.56, danger/panel 5.41,
+  dark ink on amber 7.39, dark ink on green 7.98, white on dark red 10.21.
+- [NOTE] No commit or Draft PR: not requested. Changes remain on the working tree.
+- [2026-12-07] [UPDATE] Key comparison raised from 3 to 5 seeds after a real 20-run probe:
+  Healthy 1.716, ALS-like 1.471, Release the brake 2.153, Dual rescue 3.696. The ALS-like mean is
+  below the 1.50 threshold, which matches the hypothesis and is more stable than the 3-seed mean
+  of 1.53. The live stat cards still show the last single run; the table shows seed means.
+- [2026-12-07] [UPDATE] Phase-map cell labels now use a dark backing with white text, so the amber
+  threshold cells meet contrast. The UAT passes with the new rendering.
+- [2026-12-07] [DONE] Commit `2654b85` pushed to `feat/als-sim`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/1.

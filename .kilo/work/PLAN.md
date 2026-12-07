@@ -90,3 +90,127 @@ docs and mechanical edits.
 | M6 sweep | `curl http://127.0.0.1:8080/api/sweep/<id>/export.csv` | header plus rows | TODO |
 | M7 calibration | `go test -race ./...` | green, no races | TODO |
 | M8 hardening | `bash scripts/verify.sh` | `verify: ok` | TODO |
+
+## Verified 2026-12-07
+
+Observed output from the implementation slice:
+
+- `gofmt -l .` -> empty.
+- `go vet ./...` -> clean.
+- `go test -count=1 ./...` -> all four internal packages ok.
+- `go test -race ./...` -> all four internal packages ok.
+- `CGO_ENABLED=0 go build ./...` -> ok.
+- `bash scripts/verify.sh` -> `verify: ok`.
+- `BASE_URL=http://127.0.0.1:18080 bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.
+- `node --check internal/dashboard/web/app.js` -> ok.
+- `GET /` -> 200 with CSP header and title `ALS Axon Lab`.
+- `/static/app.js` and `/static/styles.css` -> 200 with correct content types.
+- Browser console and click-through -> un-runnable: headless Chrome hung on the open SSE stream.
+
+## Presets 2026-12-07
+
+- [2026-12-07] [DONE] `GET /api/presets` returns five named scenarios; `POST /api/presets/{name}`
+  applies defaults plus overrides.
+- [2026-12-07] [DONE] `go test ./internal/sim ./internal/dashboard` covers preset validity,
+  independence, application, and the unknown-name 404.
+- [2026-12-07] [OPEN] Browser click-through remains un-runnable: headless Chrome hangs on the open
+  SSE stream even with `--virtual-time-budget` and a bounded timeout.
+
+## Logging and Calibration 2026-12-07
+
+- [2026-12-07] [DONE] Structured logging contract added to the ALS, EconData Go, and simulations
+  workflows.
+- [2026-12-07] [DONE] `internal/logging` and dashboard event wiring added; `scripts/verify.sh` ok.
+- [2026-12-07] [DONE] ATP calibration retuned for a viable baseline; `internal/bio/params.go` and
+  `.kilo/BIO_CONTEXT.md` updated.
+- [2026-12-07] [OBSERVED] 120 s, seed 1: baseline 1.74 distal ATP; STMN2 loss plus SNPH brake 0.82
+  with NMJ health 0 and dying back 1.00; STMN2 loss plus SNPH release 1.92 with NMJ health 1.00
+  and jam 0.
+- [2026-12-07] [OPEN] Browser click-through un-runnable.
+
+## Replicated Hypothesis Sweep 2026-12-07
+
+- [2026-12-07] [DONE] Sweep replicates, common random numbers, coupled SNPH axis, and 800-mito
+  default.
+- [2026-12-07] [OBSERVED] 5x5, 5 replicates, 800 mitochondria, 120 s, seed 7: 17 of 25 cells above
+  1.5, mean 2.05.
+- [2026-12-07] [OBSERVED] Low STMN2 with a released brake: 1.62 to 2.30 distal ATP. Low STMN2 with
+  a braked SNPH: about 1.29 to 1.31. High STMN2 rescues even with a braked SNPH.
+- [2026-12-07] [OPEN] Browser click-through un-runnable.
+
+## Browser UAT 2026-12-07
+
+- [2026-12-07] [DONE] Playwright 1.65.1 UAT harness added and run; `dashboard uat: ok`.
+- [2026-12-07] [OBSERVED] No browser console errors; live, preset, sweep, heatmap, CSV,
+  engineering, and controls passed.
+- [2026-12-07] [DONE] The earlier un-runnable browser gate is closed.
+
+## Status Update 2026-12-07
+
+- [DONE] M0-M6 implemented and verified.
+- [DONE] M7 calibrated; the replicated 5x5 phase sweep is recorded.
+- [DONE] M8 hardening and the Playwright browser gate completed.
+- [OPEN] Demo/MVP polish for the 2026-12-08 presentation.
+
+## Demo/MVP 2026-12-08
+
+Goal: a 5-minute interactive demo for non-specialists, using only real engine data.
+
+Deliverables:
+- [ ] Demo panel on the Live tab with Healthy, ALS-like, SNPH release, and Dual rescue; each runs
+  120 s and adds a comparison row with a survives/collapse verdict.
+- [ ] Run key comparison: four scenarios x three seeds, mean readouts.
+- [ ] Run phase map: jumps to Config and starts a 5x5, 5-replicate, 120 s, 800-mito sweep.
+- [ ] `/api/history` and chart backfill so a 120 s run shows its trajectory.
+- [ ] Live survival status and a 16x speed control.
+- [ ] Playwright UAT covers the demo panel, comparison, phase map, and survival status.
+
+Definition of done:
+- [ ] `bash scripts/verify.sh` -> `verify: ok`.
+- [ ] `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.
+- [ ] `bash scripts/dashboard_uat.sh` -> `dashboard uat: ok`.
+- [ ] Demo phase map completes and renders.
+- [ ] No browser console errors.
+
+Out of scope: new biological mechanisms, persistence, auth, deployment.
+
+Tier: T2.
+
+Verification ledger:
+| Deliverable | Command | Expected | Observed |
+|---|---|---|---|
+| History API | `go test ./internal/dashboard -run TestHistoryAPI` | bounded samples | TODO |
+| Demo panel | `bash scripts/dashboard_uat.sh` | comparison rows and verdicts | TODO |
+| Phase map | `bash scripts/dashboard_uat.sh` | heatmap renders | TODO |
+| Full gate | `bash scripts/verify.sh` | `verify: ok` | TODO |
+
+## Demo/MVP Done 2026-12-07
+
+- [DONE] Demo panel with Healthy, ALS-like, SNPH release, and Dual rescue.
+- [DONE] Key comparison: 4 scenarios x 3 seeds with mean readouts and verdicts.
+- [DONE] Phase map shortcut: 5x5, 5 replicates, 120 s, 800 mitochondria.
+- [DONE] `/api/history` and chart backfill.
+- [DONE] Live survival status and 16x speed control.
+- [DONE] Playwright UAT covers the demo, comparison, phase map, and survival status.
+- Observed:
+  - `go test ./internal/dashboard -run TestHistoryAPI` -> ok.
+  - `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok`; `dashboard uat: ok`.
+  - `bash scripts/verify.sh` -> `verify: ok`.
+  - `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.
+
+## Interactive Demo MVP Done 2026-12-07
+
+- [DONE] Demo job backend and routes with progress, cancel, 409 guards, and shutdown.
+- [DONE] Guided presenter flow, comparison n=3 and CSV, threshold phase map and data table.
+- [DONE] Kymograph base64 decode and hidden-control fixes.
+- [DONE] `DESIGN.md`, README talk track, smoke demo check, extended UAT.
+- Observed:
+  - `go test ./... -count=1` -> pass.
+  - `bash scripts/verify.sh` -> `verify: ok`.
+  - `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.
+  - `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok`; `dashboard uat: ok`.
+- [2026-12-07] [UPDATE] Comparison raised to 5 seeds after a real probe. Seeds 1-5:
+  Healthy 1.716, ALS-like 1.471, Release the brake 2.153, Dual rescue 3.696. The UAT now checks
+  `(n=5)`.
+- [2026-12-07] [DONE] Commit `2654b85`; Draft PR
+  https://github.com/muhammadbadar1998/als-sim/pull/1.

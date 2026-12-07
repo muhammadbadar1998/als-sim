@@ -206,6 +206,11 @@ CSV sweep exports all work end-to-end without server or browser console errors. 
 commands and observed output in `PLAN.md` and `PROGRESS.md`. If no browser is available, mark the
 browser-console check un-runnable and say so explicitly; do not claim it passed.
 
+Run `bash scripts/dashboard_uat.sh` for the browser click-through. It builds a scratch server,
+runs Playwright 1.65.1 against the live view, preset apply, replicated sweep, heatmap, CSV link,
+engineering docs, and playback controls, captures console errors, and writes screenshots to
+`output/uat/`. A clean run prints `dashboard uat: ok`.
+
 ## Anti-Slop Rules
 
 The full UI, copy, and code-comment filter is `.kilo/work/antislop.md`. It is injected through
@@ -223,3 +228,49 @@ The full UI, copy, and code-comment filter is `.kilo/work/antislop.md`. It is in
 - Dashboard copy follows antislop R-02 and R-16: no em dashes and no AI marketing buzzwords.
 - Dashboard UI follows antislop R-25 (contrast), R-26 (functional controls), R-27 (empty/loading/
   error states), R-32 (keyboard access and focus), and R-35 (run and click-through evidence).
+
+## Structured Logging
+
+Every boundary, state change, and handled error emits one structured log event. Debugging must not
+depend on reading source or replaying a session. "Everything" means every boundary and every
+failure, not every entity or fixed tick.
+
+**Format**
+- Go: `log/slog` with `slog.NewJSONHandler` for the server and long-running runs. A text handler is
+  allowed for local tests. One JSON object per line, RFC3339 UTC timestamps.
+- Stable keys, never string-concatenated fields. Levels: DEBUG, INFO, WARN, ERROR.
+- The logger is built once in `cmd/als-sim`, passed explicitly, and never mutated after startup.
+  No logger call or package-global logger read inside `Step`.
+
+**Required fields**
+- `ts`, `level`, `msg`.
+- `component`: `main`, `http`, `runner`, `sweep`, `work`.
+- `event`: stable snake_case name (`http_request`, `sweep_done`, `param_apply`).
+- Correlation: `request_id` per HTTP request, also returned as `X-Request-ID`; `sweep_id` per
+  sweep; `run_id` and `seed` per simulation run.
+- Context: `method`, `path`, `status`, `duration_ms`; `module`, `seed`, `step`; `done`, `total`.
+- `err` on WARN and ERROR. Never put the error text inside `msg`.
+
+**Coverage**
+- Startup and shutdown: version, addr, work dir, module, seed.
+- Every HTTP request: one `http_request` completion with method, path, status, duration, request id.
+- SSE: connect and disconnect with the current subscriber count; dropped events are counted and
+  reported at WARN on a sample interval.
+- Controls and parameters: play, pause, step, reset, speed, seed, parameter apply, preset apply.
+- Sweeps: start, sampled progress, done, and error with `sweep_id`, `done`, `total`, grid shape.
+- Work docs: a WARN for each missing or unreadable tracker with its path.
+- Every handled error: log once at the handling site at ERROR or WARN, then return it.
+
+**Constraints**
+- Never log secrets, tokens, cookies, credentials, or request bodies that may contain them. Log
+  query keys, not secret values.
+- No logger calls inside `Step` or any per-entity loop. Log at sampling boundaries (telemetry and
+  kymograph cadence). Logging must not change results or the zero-allocation hot path.
+- Sample or aggregate high-frequency events instead of flooding the stream.
+- Loggers are injected, not global. Tests use a buffer-backed handler and never write to stderr.
+
+**Verification**
+- Tests assert `event` plus required fields for HTTP, sweep, control, and error paths.
+- `scripts/dashboard_smoke.sh` confirms at least one structured startup line and one
+  `http_request` line.
+- A new endpoint or background job is not done until it emits its events and a test asserts them.

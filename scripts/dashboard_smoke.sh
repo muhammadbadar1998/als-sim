@@ -25,6 +25,31 @@ echo "state"
 curl -fsS "$BASE/api/state" >"$TMP/state.json"
 grep -q '"telemetry"' "$TMP/state.json"
 
+echo "history"
+curl -fsS "$BASE/api/history?limit=5" >"$TMP/history.json"
+grep -q '"samples"' "$TMP/history.json"
+
+echo "demo"
+curl -fsS -X POST "$BASE/api/demo" \
+  -H 'Content-Type: application/json' \
+  -d '{"label":"smoke","steps":[{"label":"Healthy","preset":"baseline","seed":1,"duration_s":1,"pace":0}]}' \
+  >"$TMP/demo.json"
+DEMO_ID="$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$TMP/demo.json")"
+test -n "$DEMO_ID"
+
+demo_done=0
+for _ in $(seq 1 60); do
+  curl -fsS "$BASE/api/demo/$DEMO_ID" >"$TMP/demo-status.json"
+  if grep -q '"status":"done"' "$TMP/demo-status.json"; then
+    demo_done=1
+    break
+  fi
+  sleep 0.5
+done
+test "$demo_done" -eq 1
+grep -q '"results"' "$TMP/demo-status.json"
+grep -q '"distal_atp"' "$TMP/demo-status.json"
+
 echo "sse"
 curl -fsS -N --max-time 3 "$BASE/api/stream" >"$TMP/stream.txt" || true
 grep -q 'event: telemetry' "$TMP/stream.txt"
