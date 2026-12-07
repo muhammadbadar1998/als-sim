@@ -101,11 +101,15 @@ fs.mkdirSync(artifacts, { recursive: true });
     check(((await page.locator('#demo-state').textContent()) || '').includes('Key comparison complete'), 'comparison did not complete');
     const compareRows = await page.locator('#compare-body tr').count();
     check(compareRows === 4, 'comparison rows ' + compareRows);
-    const compareText = (await page.locator('#compare-body').textContent()) || '';
-    check(compareText.includes('(n=5)'), 'comparison missing n=5 label');
+    const nValues = await page.locator('#compare-body tr td:nth-child(2)').allTextContents();
+    check(nValues.length === 4 && nValues.every((v) => v.trim() === '5'), 'comparison n column: ' + nValues.join(','));
     const verdicts = await page.locator('#compare-body tr td:last-child').allTextContents();
     check(verdicts.length === 4 && verdicts.every((v) => v === 'Survives' || v === 'Collapse'), 'comparison verdicts missing');
     check(verdicts.includes('Survives'), 'comparison shows no surviving scenario');
+    check(await page.locator('#paired-wrap').isVisible(), 'paired effects table hidden');
+    check((await page.locator('#paired-body tr').count()) === 3, 'paired effect rows');
+    const pairedText = (await page.locator('#paired-body').textContent()) || '';
+    check(/ALS-like/.test(pairedText), 'paired effect labels missing');
     const downloadPromise = page.waitForEvent('download');
     await page.locator('#btn-compare-csv').click();
     const download = await downloadPromise;
@@ -144,7 +148,50 @@ fs.mkdirSync(artifacts, { recursive: true });
     check(heatRows === 25, 'heat data rows ' + heatRows);
     const thresholdText = (await page.locator('#heat-threshold-label').textContent()) || '';
     check(/threshold/i.test(thresholdText), 'threshold label missing: ' + thresholdText);
+    check((await page.locator('#boundary-body tr').count()) === 5, 'boundary rows');
+    check(await page.locator('#runs-csv-link').isVisible(), 'runs csv link not visible');
     await page.screenshot({ path: path.join(artifacts, 'phase-map.png'), fullPage: true });
+
+    await page.locator('[data-heat-mode="survival"]').click();
+    check(((await page.locator('#heat-threshold-label').textContent()) || '').includes('0.50'), 'survival legend label');
+    const firstHeat = (await page.locator('#heat-data-body tr').first().textContent()) || '';
+    check(/%/.test(firstHeat), 'heat data missing survival percent');
+    await page.screenshot({ path: path.join(artifacts, 'phase-survival.png'), fullPage: true });
+    await page.locator('[data-heat-mode="mean"]').click();
+
+    await page.getByRole('tab', { name: 'Validation' }).click();
+    let calRows = 0;
+    for (let i = 0; i < 50 && calRows !== 21; i++) {
+      calRows = await page.locator('#calibration-body tr').count();
+      if (calRows !== 21) await page.waitForTimeout(200);
+    }
+    check(calRows === 21, 'calibration rows ' + calRows);
+    check((await page.locator('#repro-body tr').count()) === 4, 'repro rows');
+    check((await page.locator('#validation-boundary-body tr').count()) === 5, 'validation boundary rows');
+    check((await page.locator('#validation-paired-body tr').count()) === 3, 'validation paired rows');
+    const reproDetail = (await page.locator('#repro-detail').textContent()) || '';
+    check(/Latest sweep/.test(reproDetail), 'repro detail missing sweep');
+    check(/Wall time/.test(reproDetail), 'repro detail missing wall time');
+    const reportPromise = page.waitForEvent('download');
+    await page.locator('#btn-validation-report').click();
+    const report = await reportPromise;
+    check(report.suggestedFilename() === 'als-validation.md', 'validation report filename: ' + report.suggestedFilename());
+    await page.screenshot({ path: path.join(artifacts, 'validation.png'), fullPage: true });
+
+    await page.getByRole('tab', { name: 'Config and sweep' }).click();
+    await page.fill('#sw-stmn2-steps', '5');
+    await page.fill('#sw-snph-steps', '5');
+    await page.fill('#sw-duration', '600');
+    await page.fill('#sw-replicates', '1');
+    await page.fill('#sw-mito', '50');
+    await page.locator('#sweep-form').evaluate((f) => f.requestSubmit());
+    await page.locator('#btn-sweep-cancel').waitFor({ state: 'visible', timeout: 15000 });
+    await page.locator('#btn-sweep-cancel').click();
+    await page.waitForFunction(() => document.getElementById('sweep-state')?.textContent?.includes('Sweep cancelled'), null, { timeout: 30000 }).catch(() => {});
+    check(((await page.locator('#sweep-state').textContent()) || '').includes('Sweep cancelled'), 'sweep did not cancel');
+    check(await page.locator('#csv-link').isHidden(), 'csv link visible after cancel');
+    check(await page.locator('#runs-csv-link').isHidden(), 'runs csv visible after cancel');
+    await page.screenshot({ path: path.join(artifacts, 'sweep-cancelled.png'), fullPage: true });
 
     await page.getByRole('tab', { name: 'Engineering progress' }).click();
     await page.waitForSelector('#docnav .docbtn', { state: 'visible' });
@@ -183,6 +230,7 @@ fs.mkdirSync(artifacts, { recursive: true });
       check(overflow, name + ' horizontal overflow');
       check(await rp.locator('#btn-demo-start').isVisible(), name + ' demo start hidden');
       check(await rp.locator('#btn-phase').isVisible(), name + ' phase button hidden');
+      check(await rp.locator('#tab-validation-btn').isVisible(), name + ' validation tab hidden');
       await rp.screenshot({ path: path.join(artifacts, name + '.png'), fullPage: true });
       await rctx.close();
     }

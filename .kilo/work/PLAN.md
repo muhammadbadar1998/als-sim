@@ -214,3 +214,15 @@ Verification ledger:
   `(n=5)`.
 - [2026-12-07] [DONE] Commit `2654b85`; Draft PR
   https://github.com/muhammadbadar1998/als-sim/pull/1.
+
+## Validation and Uncertainty Done 2026-12-07
+
+- [DONE] Stats core, sweep stats/raw runs/cancel, calibration API, demo summaries, paired effects.
+- [DONE] Phase-map mean/survival modes, CI and survival tables, boundary, Validation tab, report.
+- [OBSERVED] 5x5x10 sweep 250 runs in 16.0 s; 10-seed comparison: Healthy 1.383, ALS-like 1.183,
+  Release 1.708, Dual rescue 4.107.
+- [OBSERVED] `verify: ok`; `dashboard smoke: ok`; `dashboard uat: ok`.
+- [NOTE] Baseline near threshold and release interval crosses zero at 10 seeds; record in
+  VALIDATION.md.
+- [2026-12-07] [DONE] Commit `4662fa8`; Draft PR
+  https://github.com/muhammadbadar1998/als-sim/pull/2.

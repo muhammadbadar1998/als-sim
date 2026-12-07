@@ -1,0 +1,218 @@
+package sim
+
+import "math"
+
+// Sample is one simulation run used for uncertainty summaries.
+type Sample struct {
+	DistalATP      float64
+	TrackIntegrity float64
+	JamDensity     float64
+	NMJHealth      float64
+	DyingBack      float64
+}
+
+// CellStats is the uncertainty summary for one grid cell or scenario.
+type CellStats struct {
+	N                  int     `json:"n"`
+	DistalATPMean      float64 `json:"distal_atp_mean"`
+	DistalATPSD        float64 `json:"distal_atp_sd"`
+	DistalATPSE        float64 `json:"distal_atp_se"`
+	DistalATPCI95Low   float64 `json:"distal_atp_ci95_low"`
+	DistalATPCI95High  float64 `json:"distal_atp_ci95_high"`
+	TrackIntegrityMean float64 `json:"track_integrity_mean"`
+	TrackIntegritySD   float64 `json:"track_integrity_sd"`
+	JamDensityMean     float64 `json:"jam_density_mean"`
+	JamDensitySD       float64 `json:"jam_density_sd"`
+	NMJHealthMean      float64 `json:"nmj_health_mean"`
+	NMJHealthSD        float64 `json:"nmj_health_sd"`
+	DyingBackMean      float64 `json:"dying_back_mean"`
+	DyingBackSD        float64 `json:"dying_back_sd"`
+	SurvivalCount      int     `json:"survival_count"`
+	SurvivalFraction   float64 `json:"survival_fraction"`
+	SurvivalCI95Low    float64 `json:"survival_ci95_low"`
+	SurvivalCI95High   float64 `json:"survival_ci95_high"`
+}
+
+// PairedStats is the paired difference between two aligned sample sets.
+type PairedStats struct {
+	N                int     `json:"n"`
+	MeanDiff         float64 `json:"mean_diff"`
+	SD               float64 `json:"sd"`
+	CIDiffLow        float64 `json:"ci95_low"`
+	CIDiffHigh       float64 `json:"ci95_high"`
+	PositiveFraction float64 `json:"positive_fraction"`
+}
+
+// BoundaryPoint is the interpolated STMN2 survival boundary for one SNPH level.
+type BoundaryPoint struct {
+	SNPH   float64 `json:"snph"`
+	STMN2  float64 `json:"stmn2"`
+	Found  bool    `json:"found"`
+	Method string  `json:"method"`
+}
+
+// SummarizeSamples returns means, sample SDs, a t-based 95% CI for distal ATP,
+// and a Wilson 95% interval for the survival fraction.
+func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellStats {
+	out := CellStats{N: len(samples)}
+	if len(samples) == 0 {
+		return out
+	}
+	n := float64(len(samples))
+	for _, s := range samples {
+		out.DistalATPMean += s.DistalATP
+		out.TrackIntegrityMean += s.TrackIntegrity
+		out.JamDensityMean += s.JamDensity
+		out.NMJHealthMean += s.NMJHealth
+		out.DyingBackMean += s.DyingBack
+		if s.DistalATP >= threshold && s.NMJHealth >= nmjThreshold {
+			out.SurvivalCount++
+		}
+	}
+	out.DistalATPMean /= n
+	out.TrackIntegrityMean /= n
+	out.JamDensityMean /= n
+	out.NMJHealthMean /= n
+	out.DyingBackMean /= n
+
+	if len(samples) > 1 {
+		for _, s := range samples {
+			d := s.DistalATP - out.DistalATPMean
+			out.DistalATPSD += d * d
+			d = s.TrackIntegrity - out.TrackIntegrityMean
+			out.TrackIntegritySD += d * d
+			d = s.JamDensity - out.JamDensityMean
+			out.JamDensitySD += d * d
+			d = s.NMJHealth - out.NMJHealthMean
+			out.NMJHealthSD += d * d
+			d = s.DyingBack - out.DyingBackMean
+			out.DyingBackSD += d * d
+		}
+		df := float64(len(samples) - 1)
+		out.DistalATPSD = math.Sqrt(out.DistalATPSD / df)
+		out.TrackIntegritySD = math.Sqrt(out.TrackIntegritySD / df)
+		out.JamDensitySD = math.Sqrt(out.JamDensitySD / df)
+		out.NMJHealthSD = math.Sqrt(out.NMJHealthSD / df)
+		out.DyingBackSD = math.Sqrt(out.DyingBackSD / df)
+		out.DistalATPSE = out.DistalATPSD / math.Sqrt(n)
+		t := tCritical95(len(samples) - 1)
+		out.DistalATPCI95Low = out.DistalATPMean - t*out.DistalATPSE
+		out.DistalATPCI95High = out.DistalATPMean + t*out.DistalATPSE
+	} else {
+		out.DistalATPCI95Low = out.DistalATPMean
+		out.DistalATPCI95High = out.DistalATPMean
+	}
+
+	out.SurvivalFraction = float64(out.SurvivalCount) / n
+	out.SurvivalCI95Low, out.SurvivalCI95High = wilson95(out.SurvivalCount, len(samples))
+	return out
+}
+
+// PairedDiff compares two aligned sample sets by distal ATP. Callers must pair
+// by seed or replicate, not by array position alone.
+func PairedDiff(a, b []Sample) PairedStats {
+	n := len(a)
+	if len(b) < n {
+		n = len(b)
+	}
+	out := PairedStats{N: n}
+	if n == 0 {
+		return out
+	}
+	diffs := make([]float64, n)
+	for i := 0; i < n; i++ {
+		diffs[i] = a[i].DistalATP - b[i].DistalATP
+		out.MeanDiff += diffs[i]
+		if diffs[i] > 0 {
+			out.PositiveFraction++
+		}
+	}
+	out.MeanDiff /= float64(n)
+	out.PositiveFraction /= float64(n)
+	if n > 1 {
+		for _, d := range diffs {
+			out.SD += (d - out.MeanDiff) * (d - out.MeanDiff)
+		}
+		out.SD = math.Sqrt(out.SD / float64(n-1))
+		se := out.SD / math.Sqrt(float64(n))
+		t := tCritical95(n - 1)
+		out.CIDiffLow = out.MeanDiff - t*se
+		out.CIDiffHigh = out.MeanDiff + t*se
+	} else {
+		out.CIDiffLow = out.MeanDiff
+		out.CIDiffHigh = out.MeanDiff
+	}
+	return out
+}
+
+// PhaseBoundary interpolates the STMN2 value where each SNPH row crosses 0.50
+// survival. Cells are ordered STMN2-major, then SNPH.
+func PhaseBoundary(cells []SweepCell, snphSteps, stmn2Steps int) []BoundaryPoint {
+	if snphSteps < 1 || stmn2Steps < 2 || len(cells) < snphSteps*stmn2Steps {
+		return nil
+	}
+	out := make([]BoundaryPoint, 0, snphSteps)
+	for y := 0; y < snphSteps; y++ {
+		point := BoundaryPoint{SNPH: cells[y].SNPH, Method: "not crossed in grid"}
+		for x := 0; x < stmn2Steps-1; x++ {
+			a := cells[x*snphSteps+y]
+			b := cells[(x+1)*snphSteps+y]
+			af := a.Stats.SurvivalFraction
+			bf := b.Stats.SurvivalFraction
+			if math.Abs(af-0.5) < 1e-12 {
+				point.STMN2 = a.STMN2
+				point.Found = true
+				point.Method = "grid point"
+				break
+			}
+			if (af < 0.5 && bf >= 0.5) || (af >= 0.5 && bf < 0.5) {
+				t := 0.5
+				if d := bf - af; math.Abs(d) > 1e-12 {
+					t = (0.5 - af) / d
+				}
+				point.STMN2 = a.STMN2 + t*(b.STMN2-a.STMN2)
+				point.Found = true
+				point.Method = "interpolated, grid-limited"
+				break
+			}
+		}
+		out = append(out, point)
+	}
+	return out
+}
+
+// tCritical95 returns the two-sided 95% t critical value for df.
+func tCritical95(df int) float64 {
+	table := [...]float64{
+		0, 12.7062, 4.3027, 3.1824, 2.7764, 2.5706, 2.4469, 2.3646, 2.3060,
+		2.2622, 2.2281, 2.2010, 2.1788, 2.1604, 2.1448, 2.1314, 2.1199,
+		2.1098, 2.1009, 2.0930, 2.0860, 2.0796, 2.0739, 2.0687, 2.0639,
+		2.0595, 2.0555, 2.0518, 2.0484, 2.0452, 2.0423,
+	}
+	if df < 1 || df >= len(table) {
+		return 1.96
+	}
+	return table[df]
+}
+
+func wilson95(k, n int) (float64, float64) {
+	if n <= 0 {
+		return 0, 0
+	}
+	z := 1.96
+	z2 := z * z
+	fn := float64(n)
+	p := float64(k) / fn
+	denom := 1 + z2/fn
+	center := (p + z2/(2*fn)) / denom
+	margin := z * math.Sqrt(p*(1-p)/fn+z2/(4*fn*fn)) / denom
+	low := center - margin
+	high := center + margin
+	if low < 0 {
+		low = 0
+	}
+	if high > 1 {
+		high = 1
+	}
+	return low, high
+}

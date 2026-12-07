@@ -30,3 +30,11 @@
   subscribers, and a JSON-safe snapshot.
 - [ADDED] `normalizeFrame`: browser boundary that accepts base64 or numeric byte payloads for
   kymograph `codes` and `tracks`.
+
+## 2026-12-07 Validation
+
+- [ADDED] `sim.CellStats`, `sim.PairedStats`, and `sim.BoundaryPoint`: shared uncertainty
+  contracts for the sweep, demo, API, and UI.
+- [ADDED] `dashboard.DemoSummary` and `dashboard.PairedEffect`: grouped scenario summaries and
+  paired effects.
+- [ADDED] `bio.CalibrationEntry`: static calibration metadata keyed by parameter.

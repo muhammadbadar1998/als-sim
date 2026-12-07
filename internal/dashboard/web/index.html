@@ -21,6 +21,7 @@
   <nav class="tabs" role="tablist" aria-label="Dashboard views">
     <button class="tab is-active" role="tab" id="tab-live-btn" aria-controls="tab-live" aria-selected="true" data-tab="live" type="button">Live simulation</button>
     <button class="tab" role="tab" id="tab-config-btn" aria-controls="tab-config" aria-selected="false" data-tab="config" type="button">Config and sweep</button>
+    <button class="tab" role="tab" id="tab-validation-btn" aria-controls="tab-validation" aria-selected="false" data-tab="validation" type="button">Validation</button>
     <button class="tab" role="tab" id="tab-engineering-btn" aria-controls="tab-engineering" aria-selected="false" data-tab="engineering" type="button">Engineering progress</button>
   </nav>
 
@@ -83,9 +84,17 @@
         <div class="tablewrap">
           <table class="compare-table">
             <thead>
-              <tr><th scope="col">Scenario</th><th scope="col">Distal ATP</th><th scope="col">NMJ</th><th scope="col">Dying</th><th scope="col">Track</th><th scope="col">Jam</th><th scope="col">Verdict</th></tr>
+              <tr><th scope="col">Scenario</th><th scope="col">n</th><th scope="col">Distal ATP</th><th scope="col">95% CI</th><th scope="col">Survival</th><th scope="col">NMJ</th><th scope="col">Dying</th><th scope="col">Track</th><th scope="col">Jam</th><th scope="col">Verdict</th></tr>
             </thead>
             <tbody id="compare-body"></tbody>
+          </table>
+        </div>
+        <div class="tablewrap paired-wrap" id="paired-wrap" hidden>
+          <table class="compare-table">
+            <thead>
+              <tr><th scope="col">Paired effect</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">95% CI</th><th scope="col">Positive seeds</th></tr>
+            </thead>
+            <tbody id="paired-body"></tbody>
           </table>
         </div>
         <div class="btnrow compare-actions">
@@ -170,27 +179,88 @@
             <label for="sw-snph-max">SNPH max<input id="sw-snph-max" type="number" min="0" max="1" step="0.05" value="0.8"></label>
             <label for="sw-snph-steps">SNPH steps<input id="sw-snph-steps" type="number" min="2" max="25" step="1" value="5"></label>
             <label for="sw-duration">Duration (s)<input id="sw-duration" type="number" min="1" max="600" step="1" value="120"></label>
-            <label for="sw-replicates">Replicates<input id="sw-replicates" type="number" min="1" max="5" step="1" value="3"></label>
+            <label for="sw-replicates">Replicates<input id="sw-replicates" type="number" min="1" max="20" step="1" value="5"></label>
             <label for="sw-seed">Seed<input id="sw-seed" type="number" min="1" step="1" value="7"></label>
             <label for="sw-mito">Initial mitochondria<input id="sw-mito" type="number" min="50" max="5000" step="50" value="800"></label>
             <button id="btn-sweep" class="btn primary span-all" type="submit">Start sweep</button>
           </form>
           <p class="status-line" id="sweep-state" aria-live="polite">No sweep yet.</p>
           <progress id="sweep-progress" value="0" max="1" aria-label="Sweep progress"></progress>
+          <div class="btnrow heat-modes" role="group" aria-label="Phase map mode">
+            <button class="btn mode is-active" type="button" data-heat-mode="mean">Mean ATP</button>
+            <button class="btn mode" type="button" data-heat-mode="survival">Survival probability</button>
+            <button id="btn-sweep-cancel" class="btn danger" type="button" hidden>Cancel sweep</button>
+          </div>
           <figure class="heatwrap">
             <canvas id="heatmap" width="520" height="420" aria-label="Phase diagram of distal NMJ ATP across STMN2 and SNPH"></canvas>
-            <div class="heat-legend"><span>Starving</span><span class="legend-bar" aria-hidden="true"></span><span>Survives</span><span class="hint" id="heat-threshold-label">threshold 1.50 ATP</span></div>
+            <div class="heat-legend"><span id="heat-left">Starving</span><span class="legend-bar" aria-hidden="true"></span><span id="heat-right">Survives</span><span class="hint" id="heat-threshold-label">threshold 1.50 ATP</span></div>
           </figure>
           <details class="heat-data">
             <summary>View phase map data</summary>
             <div class="tablewrap">
               <table class="compare-table">
-                <thead><tr><th scope="col">STMN2</th><th scope="col">SNPH</th><th scope="col">Distal ATP</th><th scope="col">Verdict</th></tr></thead>
+                <thead><tr><th scope="col">STMN2</th><th scope="col">SNPH</th><th scope="col">n</th><th scope="col">Distal ATP</th><th scope="col">95% CI</th><th scope="col">Survival</th><th scope="col">Survival 95% CI</th><th scope="col">Verdict</th></tr></thead>
                 <tbody id="heat-data-body"></tbody>
               </table>
             </div>
           </details>
-          <a id="csv-link" class="btn" href="#" hidden>Download CSV</a>
+          <div class="tablewrap">
+            <table class="compare-table">
+              <thead><tr><th scope="col">SNPH</th><th scope="col">STMN2 0.5 survival boundary</th><th scope="col">Status</th></tr></thead>
+              <tbody id="boundary-body"></tbody>
+            </table>
+          </div>
+          <div class="btnrow">
+            <a id="csv-link" class="btn" href="#" hidden>Download summary CSV</a>
+            <a id="runs-csv-link" class="btn" href="#" hidden>Download per-run CSV</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tabpanel hidden" id="tab-validation" role="tabpanel" aria-labelledby="tab-validation-btn">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Calibration</h2>
+          <button id="btn-validation-refresh" class="btn" type="button">Refresh</button>
+        </div>
+        <p class="hint">Reference targets come from the bio context. Current values come from the live parameters. No entry is validated biology.</p>
+        <p class="status-line" id="validation-state" aria-live="polite">Loading calibration</p>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">Parameter</th><th scope="col">Current</th><th scope="col">Target</th><th scope="col">Reference range</th><th scope="col">Status</th><th scope="col">Source</th></tr></thead>
+            <tbody id="calibration-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Reproducibility</h2>
+          <div class="btnrow">
+            <button id="btn-validation-run" class="btn primary" type="button">Run 10-seed validation</button>
+            <button id="btn-validation-report" class="btn" type="button">Download report</button>
+          </div>
+        </div>
+        <p class="hint">Uses the latest comparison and phase-map sweep on this page. Run a comparison or a sweep to populate it.</p>
+        <p class="status-line" id="repro-state" aria-live="polite">No validation data yet.</p>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">Scenario</th><th scope="col">n</th><th scope="col">Mean ATP</th><th scope="col">95% CI</th><th scope="col">Survival</th><th scope="col">Verdict</th></tr></thead>
+            <tbody id="repro-body"></tbody>
+          </table>
+        </div>
+        <p class="hint" id="repro-detail"></p>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">SNPH</th><th scope="col">STMN2 boundary</th><th scope="col">Status</th></tr></thead>
+            <tbody id="validation-boundary-body"></tbody>
+          </table>
+        </div>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">Paired effect</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">95% CI</th><th scope="col">Positive seeds</th></tr></thead>
+            <tbody id="validation-paired-body"></tbody>
+          </table>
         </div>
       </div>
     </section>

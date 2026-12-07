@@ -951,6 +951,36 @@ select:disabled,
   cursor: not-allowed;
 }
 
+.heat-modes {
+  margin: 8px 0 10px;
+}
+
+.btn.mode.is-active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(70, 201, 154, 0.10);
+}
+
+.paired-wrap {
+  margin-top: 10px;
+}
+
+.cal-ok {
+  color: var(--accent);
+}
+
+.cal-bad {
+  color: var(--danger);
+}
+
+.cal-unknown {
+  color: var(--muted);
+}
+
+#tab-validation .panel + .panel {
+  margin-top: 14px;
+}
+
 @media (max-width: 640px) {
   .demo-steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));

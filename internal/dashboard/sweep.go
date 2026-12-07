@@ -1,6 +1,7 @@
 package dashboard
 
 import (
+	"context"
 	"encoding/csv"
 	"errors"
 	"fmt"
@@ -42,6 +43,7 @@ type SweepJob struct {
 	id      string
 	config  sim.SweepConfig
 	started time.Time
+	cancel  context.CancelFunc
 
 	mu       sync.RWMutex
 	status   string
@@ -76,10 +78,12 @@ func (m *SweepManager) Start(cfg sim.SweepConfig) *SweepJob {
 	id := fmt.Sprintf("sweep-%d", n)
 	cells := cfg.STMN2Steps * cfg.SNPHSteps
 	total := cells * cfg.Replicates
+	ctx, cancel := context.WithCancel(context.Background())
 	job := &SweepJob{
 		id:      id,
 		config:  cfg,
 		started: time.Now().UTC(),
+		cancel:  cancel,
 		status:  "running",
 		total:   total,
 		subs:    make(map[chan SweepProgress]struct{}),
@@ -100,6 +104,8 @@ func (m *SweepManager) Start(cfg sim.SweepConfig) *SweepJob {
 		"duration_s", cfg.DurationS,
 		"seed", cfg.Seed,
 		"mito_count", cfg.MitoCount,
+		"threshold", cfg.Threshold,
+		"nmj_health_threshold", cfg.NMJHealthThreshold,
 	)
 
 	go func() {
@@ -109,7 +115,7 @@ func (m *SweepManager) Start(cfg sim.SweepConfig) *SweepJob {
 		if sample < 1 {
 			sample = 1
 		}
-		result := sim.RunSweep(cfg, func(done, cells int) {
+		result, err := sim.RunSweepContext(ctx, cfg, func(done, cells int) {
 			job.setProgress(done, cells)
 			if done <= 0 || done >= cells {
 				return
@@ -127,6 +133,27 @@ func (m *SweepManager) Start(cfg sim.SweepConfig) *SweepJob {
 				"total", cells,
 			)
 		})
+		if err != nil {
+			if errors.Is(err, context.Canceled) {
+				job.cancelled()
+				m.log.Info("sweep cancelled",
+					"component", "sweep",
+					"event", "sweep_cancel",
+					"sweep_id", id,
+					"done", job.Progress().Done,
+					"total", total,
+				)
+				return
+			}
+			job.fail(err)
+			m.log.Error("sweep failed",
+				"component", "sweep",
+				"event", "sweep_error",
+				"sweep_id", id,
+				"err", err,
+			)
+			return
+		}
 		job.finish(result)
 		m.log.Info("sweep done",
 			"component", "sweep",
@@ -201,6 +228,27 @@ func (j *SweepJob) fail(err error) {
 	j.mu.Unlock()
 }
 
+func (j *SweepJob) cancelled() {
+	j.mu.Lock()
+	if j.status == "running" {
+		j.status = "cancelled"
+		j.finished = time.Now().UTC()
+		ev := SweepProgress{ID: j.id, Status: j.status, Done: j.done, Total: j.total}
+		j.broadcastLocked(ev)
+	}
+	j.mu.Unlock()
+}
+
+// Cancel stops a running sweep. It is safe to call after completion.
+func (j *SweepJob) Cancel() {
+	j.mu.RLock()
+	cancel := j.cancel
+	j.mu.RUnlock()
+	if cancel != nil {
+		cancel()
+	}
+}
+
 func (j *SweepJob) broadcastLocked(ev SweepProgress) {
 	for ch := range j.subs {
 		select {
@@ -233,7 +281,7 @@ func (j *SweepJob) Progress() SweepProgress {
 	return SweepProgress{ID: j.id, Status: j.status, Done: j.done, Total: j.total, Error: j.err}
 }
 
-// WriteCSV writes a completed sweep as CSV.
+// WriteCSV writes a completed sweep summary as CSV.
 func (j *SweepJob) WriteCSV(w io.Writer) error {
 	j.mu.RLock()
 	defer j.mu.RUnlock()
@@ -242,18 +290,32 @@ func (j *SweepJob) WriteCSV(w io.Writer) error {
 	}
 	cw := csv.NewWriter(w)
 	defer cw.Flush()
-	if err := cw.Write([]string{"stmn2", "snph", "distal_atp", "track_integrity", "jam_density", "nmj_health", "dying_back", "replicates"}); err != nil {
+	header := []string{
+		"stmn2", "snph", "n", "distal_atp", "distal_atp_sd", "distal_atp_ci95_low",
+		"distal_atp_ci95_high", "survival_count", "survival_fraction", "survival_ci95_low",
+		"survival_ci95_high", "track_integrity", "jam_density", "nmj_health", "dying_back",
+		"replicates",
+	}
+	if err := cw.Write(header); err != nil {
 		return err
 	}
 	for _, c := range j.result.Cells {
 		row := []string{
-			strconv.FormatFloat(c.STMN2, 'f', 6, 64),
-			strconv.FormatFloat(c.SNPH, 'f', 6, 64),
-			strconv.FormatFloat(c.DistalATP, 'f', 6, 64),
-			strconv.FormatFloat(c.TrackIntegrity, 'f', 6, 64),
-			strconv.FormatFloat(c.JamDensity, 'f', 6, 64),
-			strconv.FormatFloat(c.NMJHealth, 'f', 6, 64),
-			strconv.FormatFloat(c.DyingBack, 'f', 6, 64),
+			csvFloat(c.STMN2),
+			csvFloat(c.SNPH),
+			strconv.Itoa(c.Stats.N),
+			csvFloat(c.DistalATP),
+			csvFloat(c.Stats.DistalATPSD),
+			csvFloat(c.Stats.DistalATPCI95Low),
+			csvFloat(c.Stats.DistalATPCI95High),
+			strconv.Itoa(c.Stats.SurvivalCount),
+			csvFloat(c.Stats.SurvivalFraction),
+			csvFloat(c.Stats.SurvivalCI95Low),
+			csvFloat(c.Stats.SurvivalCI95High),
+			csvFloat(c.TrackIntegrity),
+			csvFloat(c.JamDensity),
+			csvFloat(c.NMJHealth),
+			csvFloat(c.DyingBack),
 			strconv.Itoa(c.Replicates),
 		}
 		if err := cw.Write(row); err != nil {
@@ -261,4 +323,44 @@ func (j *SweepJob) WriteCSV(w io.Writer) error {
 		}
 	}
 	return cw.Error()
+}
+
+// WriteRunsCSV writes one row per raw simulation run.
+func (j *SweepJob) WriteRunsCSV(w io.Writer) error {
+	j.mu.RLock()
+	defer j.mu.RUnlock()
+	if j.status != "done" {
+		return errors.New("sweep not complete")
+	}
+	cw := csv.NewWriter(w)
+	defer cw.Flush()
+	header := []string{
+		"cell", "rep", "seed", "stmn2", "snph", "distal_atp", "track_integrity",
+		"jam_density", "nmj_health", "dying_back",
+	}
+	if err := cw.Write(header); err != nil {
+		return err
+	}
+	for _, r := range j.result.Runs {
+		row := []string{
+			strconv.Itoa(r.Cell),
+			strconv.Itoa(r.Rep),
+			strconv.FormatInt(r.Seed, 10),
+			csvFloat(r.STMN2),
+			csvFloat(r.SNPH),
+			csvFloat(r.DistalATP),
+			csvFloat(r.TrackIntegrity),
+			csvFloat(r.JamDensity),
+			csvFloat(r.NMJHealth),
+			csvFloat(r.DyingBack),
+		}
+		if err := cw.Write(row); err != nil {
+			return err
+		}
+	}
+	return cw.Error()
+}
+
+func csvFloat(v float64) string {
+	return strconv.FormatFloat(v, 'f', 6, 64)
 }

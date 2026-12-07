@@ -21,6 +21,13 @@ echo "params"
 curl -fsS "$BASE/api/params" >"$TMP/params.json"
 grep -q '"specs"' "$TMP/params.json"
 
+echo "calibration"
+curl -fsS "$BASE/api/calibration" >"$TMP/calibration.json"
+grep -q '"entries"' "$TMP/calibration.json"
+grep -q '"stmn2"' "$TMP/calibration.json"
+grep -q '"source"' "$TMP/calibration.json"
+test "$(grep -o '"key":' "$TMP/calibration.json" | wc -l)" -eq 21
+
 echo "state"
 curl -fsS "$BASE/api/state" >"$TMP/state.json"
 grep -q '"telemetry"' "$TMP/state.json"
@@ -73,9 +80,16 @@ for _ in $(seq 1 120); do
   sleep 0.5
 done
 test "$done" -eq 1
+grep -q '"stats"' "$TMP/sweep-status.json"
+grep -q '"boundary"' "$TMP/sweep-status.json"
 
 curl -fsS "$BASE/api/sweep/$ID/export.csv" >"$TMP/sweep.csv"
-head -n 1 "$TMP/sweep.csv" | grep -q 'stmn2,snph'
+head -n 1 "$TMP/sweep.csv" | grep -q 'stmn2,snph,n,distal_atp'
+head -n 1 "$TMP/sweep.csv" | grep -q 'survival_fraction'
 test "$(wc -l <"$TMP/sweep.csv")" -ge 10
+
+curl -fsS "$BASE/api/sweep/$ID/runs.csv" >"$TMP/sweep-runs.csv"
+head -n 1 "$TMP/sweep-runs.csv" | grep -q 'cell,rep,seed'
+test "$(wc -l <"$TMP/sweep-runs.csv")" -eq 10
 
 echo "dashboard smoke: ok"

@@ -63,3 +63,11 @@
 - [2026-12-07] [FIXED] Phase-map data table check raced the sweep SSE done event. UAT now waits
   for 25 rows. Evidence: UAT pass.
 - [2026-12-07] [OPEN] No commit or Draft PR yet; the user has not requested one.
+
+## 2026-12-07 Phase 9 Findings
+
+- [2026-12-07] [OPEN] Baseline seed sensitivity: 10-seed mean 1.383 (4/10) vs 5-seed 1.716. This
+  is a calibration or sample-size follow-up, not changed in this phase.
+- [2026-12-07] [OPEN] The 0.50 phase boundary is non-monotonic in SNPH at 10 replicates. Treat it
+  as grid and replicate limited.
+- [2026-12-07] [CLOSED] The demo PR was merged. This phase is on `feat/validation-uncertainty`.

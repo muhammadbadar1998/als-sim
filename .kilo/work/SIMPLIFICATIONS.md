@@ -25,3 +25,10 @@
 - [DONE] One `normalizeFrame` boundary for kymograph frames from `/api/kymograph` and SSE.
 - [DONE] Removed the redundant "Run this step" button; Start demo and Next step cover the guided
   flow.
+
+## 2026-12-07 Validation
+
+- [DONE] All statistics live in `internal/sim`; the browser renders server numbers and does not
+  recompute confidence intervals.
+- [DONE] The Validation tab reads the latest comparison and sweep state; no duplicate API or
+  second copy of the results.

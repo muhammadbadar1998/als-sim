@@ -1,0 +1,58 @@
+package bio
+
+// CalibrationEntry records the reference status of one parameter. The values are
+// calibration targets from .kilo/BIO_CONTEXT.md, not validated biology.
+type CalibrationEntry struct {
+	Key          string  `json:"key"`
+	Label        string  `json:"label"`
+	Unit         string  `json:"unit,omitempty"`
+	Target       string  `json:"target,omitempty"`
+	ReferenceMin float64 `json:"reference_min,omitempty"`
+	ReferenceMax float64 `json:"reference_max,omitempty"`
+	HasRange     bool    `json:"has_range"`
+	Source       string  `json:"source"`
+	Validated    bool    `json:"validated"`
+}
+
+// CalibrationEntries returns one entry for every ALS parameter.
+func CalibrationEntries() []CalibrationEntry {
+	entries := []CalibrationEntry{
+		{Key: KeySTMN2, Target: "0.35 baseline", Source: "Model baseline; not a measured clinical value."},
+		{Key: KeyTrackCatastrophe, Target: "0.005 1/s", Source: "Reference-informed starting target; not measured."},
+		{Key: KeyTrackRepair, Target: "0.010 1/s", Source: "Model target; not measured."},
+		{Key: KeySNPHAnchor, Target: "0.60", Source: "Model target; not measured."},
+		{Key: KeySNPHRelease, Target: "0.15 1/s", Source: "Model target; not measured."},
+		{Key: KeyRecycleThreshold, Target: "0.25", Source: "Model target; not measured."},
+		{Key: KeyKinesinFast, Target: "0.77 um/s", ReferenceMin: 0.3, ReferenceMax: 1.0, HasRange: true, Source: "Reference range 0.3-1.0 um/s; not independently validated."},
+		{Key: KeyKinesinSlow, Target: "0.36 um/s", ReferenceMin: 0.3, ReferenceMax: 1.0, HasRange: true, Source: "Reference range 0.3-1.0 um/s; not independently validated."},
+		{Key: KeyDyneinFast, Target: "0.77 um/s", ReferenceMin: 0.3, ReferenceMax: 1.0, HasRange: true, Source: "Reference range 0.3-1.0 um/s; not independently validated."},
+		{Key: KeyDyneinSlow, Target: "0.36 um/s", ReferenceMin: 0.3, ReferenceMax: 1.0, HasRange: true, Source: "Reference range 0.3-1.0 um/s; not independently validated."},
+		{Key: KeyHealthDecay, Target: "0.002 1/s", Source: "Reference-informed target; not measured."},
+		{Key: KeyATPProduction, Target: "6.0 ATP/s", Source: "Calibration target after the demo retune; not validated biology."},
+		{Key: KeyATPDecay, Target: "0.50 1/s", Source: "Calibration target; not validated biology."},
+		{Key: KeyATPDiffusion, Target: "5.0 bin^2/s", Source: "Calibration target after the demo retune; not validated biology."},
+		{Key: KeyNMJDemand, Target: "1.0 ATP/s", Source: "Calibration target after the demo retune; not validated biology."},
+		{Key: KeyNMJThreshold, Target: "1.5 ATP", Source: "Model survival definition; not a clinical threshold."},
+		{Key: KeyDyingBackRate, Target: "0.02 1/s", Source: "Model target; not measured."},
+		{Key: KeySpawnRate, Target: "2.0 1/s", Source: "Model target; not measured."},
+		{Key: KeyAxonLength, Target: "2000 um", ReferenceMin: 1000, ReferenceMax: 5000, HasRange: true, Source: "Model default and configuration range; not a specific neuron measurement."},
+		{Key: KeyLanes, Target: "8 lanes", ReferenceMin: 1, ReferenceMax: 16, HasRange: true, Source: "Model default and configuration range; not a specific axon measurement."},
+		{Key: KeyMitoCount, Target: "800", ReferenceMin: 100, ReferenceMax: 5000, HasRange: true, Source: "Model default and configuration range; not a specific count."},
+	}
+	specs := (&Module{}).ParamSpecs()
+	type specMeta struct {
+		label string
+		unit  string
+	}
+	byKey := make(map[string]specMeta, len(specs))
+	for _, s := range specs {
+		byKey[s.Key] = specMeta{label: s.Label, unit: s.Unit}
+	}
+	for i := range entries {
+		if s, ok := byKey[entries[i].Key]; ok {
+			entries[i].Label = s.label
+			entries[i].Unit = s.unit
+		}
+	}
+	return entries
+}

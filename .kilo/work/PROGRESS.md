@@ -173,3 +173,34 @@ Tier: T2 execution on the existing T3 design.
   threshold cells meet contrast. The UAT passes with the new rendering.
 - [2026-12-07] [DONE] Commit `2654b85` pushed to `feat/als-sim`. Draft PR:
   https://github.com/muhammadbadar1998/als-sim/pull/1.
+
+## 2026-12-07 Phase 9 Validation and Uncertainty
+
+- [TIER] T2, with a T3 design pass for the statistics.
+- [DONE] Added `internal/sim/uncertainty.go`: mean, sample SD, SE, t-based 95% CI, Wilson
+  survival interval, paired differences, and the interpolated 0.50 boundary.
+- [DONE] Sweep results carry per-cell stats, raw runs, thresholds, boundary, and context
+  cancellation. Replicate cap is 20.
+- [DONE] Added sweep cancel, summary CSV with CI and survival, per-run CSV, and `/api/calibration`.
+- [DONE] Demo summaries and paired effects are computed in Go; the demo step cap is 40.
+- [DONE] Added the Validation tab, mean and survival phase-map modes, boundary table, CI and
+  survival columns, paired-effects table, and Markdown report download.
+- [OBSERVED] 5x5x10 sweep: 250 runs in 16.0 s on the development machine.
+- [OBSERVED] 10-seed comparison: Healthy 1.383 (4/10), ALS-like 1.183 (3/10), Release the brake
+  1.708 (5/10), Dual rescue 4.107 (9/10).
+- [OBSERVED] Paired release effect +0.525 ATP, 95% CI -0.039 to +1.089, 70% positive. Paired dual
+  rescue +2.9235 ATP, 95% CI 1.519 to 4.328, 90% positive.
+- [FINDING] The baseline mean is near the 1.50 threshold at 10 seeds and was 1.716 at 5 seeds.
+  The model does not guarantee a clear healthy margin. Recorded in VALIDATION.md.
+- [FINDING] The 0.50 boundary is non-monotonic in SNPH at 10 replicates. The record labels it
+  grid-limited and replicate-limited.
+- [OBSERVED] `gofmt -l .` -> empty; `go test ./...` -> pass; `go test -race ./...` -> pass;
+  `bash scripts/verify.sh` -> `verify: ok`.
+- [OBSERVED] `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok` with calibration and
+  per-run CSV.
+- [OBSERVED] `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok`; `dashboard uat: ok` with
+  mean and survival modes, boundary, per-run CSV, Validation tab, report download, sweep cancel,
+  and responsive checks.
+- [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `4662fa8` pushed to `feat/validation-uncertainty`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/2.
