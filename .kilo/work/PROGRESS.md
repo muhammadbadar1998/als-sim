@@ -383,3 +383,17 @@ Tier: T2 execution on the existing T3 design.
 - [NOTE] No commit or Draft PR yet for this branch.
 - [2026-12-07] [DONE] Commit `7d7c884` pushed to `feat/sensitivity-methodology`. Draft PR:
   https://github.com/muhammadbadar1998/als-sim/pull/11.
+
+## 2026-12-07 Demo v2 Goal Alignment
+
+- [DONE] Guided demo copy now states the selected goal: combination beats single intervention.
+- [DONE] Demo narrations frame each step as a baseline, single-intervention test, or
+  combination test with paired-effect evidence.
+- [DONE] Takeaway now reports the dual-rescue paired effect and compares it with the release
+  effect using server-computed values only.
+- [OBSERVED] `node --check internal/dashboard/web/app.js` pass; `go test ./...` pass;
+  `bash scripts/verify.sh` -> `verify: ok`; dashboard smoke -> `dashboard smoke: ok`;
+  UAT -> `dashboard uat: ok`.
+- [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `8051ae5` pushed to `feat/demo-v2-goal-aligned`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/12.
