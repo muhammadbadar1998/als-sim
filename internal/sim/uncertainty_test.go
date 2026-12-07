@@ -127,6 +127,49 @@ func TestPhaseBoundaryInterpolates(t *testing.T) {
 	}
 }
 
+func TestPhaseBoundaryBootstrap(t *testing.T) {
+	cells := []SweepCell{
+		{STMN2: 0.4, SNPH: 0.1, Stats: CellStats{N: 10, SurvivalCount: 2, SurvivalFraction: 0.2}},
+		{STMN2: 0.4, SNPH: 0.9, Stats: CellStats{N: 10, SurvivalCount: 1, SurvivalFraction: 0.1}},
+		{STMN2: 0.6, SNPH: 0.1, Stats: CellStats{N: 10, SurvivalCount: 8, SurvivalFraction: 0.8}},
+		{STMN2: 0.6, SNPH: 0.9, Stats: CellStats{N: 10, SurvivalCount: 3, SurvivalFraction: 0.3}},
+	}
+	a := PhaseBoundaryBootstrap(cells, 2, 2, 200)
+	b := PhaseBoundaryBootstrap(cells, 2, 2, 200)
+	if len(a) != 2 || len(b) != 2 {
+		t.Fatalf("bootstrap rows: %v %v", a, b)
+	}
+	if a[0] != b[0] {
+		t.Fatalf("bootstrap not deterministic: %v vs %v", a, b)
+	}
+	if !a[0].Found || a[0].Bootstrap != 200 {
+		t.Fatalf("bootstrap point: %+v", a[0])
+	}
+	if a[0].CI95Low > a[0].STMN2 || a[0].STMN2 > a[0].CI95High {
+		t.Fatalf("bootstrap interval does not bracket the point: %+v", a[0])
+	}
+	if a[0].CI95Low < 0.4 || a[0].CI95High > 0.6 {
+		t.Fatalf("bootstrap interval outside grid: %+v", a[0])
+	}
+	if a[1].Found {
+		t.Fatalf("second row should not cross: %+v", a[1])
+	}
+}
+
+func TestPhaseBoundaryBootstrapNeedsCounts(t *testing.T) {
+	cells := []SweepCell{
+		{STMN2: 0.4, SNPH: 0.1, Stats: CellStats{SurvivalFraction: 0.2}},
+		{STMN2: 0.6, SNPH: 0.1, Stats: CellStats{SurvivalFraction: 0.8}},
+	}
+	points := PhaseBoundaryBootstrap(cells, 1, 2, 100)
+	if len(points) != 1 || !points[0].Found {
+		t.Fatalf("points: %+v", points)
+	}
+	if points[0].Bootstrap != 0 || points[0].CI95Low != 0 || points[0].CI95High != 0 {
+		t.Fatalf("no-count bootstrap should leave CI empty: %+v", points[0])
+	}
+}
+
 func TestPhaseBoundaryGridPoint(t *testing.T) {
 	cells := []SweepCell{
 		{STMN2: 0.3, SNPH: 0.1, Stats: CellStats{SurvivalFraction: 0.5}},

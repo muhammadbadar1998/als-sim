@@ -61,10 +61,13 @@ type PairedStats struct {
 
 // BoundaryPoint is the interpolated STMN2 survival boundary for one SNPH level.
 type BoundaryPoint struct {
-	SNPH   float64 `json:"snph"`
-	STMN2  float64 `json:"stmn2"`
-	Found  bool    `json:"found"`
-	Method string  `json:"method"`
+	SNPH      float64 `json:"snph"`
+	STMN2     float64 `json:"stmn2"`
+	Found     bool    `json:"found"`
+	Method    string  `json:"method"`
+	CI95Low   float64 `json:"ci95_low,omitempty"`
+	CI95High  float64 `json:"ci95_high,omitempty"`
+	Bootstrap int     `json:"bootstrap,omitempty"`
 }
 
 // SummarizeSamples returns means, sample SDs, a t-based 95% CI for distal ATP,
@@ -219,6 +222,118 @@ func PhaseBoundary(cells []SweepCell, snphSteps, stmn2Steps int) []BoundaryPoint
 		out = append(out, point)
 	}
 	return out
+}
+
+type bootstrapRNG struct{ state uint64 }
+
+func (r *bootstrapRNG) next() uint64 {
+	r.state ^= r.state << 13
+	r.state ^= r.state >> 7
+	r.state ^= r.state << 17
+	return r.state
+}
+
+func (r *bootstrapRNG) float() float64 {
+	return float64(r.next()>>11) / float64(uint64(1)<<53)
+}
+
+func (r *bootstrapRNG) binomial(n int, p float64) int {
+	if n <= 0 || p <= 0 {
+		return 0
+	}
+	if p >= 1 {
+		return n
+	}
+	k := 0
+	for i := 0; i < n; i++ {
+		if r.float() < p {
+			k++
+		}
+	}
+	return k
+}
+
+func bootstrapPercentile(sorted []float64, q float64) float64 {
+	if len(sorted) == 0 {
+		return 0
+	}
+	if len(sorted) == 1 {
+		return sorted[0]
+	}
+	pos := q * float64(len(sorted)-1)
+	lo := int(math.Floor(pos))
+	hi := int(math.Ceil(pos))
+	if lo == hi {
+		return sorted[lo]
+	}
+	return sorted[lo] + (pos-float64(lo))*(sorted[hi]-sorted[lo])
+}
+
+// PhaseBoundaryBootstrap recomputes the boundary after binomial resampling of each
+// cell's survival outcomes. It is deterministic and returns percentile intervals.
+func PhaseBoundaryBootstrap(cells []SweepCell, snphSteps, stmn2Steps, resamples int) []BoundaryPoint {
+	out := PhaseBoundary(cells, snphSteps, stmn2Steps)
+	if len(out) == 0 || resamples < 1 {
+		return out
+	}
+	hasCounts := false
+	for _, cell := range cells {
+		if cell.Stats.N > 0 {
+			hasCounts = true
+			break
+		}
+	}
+	if !hasCounts {
+		return out
+	}
+	rng := &bootstrapRNG{state: 0x9e3779b97f4a7c15}
+	boot := make(map[int][]float64, snphSteps)
+	for i := 0; i < resamples; i++ {
+		resampled := make([]SweepCell, len(cells))
+		for j, cell := range cells {
+			resampled[j] = cell
+			n := cell.Stats.N
+			if n <= 0 {
+				continue
+			}
+			p := cell.Stats.SurvivalFraction
+			if p < 0 {
+				p = 0
+			}
+			if p > 1 {
+				p = 1
+			}
+			resampled[j].Stats.SurvivalFraction = float64(rng.binomial(n, p)) / float64(n)
+		}
+		points := PhaseBoundary(resampled, snphSteps, stmn2Steps)
+		for y, point := range points {
+			if point.Found {
+				boot[y] = append(boot[y], point.STMN2)
+			}
+		}
+	}
+	for y := range out {
+		if !out[y].Found {
+			continue
+		}
+		values := boot[y]
+		sortFloat64s(values)
+		out[y].Bootstrap = resamples
+		if len(values) == 0 {
+			continue
+		}
+		out[y].CI95Low = bootstrapPercentile(values, 0.025)
+		out[y].CI95High = bootstrapPercentile(values, 0.975)
+	}
+	return out
+}
+
+func sortFloat64s(values []float64) {
+	for i := 1; i < len(values); i++ {
+		for j := i; j > 0 && values[j] < values[j-1]; j-- {
+			values[j], values[j-1] = values[j-1], values[j]
+		}
+	}
 }
 
 // tCritical95 returns the two-sided 95% t critical value for df.

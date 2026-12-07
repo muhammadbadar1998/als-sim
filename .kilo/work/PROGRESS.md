@@ -397,3 +397,13 @@ Tier: T2 execution on the existing T3 design.
 - [NOTE] No commit or Draft PR yet for this branch.
 - [2026-12-07] [DONE] Commit `8051ae5` pushed to `feat/demo-v2-goal-aligned`. Draft PR:
   https://github.com/muhammadbadar1998/als-sim/pull/12.
+
+## 2026-12-07 Boundary Bootstrap
+
+- [DONE] Added deterministic bootstrap 95% CIs to sweep phase-boundary points using 1000
+  binomial resamples of cell survival outcomes.
+- [DONE] Exposed the intervals in the Config and Validation boundary tables and the Markdown
+  report.
+- [OBSERVED] Fresh 5 x 5 x 10 sweep: 250 runs in 14.0 s. Boundary CIs are wide
+  (for example SNPH 0.27: 0.20 with CI 0.05 to 0.64), so the boundary remains grid-limited.
+- [NOTE] No commit or Draft PR yet for this branch.
