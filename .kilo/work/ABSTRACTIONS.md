@@ -38,3 +38,10 @@
 - [ADDED] `dashboard.DemoSummary` and `dashboard.PairedEffect`: grouped scenario summaries and
   paired effects.
 - [ADDED] `bio.CalibrationEntry`: static calibration metadata keyed by parameter.
+
+## 2026-12-07 Performance
+
+- [ADDED] Benchmarks as performance contracts: `BenchmarkStep800`, `BenchmarkObserve800`,
+  `BenchmarkRunCell120s`, `BenchmarkKymoFrameJSON`, and `BenchmarkTelemetryJSON`.
+- [DONE] `engine.ObserveState` is the single telemetry observable boundary. `bio.Step` owns the
+  dynamics; the runner and sweep observe at their cadence.

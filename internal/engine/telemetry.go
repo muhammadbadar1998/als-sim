@@ -21,18 +21,14 @@ func ObserveState(s *State) Telemetry {
 	}
 
 	jam := 0
-	if s.Geometry.Bins > 0 && len(s.Fields.Occupancy) > 0 {
-		occupied := make([]uint8, s.Geometry.Bins)
-		for lane := 0; lane < s.Geometry.Lanes; lane++ {
-			base := lane * s.Geometry.Bins
-			for bin := 0; bin < s.Geometry.Bins; bin++ {
-				if s.Fields.Occupancy[base+bin] > 0 {
-					occupied[bin] = 1
+	if bins := s.Geometry.Bins; bins > 0 && len(s.Fields.Occupancy) >= s.Geometry.Lanes*bins {
+		for bin := 0; bin < bins; bin++ {
+			for lane := 0; lane < s.Geometry.Lanes; lane++ {
+				if s.Fields.Occupancy[lane*bins+bin] > 0 {
+					jam++
+					break
 				}
 			}
-		}
-		for _, v := range occupied {
-			jam += int(v)
 		}
 	}
 	jamDensity := float32(0)

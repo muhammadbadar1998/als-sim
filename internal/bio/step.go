@@ -14,9 +14,7 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 		m.updateTracks(s, rng, dtf*10)
 	}
 
-	for i := range s.Fields.Occupancy {
-		s.Fields.Occupancy[i] = 0
-	}
+	clear(s.Fields.Occupancy)
 	for i := range s.Cargo.X {
 		if engine.CargoState(s.Cargo.State[i]) != engine.CargoAnchored {
 			continue
@@ -118,7 +116,7 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 			}
 
 			speed := s.Cargo.Vel[i]
-			curBin := s.BinOf(x)
+			curBin := bin
 			ti := s.TrackIndex(lane, curBin)
 			if s.Tracks.Broken[ti] != 0 {
 				speed *= 0.2
@@ -174,7 +172,6 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 
 	m.stepATP(s, dtf)
 	m.stepNMJ(s, dtf)
-	m.updateObservables(s)
 }
 
 func (m *Module) spawnFresh(s *engine.State, rng *engine.RNG) {
@@ -260,41 +257,4 @@ func (m *Module) stepNMJ(s *engine.State, dt float32) {
 	s.Obs.DyingBack = engine.Clamp01(s.Obs.DyingBack)
 	s.Obs.NMJHealth = engine.Clamp01(s.Obs.NMJHealth)
 	s.Obs.DistalATP = s.Fields.ATP[last]
-}
-
-func (m *Module) updateObservables(s *engine.State) {
-	var trackSum float32
-	for _, v := range s.Tracks.Integrity {
-		trackSum += v
-	}
-	if len(s.Tracks.Integrity) > 0 {
-		s.Obs.MeanTrackIntegrity = trackSum / float32(len(s.Tracks.Integrity))
-	}
-
-	var healthSum float32
-	for _, v := range s.Cargo.Health {
-		healthSum += v
-	}
-	if len(s.Cargo.Health) > 0 {
-		s.Obs.MeanMitoHealth = healthSum / float32(len(s.Cargo.Health))
-	}
-
-	lanes := s.Geometry.Lanes
-	bins := s.Geometry.Bins
-	jamBins := 0
-	for bin := 0; bin < bins; bin++ {
-		occupied := false
-		for lane := 0; lane < lanes; lane++ {
-			if s.Fields.Occupancy[lane*bins+bin] > 0 {
-				occupied = true
-				break
-			}
-		}
-		if occupied {
-			jamBins++
-		}
-	}
-	if bins > 0 {
-		s.Obs.JamDensity = float32(jamBins) / float32(bins)
-	}
 }

@@ -40,3 +40,19 @@
 - [DONE] Per-run rows are retained for the per-run CSV but excluded from status JSON.
 - [NOTE] The statistics pass adds a small post-run cost per cell; no hot-path allocation change
   was made in this phase.
+
+## 2026-12-07 Performance and Scale
+
+- [BASELINE] Before optimization: Step800 18.68 us/op; Observe800 4.45 us/op, 2 allocs, 864 B;
+  RunCell120s 219.1 ms/op, 89 allocs, 86.3 KB.
+- [DONE] Removed the per-tick duplicate telemetry observable pass from `bio.Step`; the means and
+  jam density are computed by `engine.ObserveState` at telemetry boundaries and at the end of each
+  sweep run.
+- [DONE] Removed the per-sample `make([]uint8, bins)` jam-density scratch allocation.
+- [DONE] Reused the already computed bin index for the current cargo bin and used `clear` for the
+  occupancy array.
+- [AFTER] Step800 14.09 us/op, 0 allocs; Observe800 4.32 us/op, 1 alloc, 448 B; RunCell120s
+  163.5 ms/op, 88 allocs, 85.9 KB.
+- [OBSERVED] 9x9x10 sweep: 810 runs, 120 s, 800 mitochondria, 40.0 s wall time with four workers.
+- [OBSERVED] KymoFrameJSON 5.33 us/op, 2 allocs, 9544 B; TelemetryJSON 1.77 us/op, 2 allocs,
+  1008 B.
