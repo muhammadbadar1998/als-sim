@@ -418,3 +418,15 @@ Tier: T2 execution on the existing T3 design.
 - [NOTE] No commit or Draft PR yet for this branch.
 - [2026-12-07] [DONE] Commit `4707560` pushed to `feat/global-sensitivity`. Draft PR:
   https://github.com/muhammadbadar1998/als-sim/pull/14.
+
+## 2026-12-07 Sobol Sensitivity
+
+- [DONE] Added Saltelli Sobol indices over eight key mechanism parameters, exposed in Explore
+  and via `POST /api/sensitivity/sobol`.
+- [FIXED] Corrected the AB construction (B with A column) and the `f0² = mean(A·B)` estimator;
+  added a dominant-variable regression test.
+- [OBSERVED] 64-base-sample screen: 640 runs in 145.2 s. First-order sum 0.872. Top totals:
+  `stmn2` 0.756, `fusion_rate` 0.545, `snph_release` 0.540, `snph_anchor` 0.498.
+- [FINDING] Sobol remains noisy at this sample size (`track_repair` total is negative). Present
+  it as a prioritization screen, not a precise apportionment.
+- [NOTE] No commit yet for the Sobol changes on this branch.

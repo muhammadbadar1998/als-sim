@@ -408,6 +408,34 @@
           </table>
         </div>
       </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Sobol sensitivity</h2>
+          <span class="hint">Variance-based indices.</span>
+        </div>
+        <p class="hint">Saltelli A/B/AB sampling over the key mechanism parameters. Total-effect indices rank each parameter by the output variance it explains, including interactions. This is the stronger screening method; it is still within-model evidence.</p>
+        <form id="sens-sobol-form" class="formgrid">
+          <label for="sens-sobol-samples">Base samples<input id="sens-sobol-samples" type="number" min="16" max="64" step="1" value="32"></label>
+          <label for="sens-sobol-duration">Duration (s)<input id="sens-sobol-duration" type="number" min="1" max="600" step="1" value="120"></label>
+          <label for="sens-sobol-seed">Base seed<input id="sens-sobol-seed" type="number" min="1" step="1" value="1"></label>
+          <button id="btn-sens-sobol-start" class="btn primary span-all" type="submit">Run Sobol sensitivity</button>
+        </form>
+        <p class="status-line" id="sens-sobol-state" aria-live="polite">No Sobol sensitivity run yet.</p>
+        <div class="progresswrap">
+          <progress id="sens-sobol-progress" value="0" max="1" aria-label="Sobol sensitivity progress"></progress>
+          <span class="hint" id="sens-sobol-progress-label">idle</span>
+        </div>
+        <div class="btnrow">
+          <button id="btn-sens-sobol-cancel" class="btn danger" type="button" hidden>Cancel Sobol sensitivity</button>
+        </div>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">Rank</th><th scope="col">Parameter</th><th scope="col">Evidence</th><th scope="col">First order</th><th scope="col">Total effect</th></tr></thead>
+            <tbody id="sens-sobol-body"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <section class="tabpanel hidden" id="tab-runs" role="tabpanel" aria-labelledby="tab-runs-btn">

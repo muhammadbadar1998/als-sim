@@ -130,6 +130,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /api/eda/ablation", s.handleEDAAblation)
 	s.mux.HandleFunc("POST /api/sensitivity", s.handleSensitivity)
 	s.mux.HandleFunc("POST /api/sensitivity/global", s.handleSensitivityGlobal)
+	s.mux.HandleFunc("POST /api/sensitivity/sobol", s.handleSensitivitySobol)
 	s.mux.HandleFunc("GET /api/eda/latest", s.handleEDALatest)
 	s.mux.HandleFunc("GET /api/runs/{id}/eda.csv", s.handleRunEDACSV)
 	s.mux.HandleFunc("GET /api/runs/{id}/eda.md", s.handleRunEDAMarkdown)

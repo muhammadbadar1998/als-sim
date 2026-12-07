@@ -356,3 +356,13 @@ Verification ledger:
 - [NOTE] No commit or Draft PR yet for this branch.
 - [2026-12-07] [DONE] Commit `4707560` pushed to `feat/global-sensitivity`. Draft PR:
   https://github.com/muhammadbadar1998/als-sim/pull/14.
+
+## Sobol Sensitivity Done 2026-12-07
+
+- [DONE] Saltelli Sobol indices over key mechanism parameters with corrected estimator and
+  dominant-variable regression test.
+- [OBSERVED] 640 runs in 145.2 s; first-order sum 0.872. Ranking is a calibration screen,
+  not a precise apportionment.
+- [OPEN] Next rigor iteration: quasi-random Sobol sequences and larger base samples, then the
+  Phase 17 benchmark refresh.
+- [NOTE] No commit yet for the Sobol changes on this branch.

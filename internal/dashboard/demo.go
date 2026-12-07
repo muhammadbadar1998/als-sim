@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	demoMaxSteps    = 400
+	demoMaxSteps    = 800
 	demoMaxDuration = 600.0
 	demoMaxPace     = 16.0
 	demoChunkTicks  = 100
@@ -169,6 +169,7 @@ type DemoStatus struct {
 	EDA               *EDAResult               `json:"eda,omitempty"`
 	Sensitivity       *SensitivityResult       `json:"sensitivity,omitempty"`
 	GlobalSensitivity *GlobalSensitivityResult `json:"global_sensitivity,omitempty"`
+	Sobol             *SobolResult             `json:"sobol,omitempty"`
 	Error             string                   `json:"error,omitempty"`
 	Started           string                   `json:"started"`
 	Finished          string                   `json:"finished,omitempty"`
@@ -193,6 +194,7 @@ type DemoJob struct {
 	eda               *EDAResult
 	sensitivity       *SensitivityResult
 	globalSensitivity *GlobalSensitivityResult
+	sobol             *SobolResult
 	err               string
 	finished          time.Time
 	subs              map[chan DemoProgress]struct{}
@@ -694,12 +696,16 @@ func (j *DemoJob) finish(log *slog.Logger) {
 	j.eda = nil
 	j.sensitivity = nil
 	j.globalSensitivity = nil
+	j.sobol = nil
 	if j.label == "sensitivity" {
 		sensitivity := SummarizeSensitivity(j.results)
 		j.sensitivity = &sensitivity
 	} else if j.label == "sensitivity-global" {
 		globalSensitivity := SummarizeGlobalSensitivity(j.steps, j.results)
 		j.globalSensitivity = &globalSensitivity
+	} else if j.label == "sensitivity-sobol" {
+		sobol := SummarizeSobol(j.steps, j.results)
+		j.sobol = &sobol
 	} else {
 		for _, r := range j.results {
 			if r.Config != "" {
@@ -804,6 +810,12 @@ func (j *DemoJob) Snapshot() DemoStatus {
 		cp.Effects = append([]GlobalSensitivityEffect(nil), j.globalSensitivity.Effects...)
 		globalSensitivity = &cp
 	}
+	var sobol *SobolResult
+	if j.sobol != nil {
+		cp := *j.sobol
+		cp.Effects = append([]SobolEffect(nil), j.sobol.Effects...)
+		sobol = &cp
+	}
 	out := DemoStatus{
 		ID:                j.id,
 		Label:             j.label,
@@ -818,6 +830,7 @@ func (j *DemoJob) Snapshot() DemoStatus {
 		EDA:               eda,
 		Sensitivity:       sensitivity,
 		GlobalSensitivity: globalSensitivity,
+		Sobol:             sobol,
 		Error:             j.err,
 		Started:           j.started.Format(time.RFC3339),
 	}

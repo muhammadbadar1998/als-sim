@@ -840,6 +840,39 @@ func (s *Server) handleSensitivityGlobal(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, http.StatusAccepted, job.Snapshot())
 }
 
+func (s *Server) handleSensitivitySobol(w http.ResponseWriter, r *http.Request) {
+	raw, err := readAll(r, 1<<20)
+	if err != nil && !errors.Is(err, io.EOF) {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	var req struct {
+		BaseSamples int     `json:"base_samples"`
+		BaseSeed    int64   `json:"base_seed"`
+		DurationS   float64 `json:"duration_s"`
+	}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &req); err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+	}
+	job, err := s.demos.Start(SobolRequest(req.BaseSamples, req.BaseSeed, req.DurationS))
+	if errors.Is(err, ErrDemoBusy) {
+		writeError(w, http.StatusConflict, err)
+		return
+	}
+	if err != nil {
+		s.log.Warn("sobol sensitivity rejected", "component", "demo", "event", "sensitivity_sobol_reject",
+			"request_id", logging.RequestID(r.Context()), "err", err)
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	s.log.Info("sobol sensitivity started", "component", "demo", "event", "sensitivity_sobol_start",
+		"request_id", logging.RequestID(r.Context()), "demo_id", job.id, "steps", len(job.Snapshot().Steps))
+	writeJSON(w, http.StatusAccepted, job.Snapshot())
+}
+
 func (s *Server) handleEDALatest(w http.ResponseWriter, r *http.Request) {
 	store, ok := s.runStore(w)
 	if !ok {

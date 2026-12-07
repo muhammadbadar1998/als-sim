@@ -361,6 +361,17 @@ followed by literature-range motor speeds (`dynein_slow` -0.288, `kinesin_fast` 
 tempers the one-at-a-time ranking and does not support reading the goal as a claim that
 STMN2 alone dominates the joint parameter space.
 
+### Sobol variance-based sensitivity
+
+A Saltelli Sobol screen over eight key mechanism parameters decomposes distal ATP variance
+into first-order and total effects. The corrected estimator uses `f0² = mean(A·B)` and a
+dominant-variable regression test. A 64-base-sample screen completed 640 runs in 145.2 s.
+First-order indices sum to 0.872. Total effects rank `stmn2` (0.756), `fusion_rate` (0.545),
+`snph_release` (0.540), `snph_anchor` (0.498), and `track_catastrophe` (0.480) highest.
+`track_repair` is negative by total effect, so the ranking is a calibration-prioritization
+screen at this sample size, not a precise variance apportionment. The next rigor iteration
+should use quasi-random Sobol sequences and larger base samples.
+
 ### Bootstrap phase-boundary intervals
 
 Each sweep boundary point now carries a bootstrap 95% CI from 1000 deterministic binomial

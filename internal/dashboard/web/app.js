@@ -49,6 +49,14 @@ const state = {
     applied: null,
     result: null,
   },
+  sobol: {
+    id: null,
+    es: null,
+    timer: null,
+    running: false,
+    applied: null,
+    result: null,
+  },
   demo: {
     id: null,
     es: null,
@@ -1312,6 +1320,7 @@ function setDemoBusy(busy) {
     'btn-validation-run', 'btn-eda-start', 'eda-seeds', 'eda-duration', 'eda-seed', 'eda-scenario',
     'btn-sens-start', 'sens-seeds', 'sens-duration', 'sens-seed',
     'btn-sens-global-start', 'sens-global-samples', 'sens-global-duration', 'sens-global-seed',
+    'btn-sens-sobol-start', 'sens-sobol-samples', 'sens-sobol-duration', 'sens-sobol-seed',
   ];
   for (const id of ids) {
     const el = $(id);
@@ -1328,6 +1337,8 @@ function setDemoBusy(busy) {
   if (sensCancel) sensCancel.hidden = !busy;
   const sensGlobalCancel = $('btn-sens-global-cancel');
   if (sensGlobalCancel) sensGlobalCancel.hidden = !busy;
+  const sobolCancel = $('btn-sens-sobol-cancel');
+  if (sobolCancel) sobolCancel.hidden = !busy;
   updateDemoButtons();
 }
 
@@ -1897,6 +1908,19 @@ async function resumeActiveDemo() {
     if (r.status === 204 || !r.ok) return;
     const st = await r.json();
     if (!st || !st.id) return;
+    if (st.label === 'sensitivity-sobol') {
+      state.sobol.id = st.id;
+      state.sobol.running = st.status === 'running';
+      setDemoBusy(state.sobol.running);
+      updateSobolProgress(st);
+      if (st.status === 'running') {
+        subscribeSobol(st.id);
+      } else if (state.sobol.applied !== st.id) {
+        state.sobol.applied = st.id;
+        applySobolResults(st);
+      }
+      return;
+    }
     if (st.label === 'sensitivity-global') {
       state.sensGlobal.id = st.id;
       state.sensGlobal.running = st.status === 'running';
@@ -2980,6 +3004,153 @@ async function cancelGlobalSensitivity() {
   }
 }
 
+function renderSobol() {
+  const body = $('sens-sobol-body');
+  if (!body) return;
+  const res = state.sobol.result;
+  const effects = res && Array.isArray(res.effects) ? res.effects : [];
+  body.textContent = '';
+  if (effects.length === 0) {
+    emptyBody('sens-sobol-body', 5, 'No Sobol sensitivity run yet.');
+    if (!state.sobol.running) setStatus('sens-sobol-state', 'No Sobol sensitivity run yet.', null);
+    return;
+  }
+  effects.forEach((e, i) => {
+    const tr = document.createElement('tr');
+    const vals = [
+      String(i + 1),
+      e.label + (e.unit ? ' (' + e.unit + ')' : ''),
+      e.evidence_class || '-',
+      fix(e.first_order, 3),
+      fix(e.total_effect, 3),
+    ];
+    for (const v of vals) {
+      const td = document.createElement('td');
+      td.className = 'num';
+      td.textContent = v;
+      tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  });
+  if (!state.sobol.running) {
+    setStatus('sens-sobol-state', 'Sobol sensitivity complete: ' + (res.base_samples || 0) + ' base samples, ' + (res.runs || 0) + ' runs.', 'ok');
+  }
+}
+
+function updateSobolProgress(p) {
+  if (!p) return;
+  const bar = $('sens-sobol-progress');
+  const label = $('sens-sobol-progress-label');
+  const total = Math.max(1, Number(p.total) || 1);
+  const done = Math.max(0, Number(p.done) || 0);
+  if (bar) {
+    bar.max = 1;
+    bar.value = p.status === 'done' ? 1 : Math.min(1, done / total);
+  }
+  if (label) {
+    if (p.status === 'done') label.textContent = 'complete';
+    else if (p.status === 'cancelled') label.textContent = 'cancelled';
+    else if (p.status === 'error') label.textContent = 'error';
+    else label.textContent = 'step ' + Math.min(total, done + 1) + ' of ' + total;
+  }
+}
+
+function closeSobolStream() {
+  if (state.sobol.timer) {
+    clearInterval(state.sobol.timer);
+    state.sobol.timer = null;
+  }
+  if (state.sobol.es) {
+    state.sobol.es.close();
+    state.sobol.es = null;
+  }
+}
+
+function applySobolResults(st) {
+  if (!st || !st.sobol) return;
+  state.sobol.result = st.sobol;
+  renderSobol();
+}
+
+async function pollSobol(id) {
+  try {
+    const st = await getJSON('/api/demo/' + encodeURIComponent(id));
+    if (state.sobol.id !== id) return;
+    updateSobolProgress(st);
+    if (st.status === 'running') return;
+    closeSobolStream();
+    if (state.sobol.applied === st.id) return;
+    state.sobol.applied = st.id;
+    state.sobol.running = false;
+    setDemoBusy(false);
+    applySobolResults(st);
+    if (st.status === 'done') {
+      setStatus('sens-sobol-state', 'Sobol sensitivity complete: ' + (st.total || st.done || 0) + ' runs.', 'ok');
+    } else if (st.status === 'cancelled') {
+      setStatus('sens-sobol-state', 'Sobol sensitivity cancelled.', null);
+    } else {
+      setStatus('sens-sobol-state', 'Sobol sensitivity error: ' + (st.error || 'unknown'), 'error');
+    }
+  } catch (e) {
+    setStatus('sens-sobol-state', 'Sobol sensitivity status unavailable: ' + e.message, 'error');
+  }
+}
+
+function subscribeSobol(id) {
+  closeSobolStream();
+  const es = new EventSource('/api/demo/' + encodeURIComponent(id) + '/events');
+  state.sobol.es = es;
+  es.addEventListener('progress', (ev) => {
+    try {
+      const p = JSON.parse(ev.data);
+      updateSobolProgress(p);
+      if (p.phase === 'start') setStatus('sens-sobol-state', 'Running ' + (p.current || 'Sobol sensitivity') + '...', null);
+    } catch (e) {
+      /* ignore malformed frame */
+    }
+  });
+  es.onerror = () => {
+    /* polling covers completion */
+  };
+  state.sobol.timer = setInterval(() => pollSobol(id), 600);
+  pollSobol(id);
+}
+
+async function startSobolSensitivity(ev) {
+  if (ev) ev.preventDefault();
+  if (state.sobol.running || state.sens.running || state.sensGlobal.running || state.eda.running || state.demo.running) return;
+  const samples = Math.min(64, Math.max(16, parseInt($('sens-sobol-samples').value, 10) || 32));
+  const duration = Math.min(600, Math.max(1, parseFloat($('sens-sobol-duration').value) || 120));
+  const baseSeed = Math.max(1, parseInt($('sens-sobol-seed').value, 10) || 1);
+  closeSobolStream();
+  state.sobol.id = null;
+  state.sobol.applied = null;
+  state.sobol.result = null;
+  renderSobol();
+  try {
+    setDemoBusy(true);
+    state.sobol.running = true;
+    const job = await postJSON('/api/sensitivity/sobol', { base_samples: samples, base_seed: baseSeed, duration_s: duration });
+    state.sobol.id = job.id;
+    subscribeSobol(job.id);
+    setStatus('sens-sobol-state', 'Running Sobol sensitivity: ' + samples + ' base samples over key parameters...', null);
+  } catch (e) {
+    state.sobol.running = false;
+    setDemoBusy(false);
+    setStatus('sens-sobol-state', 'Sobol sensitivity failed to start: ' + e.message, 'error');
+  }
+}
+
+async function cancelSobolSensitivity() {
+  if (!state.sobol.id) return;
+  try {
+    await postJSON('/api/demo/' + encodeURIComponent(state.sobol.id) + '/cancel', {});
+    setStatus('sens-sobol-state', 'Cancelling Sobol sensitivity...', null);
+  } catch (e) {
+    setStatus('sens-sobol-state', 'Cancel failed: ' + e.message, 'error');
+  }
+}
+
 const RUN_KIND_SWEEP = 'sweep';
 const RUN_KIND_COMPARISON = 'comparison';
 
@@ -3546,6 +3717,8 @@ function init() {
   $('btn-sens-cancel').addEventListener('click', cancelSensitivity);
   $('sens-global-form').addEventListener('submit', startGlobalSensitivity);
   $('btn-sens-global-cancel').addEventListener('click', cancelGlobalSensitivity);
+  $('sens-sobol-form').addEventListener('submit', startSobolSensitivity);
+  $('btn-sens-sobol-cancel').addEventListener('click', cancelSobolSensitivity);
   $('eda-scenario').addEventListener('change', (ev) => {
     state.eda.scenario = ev.target.value;
     drawEDADistribution();
@@ -3564,6 +3737,7 @@ function init() {
   renderEDA();
   renderSensitivity();
   renderGlobalSensitivity();
+  renderSobol();
   setDemoStep(0);
   updateThresholdLabels();
   loadInitial();
