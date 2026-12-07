@@ -337,3 +337,5 @@ Verification ledger:
 - [OPEN] Next methodology work: bootstrap phase-boundary intervals, stronger global sensitivity,
   and the Phase 17 benchmark refresh.
 - [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `8051ae5` pushed to `feat/demo-v2-goal-aligned`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/12.

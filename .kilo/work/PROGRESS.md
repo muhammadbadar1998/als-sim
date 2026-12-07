@@ -395,3 +395,5 @@ Tier: T2 execution on the existing T3 design.
   `bash scripts/verify.sh` -> `verify: ok`; dashboard smoke -> `dashboard smoke: ok`;
   UAT -> `dashboard uat: ok`.
 - [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `8051ae5` pushed to `feat/demo-v2-goal-aligned`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/12.
