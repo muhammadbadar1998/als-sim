@@ -338,3 +338,5 @@ Tier: T2 execution on the existing T3 design.
 - [NOTE] No commit or Draft PR yet for this branch.
 - [OPEN] Goal-definition gate after this EDA: present candidate goal statements with the
   observed evidence before any demo or README goal rewrite.
+- [2026-12-07] [DONE] Commit `4540774` pushed to `feat/eda-explore`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/8.

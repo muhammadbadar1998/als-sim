@@ -291,3 +291,5 @@ Verification ledger:
 - [OPEN] Goal-definition gate: present the candidate goal statements with this evidence
   before any demo or README goal rewrite.
 - [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `4540774` pushed to `feat/eda-explore`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/8.
