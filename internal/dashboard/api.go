@@ -1,0 +1,375 @@
+package dashboard
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/muadba/als-sim/internal/engine"
+	"github.com/muadba/als-sim/internal/sim"
+)
+
+func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":       true,
+		"version":  Version,
+		"uptime_s": time.Since(s.started).Seconds(),
+		"clients":  s.hub.Clients(),
+	})
+}
+
+func (s *Server) handleVersion(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"version": Version,
+		"module":  s.runner.ModuleInfo(),
+	})
+}
+
+func (s *Server) handleState(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, s.runner.StateView())
+}
+
+func (s *Server) handleParamsGet(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"module": s.runner.ModuleInfo(),
+		"specs":  s.runner.Specs(),
+		"values": s.runner.Params(),
+	})
+}
+
+func (s *Server) handleParamsPost(w http.ResponseWriter, r *http.Request) {
+	p, err := decodeParams(r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	if err := s.runner.SetParams(p); err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status": s.runner.Status(),
+		"values": s.runner.Params(),
+	})
+}
+
+func (s *Server) handlePresetGet(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"version": Version,
+		"params":  s.runner.Params(),
+		"specs":   s.runner.Specs(),
+	})
+}
+
+func (s *Server) handlePresetPost(w http.ResponseWriter, r *http.Request) {
+	p, err := decodeParams(r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	if err := s.runner.SetParams(p); err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"params": s.runner.Params()})
+}
+
+func (s *Server) handleControl(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Action  string  `json:"action"`
+		Speed   float64 `json:"speed"`
+		Seed    int64   `json:"seed"`
+		Seconds float64 `json:"seconds"`
+	}
+	raw, err := readAll(r, 1<<20)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	if err := json.Unmarshal(raw, &req); err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	switch req.Action {
+	case "play":
+		s.runner.Play()
+	case "pause":
+		s.runner.Pause()
+	case "step":
+		s.runner.Pause()
+		secs := req.Seconds
+		if secs <= 0 {
+			secs = 0.1
+		}
+		ticks := int(math.Round(secs / 0.01))
+		if ticks < 1 {
+			ticks = 1
+		}
+		s.runner.StepTicks(ticks)
+	case "reset":
+		s.runner.Reset()
+	case "speed":
+		s.runner.SetSpeed(req.Speed)
+	case "seed":
+		s.runner.SetSeed(req.Seed)
+	default:
+		writeError(w, http.StatusBadRequest, fmt.Errorf("unknown action %q", req.Action))
+		return
+	}
+	writeJSON(w, http.StatusOK, s.runner.StateView())
+}
+
+func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		writeError(w, http.StatusInternalServerError, fmt.Errorf("streaming unsupported"))
+		return
+	}
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	w.Header().Set("X-Accel-Buffering", "no")
+	w.WriteHeader(http.StatusOK)
+
+	ch := s.hub.Subscribe()
+	defer s.hub.Unsubscribe(ch)
+
+	if err := writeSSE(w, flusher, "hello", map[string]any{"version": Version, "module": s.runner.ModuleInfo()}); err != nil {
+		return
+	}
+	if err := writeSSE(w, flusher, "status", s.runner.Status()); err != nil {
+		return
+	}
+	if err := writeSSE(w, flusher, "telemetry", s.runner.Telemetry()); err != nil {
+		return
+	}
+	for _, f := range s.runner.KymoRecent(300) {
+		if err := writeSSE(w, flusher, "kymo", f); err != nil {
+			return
+		}
+	}
+	flusher.Flush()
+
+	keepalive := time.NewTicker(15 * time.Second)
+	defer keepalive.Stop()
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case ev, ok := <-ch:
+			if !ok {
+				return
+			}
+			if _, err := fmt.Fprintf(w, "event: %s\ndata: %s\n\n", ev.Name, ev.Data); err != nil {
+				return
+			}
+			flusher.Flush()
+		case <-keepalive.C:
+			if _, err := fmt.Fprint(w, ": keepalive\n\n"); err != nil {
+				return
+			}
+			flusher.Flush()
+		}
+	}
+}
+
+func (s *Server) handleKymograph(w http.ResponseWriter, r *http.Request) {
+	limit := queryInt(r, "limit", 600)
+	if limit < 1 {
+		limit = 1
+	}
+	if limit > 2000 {
+		limit = 2000
+	}
+	frames := s.runner.KymoRecent(limit)
+	from := queryInt64(r, "from", -1)
+	to := queryInt64(r, "to", -1)
+	if from >= 0 || to >= 0 {
+		filtered := frames[:0]
+		for _, f := range frames {
+			if from >= 0 && f.Step < from {
+				continue
+			}
+			if to >= 0 && f.Step > to {
+				continue
+			}
+			filtered = append(filtered, f)
+		}
+		frames = filtered
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"frames": frames})
+}
+
+func (s *Server) handleWork(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, ParseWorkDir(s.cfg.WorkDir))
+}
+
+func (s *Server) handleWorkDoc(w http.ResponseWriter, r *http.Request) {
+	name := strings.ToUpper(strings.TrimSpace(r.PathValue("name")))
+	allowed := false
+	for _, n := range WorkNames {
+		if n == name {
+			allowed = true
+			break
+		}
+	}
+	if !allowed {
+		writeError(w, http.StatusNotFound, fmt.Errorf("unknown work document %q", name))
+		return
+	}
+	bundle := ParseWorkDir(s.cfg.WorkDir)
+	doc, ok := bundle.Files[name]
+	if !ok || doc.Err != "" {
+		writeError(w, http.StatusNotFound, fmt.Errorf("work document %q is missing", name))
+		return
+	}
+	writeJSON(w, http.StatusOK, doc)
+}
+
+func (s *Server) handleSweepStart(w http.ResponseWriter, r *http.Request) {
+	raw, err := readAll(r, 1<<20)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	var cfg sim.SweepConfig
+	if err := json.Unmarshal(raw, &cfg); err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	job := s.sweeps.Start(cfg)
+	writeJSON(w, http.StatusAccepted, job.Snapshot())
+}
+
+func (s *Server) handleSweepStatus(w http.ResponseWriter, r *http.Request) {
+	job, ok := s.sweeps.Get(r.PathValue("id"))
+	if !ok {
+		writeError(w, http.StatusNotFound, fmt.Errorf("sweep not found"))
+		return
+	}
+	writeJSON(w, http.StatusOK, job.Snapshot())
+}
+
+func (s *Server) handleSweepEvents(w http.ResponseWriter, r *http.Request) {
+	job, ok := s.sweeps.Get(r.PathValue("id"))
+	if !ok {
+		writeError(w, http.StatusNotFound, fmt.Errorf("sweep not found"))
+		return
+	}
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		writeError(w, http.StatusInternalServerError, fmt.Errorf("streaming unsupported"))
+		return
+	}
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	w.WriteHeader(http.StatusOK)
+
+	if err := writeSSE(w, flusher, "progress", job.Progress()); err != nil {
+		return
+	}
+	if job.Progress().Status != "running" {
+		return
+	}
+	ch, unsubscribe := job.Subscribe()
+	defer unsubscribe()
+	keepalive := time.NewTicker(15 * time.Second)
+	defer keepalive.Stop()
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case ev, ok := <-ch:
+			if !ok {
+				return
+			}
+			if err := writeSSE(w, flusher, "progress", ev); err != nil {
+				return
+			}
+			if ev.Status != "running" {
+				return
+			}
+		case <-keepalive.C:
+			if _, err := fmt.Fprint(w, ": keepalive\n\n"); err != nil {
+				return
+			}
+			flusher.Flush()
+		}
+	}
+}
+
+func (s *Server) handleSweepCSV(w http.ResponseWriter, r *http.Request) {
+	job, ok := s.sweeps.Get(r.PathValue("id"))
+	if !ok {
+		writeError(w, http.StatusNotFound, fmt.Errorf("sweep not found"))
+		return
+	}
+	if job.Progress().Status != "done" {
+		writeError(w, http.StatusConflict, fmt.Errorf("sweep not complete"))
+		return
+	}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", job.id+".csv"))
+	if err := job.WriteCSV(w); err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+	}
+}
+
+func decodeParams(r *http.Request) (engine.Params, error) {
+	raw, err := readAll(r, 1<<20)
+	if err != nil {
+		return nil, err
+	}
+	var wrap struct {
+		Params engine.Params `json:"params"`
+	}
+	if err := json.Unmarshal(raw, &wrap); err == nil && wrap.Params != nil {
+		return wrap.Params, nil
+	}
+	var direct engine.Params
+	if err := json.Unmarshal(raw, &direct); err != nil {
+		return nil, err
+	}
+	return direct, nil
+}
+
+func writeSSE(w http.ResponseWriter, f http.Flusher, name string, v any) error {
+	data, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	if _, err := fmt.Fprintf(w, "event: %s\ndata: %s\n\n", name, data); err != nil {
+		return err
+	}
+	f.Flush()
+	return nil
+}
+
+func queryInt(r *http.Request, key string, def int) int {
+	raw := r.URL.Query().Get(key)
+	if raw == "" {
+		return def
+	}
+	v, err := strconv.Atoi(raw)
+	if err != nil {
+		return def
+	}
+	return v
+}
+
+func queryInt64(r *http.Request, key string, def int64) int64 {
+	raw := r.URL.Query().Get(key)
+	if raw == "" {
+		return def
+	}
+	v, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil {
+		return def
+	}
+	return v
+}

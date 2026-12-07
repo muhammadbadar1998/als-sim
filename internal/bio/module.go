@@ -1,0 +1,122 @@
+package bio
+
+import (
+	"math"
+
+	"github.com/muadba/als-sim/internal/engine"
+)
+
+const basalATP = float32(3.0)
+
+// Module implements the ALS axonal transport and energy-starvation model.
+type Module struct {
+	p   BioParams
+	raw engine.Params
+}
+
+// New constructs the module with default parameters.
+func New() *Module {
+	m := &Module{}
+	_ = m.SetParams(m.DefaultParams())
+	return m
+}
+
+// ID returns the module identifier.
+func (m *Module) ID() engine.ModuleID { return engine.ModuleALS }
+
+// Info returns static module metadata.
+func (m *Module) Info() engine.ModuleInfo {
+	return engine.ModuleInfo{
+		ID:          engine.ModuleALS,
+		Name:        "Axonal Transport and Energy Starvation",
+		Short:       "ALS axon",
+		Description: "STMN2-mediated microtubule integrity and SNPH-mediated mitochondrial anchoring govern distal NMJ ATP survival.",
+	}
+}
+
+// NewState allocates the SoA state for the current geometry and population.
+func (m *Module) NewState() *engine.State {
+	binUM := float32(5.0)
+	bins := int(math.Floor(m.p.AxonLength / float64(binUM)))
+	if bins < 2 {
+		bins = 2
+	}
+	g := engine.Geometry{
+		LengthUM: float32(m.p.AxonLength),
+		Lanes:    m.p.Lanes,
+		Bins:     bins,
+		BinUM:    binUM,
+	}
+	return engine.NewState(g, m.p.MitoCount)
+}
+
+// Init seeds tracks, ATP, and a spatially distributed mitochondrial population.
+func (m *Module) Init(s *engine.State, rng *engine.RNG) {
+	for i := range s.Tracks.Integrity {
+		s.Tracks.Integrity[i] = 1
+		s.Tracks.Broken[i] = 0
+		s.Tracks.Repair[i] = 0
+	}
+	for i := range s.Fields.ATP {
+		s.Fields.ATP[i] = basalATP
+		s.Fields.ATPTemp[i] = basalATP
+	}
+	for i := range s.Fields.Occupancy {
+		s.Fields.Occupancy[i] = 0
+	}
+
+	s.Obs.NMJHealth = 1
+	s.Obs.DyingBack = 0
+	s.Obs.Recycled = 0
+	s.Obs.Spawned = int32(m.p.MitoCount)
+
+	for i := 0; i < m.p.MitoCount; i++ {
+		lane := uint8(rng.IntN(s.Geometry.Lanes))
+		x := rng.Float32() * s.Geometry.LengthUM * 0.98
+		health := 0.65 + 0.35*rng.Float32()
+		state := engine.CargoAnterograde
+		motor := engine.MotorKinesin
+		if rng.Float64() < 0.45 {
+			state = engine.CargoRetrograde
+			motor = engine.MotorDynein
+		}
+		timer := float32(0)
+		if rng.Float64() < m.p.SNPHAnchor*0.18 {
+			state = engine.CargoAnchored
+			motor = engine.MotorNone
+			timer = float32(0.5 + 4*rng.Float64())
+		}
+		s.AddCargo(engine.Cargo{
+			X:      x,
+			Lane:   lane,
+			Health: health,
+			State:  state,
+			Vel:    0,
+			SNPH:   float32(m.p.SNPHAnchor),
+			Motor:  motor,
+			Timer:  timer,
+		})
+	}
+	s.Obs.DistalATP = s.Fields.ATP[s.Geometry.Bins-1]
+	s.Obs.MeanTrackIntegrity = 1
+	s.Obs.MeanMitoHealth = 0.82
+}
+
+// Snapshot returns a deep state copy.
+func (m *Module) Snapshot(s *engine.State) engine.Snapshot {
+	return engine.Snapshot{State: s.Clone()}
+}
+
+// Restore copies a snapshot back into the live state pointer.
+func (m *Module) Restore(s *engine.State, snap engine.Snapshot) error {
+	if snap.State == nil {
+		return nil
+	}
+	*s = *snap.State.Clone()
+	return nil
+}
+
+// Observe returns the current telemetry.
+func (m *Module) Observe(s *engine.State) engine.Telemetry {
+	return engine.ObserveState(s)
+}

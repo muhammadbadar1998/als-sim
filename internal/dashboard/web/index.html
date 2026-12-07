@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ALS Axon Lab</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skiplink" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>ALS Axon Lab</h1>
+      <p class="tagline">Deterministic axonal transport and NMJ energy model</p>
+    </div>
+    <div class="conn" id="conn" role="status" aria-live="polite">Connecting</div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Dashboard views">
+    <button class="tab is-active" role="tab" id="tab-live-btn" aria-controls="tab-live" aria-selected="true" data-tab="live" type="button">Live simulation</button>
+    <button class="tab" role="tab" id="tab-config-btn" aria-controls="tab-config" aria-selected="false" data-tab="config" type="button">Config and sweep</button>
+    <button class="tab" role="tab" id="tab-engineering-btn" aria-controls="tab-engineering" aria-selected="false" data-tab="engineering" type="button">Engineering progress</button>
+  </nav>
+
+  <main id="main">
+    <section class="tabpanel" id="tab-live" role="tabpanel" aria-labelledby="tab-live-btn">
+      <div class="toolbar">
+        <button id="btn-play" class="btn primary" type="button">Pause</button>
+        <button id="btn-step" class="btn" type="button">Step</button>
+        <button id="btn-reset" class="btn" type="button">Reset</button>
+        <label class="field inline" for="speed">Speed <span id="speed-label" class="mono">1.0x</span>
+          <input id="speed" type="range" min="0.1" max="4" step="0.1" value="1">
+        </label>
+        <label class="field inline" for="seed">Seed
+          <input id="seed" type="number" min="1" step="1" value="1">
+        </label>
+        <button id="btn-seed" class="btn" type="button">Apply seed</button>
+        <span class="clock mono" id="clock">t 0.00 s - step 0</span>
+      </div>
+
+      <p class="status-line" id="live-state" aria-live="polite">Loading simulation</p>
+
+      <div class="stat-row">
+        <article class="stat"><span class="stat-label">Distal NMJ ATP</span><span class="stat-value mono" id="stat-atp">0.000</span></article>
+        <article class="stat"><span class="stat-label">NMJ health</span><span class="stat-value mono" id="stat-nmj">0.000</span></article>
+        <article class="stat"><span class="stat-label">Dying back</span><span class="stat-value mono" id="stat-db">0.000</span></article>
+        <article class="stat"><span class="stat-label">Mean track integrity</span><span class="stat-value mono" id="stat-int">0.000</span></article>
+        <article class="stat"><span class="stat-label">Jam density</span><span class="stat-value mono" id="stat-jam">0.000</span></article>
+        <article class="stat"><span class="stat-label">Mean mito health</span><span class="stat-value mono" id="stat-mh">0.000</span></article>
+        <article class="stat"><span class="stat-label">Mitochondria</span><span class="stat-value mono" id="stat-count">0</span></article>
+      </div>
+
+      <div class="grid two">
+        <figure class="panel">
+          <figcaption>Axon lanes and cargo <span class="hint">track integrity shades, cargo state overlays</span></figcaption>
+          <canvas id="axon" width="1000" height="160" aria-label="Current axon frame by lane and bin"></canvas>
+          <div class="legend">
+            <span><i class="swatch s-anterograde"></i>Anterograde</span>
+            <span><i class="swatch s-anchored"></i>Anchored</span>
+            <span><i class="swatch s-jammed"></i>Jammed</span>
+          </div>
+        </figure>
+        <figure class="panel">
+          <figcaption>Kymograph <span class="hint">x position, y time, newest at the bottom</span></figcaption>
+          <canvas id="kymo" width="1000" height="360" aria-label="Kymograph of cargo position over time"></canvas>
+        </figure>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span>Recorded frames</span><span id="scrub-label" class="hint">following live</span></div>
+        <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Scrub recorded frames" disabled>
+      </div>
+
+      <div class="grid three">
+        <figure class="panel"><figcaption>Distal NMJ ATP</figcaption><canvas id="chart-atp" width="360" height="110" aria-label="Distal NMJ ATP over samples"></canvas></figure>
+        <figure class="panel"><figcaption>Mean track integrity</figcaption><canvas id="chart-int" width="360" height="110" aria-label="Mean track integrity over samples"></canvas></figure>
+        <figure class="panel"><figcaption>Jam density</figcaption><canvas id="chart-jam" width="360" height="110" aria-label="Jam density over samples"></canvas></figure>
+      </div>
+    </section>
+
+    <section class="tabpanel hidden" id="tab-config" role="tabpanel" aria-labelledby="tab-config-btn">
+      <div class="grid two align-start">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Parameters</h2>
+            <div class="btnrow">
+              <button id="btn-apply" class="btn primary" type="button">Apply</button>
+              <button id="btn-defaults" class="btn" type="button">Defaults</button>
+              <button id="btn-export" class="btn" type="button">Export JSON</button>
+              <label class="btn file" for="import">Import JSON<input id="import" type="file" accept="application/json, .json" hidden></label>
+            </div>
+          </div>
+          <p class="status-line" id="params-state" aria-live="polite">Loading parameters</p>
+          <div id="params"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>STMN2 x SNPH sweep</h2></div>
+          <p class="hint">Runs a grid of independent simulators and reports distal NMJ ATP for each cell.</p>
+          <form id="sweep-form" class="formgrid">
+            <label for="sw-stmn2-min">STMN2 min<input id="sw-stmn2-min" type="number" min="0" max="1" step="0.05" value="0.2"></label>
+            <label for="sw-stmn2-max">STMN2 max<input id="sw-stmn2-max" type="number" min="0" max="1" step="0.05" value="0.8"></label>
+            <label for="sw-stmn2-steps">STMN2 steps<input id="sw-stmn2-steps" type="number" min="2" max="25" step="1" value="5"></label>
+            <label for="sw-snph-min">SNPH min<input id="sw-snph-min" type="number" min="0" max="1" step="0.05" value="0.2"></label>
+            <label for="sw-snph-max">SNPH max<input id="sw-snph-max" type="number" min="0" max="1" step="0.05" value="0.8"></label>
+            <label for="sw-snph-steps">SNPH steps<input id="sw-snph-steps" type="number" min="2" max="25" step="1" value="5"></label>
+            <label for="sw-duration">Duration (s)<input id="sw-duration" type="number" min="1" max="600" step="1" value="30"></label>
+            <label for="sw-seed">Seed<input id="sw-seed" type="number" min="1" step="1" value="7"></label>
+            <label for="sw-mito">Initial mitochondria<input id="sw-mito" type="number" min="50" max="5000" step="50" value="300"></label>
+            <button id="btn-sweep" class="btn primary span-all" type="submit">Start sweep</button>
+          </form>
+          <p class="status-line" id="sweep-state" aria-live="polite">No sweep yet.</p>
+          <progress id="sweep-progress" value="0" max="1" aria-label="Sweep progress"></progress>
+          <figure class="heatwrap">
+            <canvas id="heatmap" width="520" height="420" aria-label="Phase diagram of distal NMJ ATP across STMN2 and SNPH"></canvas>
+            <div class="heat-legend"><span>Low ATP</span><span class="legend-bar" aria-hidden="true"></span><span>High ATP</span></div>
+          </figure>
+          <a id="csv-link" class="btn" href="#" hidden>Download CSV</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="tabpanel hidden" id="tab-engineering" role="tabpanel" aria-labelledby="tab-engineering-btn">
+      <div class="panel">
+        <div class="panel-head"><h2>Milestones</h2><button id="btn-work-refresh" class="btn" type="button">Refresh</button></div>
+        <p class="status-line" id="work-state" aria-live="polite">Loading work docs</p>
+        <div id="milestones" class="milestones"></div>
+      </div>
+      <div class="panel">
+        <div class="docnav" id="docnav" role="tablist" aria-label="Work documents"></div>
+        <div id="work-doc" class="workdoc"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Draft without direction. Dials ENERGY 1 / RHYTHM 1 / MOTION 1.</span>
+    <span id="version" class="hint"></span>
+  </footer>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

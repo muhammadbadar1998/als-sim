@@ -1,0 +1,503 @@
+package dashboard_test
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/muadba/als-sim/internal/bio"
+	"github.com/muadba/als-sim/internal/dashboard"
+	"github.com/muadba/als-sim/internal/engine"
+)
+
+func writeWorkDocs(t *testing.T, dir string) {
+	t.Helper()
+	docs := map[string]string{
+		"PLAN": `# Plan
+
+## Milestones
+
+- [x] **M0: Bootstrap.** harness
+- [ ] **M1: Dashboard.** views
+
+## Notes
+
+- append only
+`,
+		"PROGRESS":        "# Progress\n\n- [x] started\n",
+		"ISSUES":          "# Issues\n\n- none\n",
+		"OPTIMIZATIONS":   "# Optimizations\n\n- none\n",
+		"SIMPLIFICATIONS": "# Simplifications\n\n- none\n",
+		"ABSTRACTIONS":    "# Abstractions\n\n- none\n",
+	}
+	for name, body := range docs {
+		if err := os.WriteFile(filepath.Join(dir, name+".md"), []byte(body), 0o644); err != nil {
+			t.Fatalf("write %s: %v", name, err)
+		}
+	}
+}
+
+func newTestServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	dir := t.TempDir()
+	writeWorkDocs(t, dir)
+	runner, err := engine.NewRunner(bio.New(), engine.DefaultConfig(5))
+	if err != nil {
+		t.Fatalf("runner: %v", err)
+	}
+	srv := dashboard.New(runner, dashboard.Config{WorkDir: dir})
+	ts := httptest.NewServer(srv.Handler())
+	t.Cleanup(ts.Close)
+	return ts
+}
+
+func getJSON(t *testing.T, client *http.Client, url string, out any) int {
+	t.Helper()
+	resp, err := client.Get(url)
+	if err != nil {
+		t.Fatalf("GET %s: %v", url, err)
+	}
+	defer resp.Body.Close()
+	if out != nil && resp.StatusCode < 300 {
+		if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+			t.Fatalf("decode %s: %v", url, err)
+		}
+	}
+	return resp.StatusCode
+}
+
+func postJSON(t *testing.T, client *http.Client, url string, body any, out any) int {
+	t.Helper()
+	raw, err := json.Marshal(body)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	resp, err := client.Post(url, "application/json", strings.NewReader(string(raw)))
+	if err != nil {
+		t.Fatalf("POST %s: %v", url, err)
+	}
+	defer resp.Body.Close()
+	if out != nil && resp.StatusCode < 300 {
+		if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+			t.Fatalf("decode %s: %v", url, err)
+		}
+	}
+	return resp.StatusCode
+}
+
+func TestRenderMarkdown(t *testing.T) {
+	md := "# Title\n\n- [x] done\n- [ ] open\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n**bold** `code` [x](https://example.com) <script>alert(1)</script>\n\n[bad](javascript:alert(1))"
+	html, boxes, done := dashboard.RenderMarkdown(md)
+	if boxes != 2 || done != 1 {
+		t.Fatalf("checkbox totals: boxes=%d done=%d", boxes, done)
+	}
+	for _, want := range []string{
+		"<h1>Title</h1>",
+		`checked`,
+		"<table>",
+		"<strong>bold</strong>",
+		"<code>code</code>",
+		`href="https://example.com"`,
+		"&lt;script&gt;",
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("rendered HTML missing %q", want)
+		}
+	}
+	if strings.Contains(html, `href="javascript:`) {
+		t.Error("unsafe javascript URL was rendered as a link")
+	}
+}
+
+func TestParseMilestones(t *testing.T) {
+	md := "- [x] **M0: Bootstrap.** done\n- [ ] **M1: Views.** open\n- plain item\n"
+	ms := dashboard.ParseMilestones(md)
+	if len(ms) != 2 {
+		t.Fatalf("milestones: got %d want 2", len(ms))
+	}
+	if ms[0].Title != "M0: Bootstrap." || !ms[0].Done {
+		t.Fatalf("first milestone: %+v", ms[0])
+	}
+	if ms[1].Title != "M1: Views." || ms[1].Done {
+		t.Fatalf("second milestone: %+v", ms[1])
+	}
+}
+
+func TestWorkAPI(t *testing.T) {
+	ts := newTestServer(t)
+	client := ts.Client()
+	var bundle dashboard.WorkBundle
+	if code := getJSON(t, client, ts.URL+"/api/work", &bundle); code != http.StatusOK {
+		t.Fatalf("work status: %d", code)
+	}
+	if len(bundle.Files) != 6 {
+		t.Fatalf("files: got %d want 6", len(bundle.Files))
+	}
+	for _, name := range dashboard.WorkNames {
+		doc, ok := bundle.Files[name]
+		if !ok {
+			t.Fatalf("missing doc %q", name)
+		}
+		if doc.Err != "" {
+			t.Fatalf("doc %q error: %s", name, doc.Err)
+		}
+		if doc.HTML == "" {
+			t.Fatalf("doc %q has empty HTML", name)
+		}
+	}
+	if len(bundle.Milestones) != 2 {
+		t.Fatalf("milestones: got %d want 2", len(bundle.Milestones))
+	}
+	if bundle.Files["PLAN"].Checkboxes < 2 || bundle.Files["PLAN"].Done < 1 {
+		t.Fatalf("PLAN checkbox totals: %+v", bundle.Files["PLAN"])
+	}
+
+	var doc dashboard.WorkDoc
+	if code := getJSON(t, client, ts.URL+"/api/work/plan", &doc); code != http.StatusOK {
+		t.Fatalf("work doc status: %d", code)
+	}
+	if doc.Name != "PLAN" {
+		t.Fatalf("doc name: %q", doc.Name)
+	}
+	if code := getJSON(t, client, ts.URL+"/api/work/NOPE", nil); code != http.StatusNotFound {
+		t.Fatalf("unknown doc status: %d want 404", code)
+	}
+}
+
+func TestWorkDirMissing(t *testing.T) {
+	runner, err := engine.NewRunner(bio.New(), engine.DefaultConfig(1))
+	if err != nil {
+		t.Fatalf("runner: %v", err)
+	}
+	srv := dashboard.New(runner, dashboard.Config{WorkDir: filepath.Join(t.TempDir(), "missing")})
+	ts := httptest.NewServer(srv.Handler())
+	defer ts.Close()
+
+	var bundle dashboard.WorkBundle
+	if code := getJSON(t, ts.Client(), ts.URL+"/api/work", &bundle); code != http.StatusOK {
+		t.Fatalf("work status: %d", code)
+	}
+	if len(bundle.Files) != 6 {
+		t.Fatalf("files: got %d want 6", len(bundle.Files))
+	}
+	if bundle.Files["PLAN"].Err == "" {
+		t.Fatal("missing directory should mark docs with an error")
+	}
+	if code := getJSON(t, ts.Client(), ts.URL+"/api/work/PLAN", nil); code != http.StatusNotFound {
+		t.Fatalf("missing doc status: %d want 404", code)
+	}
+}
+
+func TestHealthVersionState(t *testing.T) {
+	ts := newTestServer(t)
+	client := ts.Client()
+
+	var health struct {
+		OK      bool   `json:"ok"`
+		Version string `json:"version"`
+	}
+	if code := getJSON(t, client, ts.URL+"/api/health", &health); code != http.StatusOK {
+		t.Fatalf("health status: %d", code)
+	}
+	if !health.OK || health.Version == "" {
+		t.Fatalf("health payload: %+v", health)
+	}
+
+	var version struct {
+		Version string            `json:"version"`
+		Module  engine.ModuleInfo `json:"module"`
+	}
+	if code := getJSON(t, client, ts.URL+"/api/version", &version); code != http.StatusOK {
+		t.Fatalf("version status: %d", code)
+	}
+	if version.Module.ID != engine.ModuleALS {
+		t.Fatalf("version module: %+v", version.Module)
+	}
+
+	var view engine.StateView
+	if code := getJSON(t, client, ts.URL+"/api/state", &view); code != http.StatusOK {
+		t.Fatalf("state status: %d", code)
+	}
+	if view.Status.Module != string(engine.ModuleALS) {
+		t.Fatalf("state module: %q", view.Status.Module)
+	}
+	lanes, bins := view.Status.Geometry.Lanes, view.Status.Geometry.Bins
+	if len(view.Codes) != lanes*bins || len(view.Tracks) != lanes*bins {
+		t.Fatalf("state grid: codes=%d tracks=%d want %d", len(view.Codes), len(view.Tracks), lanes*bins)
+	}
+}
+
+func TestParamsAPI(t *testing.T) {
+	ts := newTestServer(t)
+	client := ts.Client()
+
+	var got struct {
+		Specs  []engine.ParamSpec `json:"specs"`
+		Values engine.Params      `json:"values"`
+	}
+	if code := getJSON(t, client, ts.URL+"/api/params", &got); code != http.StatusOK {
+		t.Fatalf("params status: %d", code)
+	}
+	if len(got.Specs) != 21 {
+		t.Fatalf("specs: got %d want 21", len(got.Specs))
+	}
+
+	var applied struct {
+		Status engine.StatusView `json:"status"`
+		Values engine.Params     `json:"values"`
+	}
+	code := postJSON(t, client, ts.URL+"/api/params", map[string]any{
+		"params": map[string]float64{bio.KeySTMN2: 0.5},
+	}, &applied)
+	if code != http.StatusOK {
+		t.Fatalf("apply status: %d", code)
+	}
+	if applied.Values[bio.KeySTMN2] != 0.5 {
+		t.Fatalf("stmn2 not applied: %v", applied.Values[bio.KeySTMN2])
+	}
+
+	if code := postJSON(t, client, ts.URL+"/api/params", map[string]any{
+		"params": map[string]float64{bio.KeySTMN2: 2},
+	}, nil); code != http.StatusBadRequest {
+		t.Fatalf("out of range status: %d want 400", code)
+	}
+	if code := postJSON(t, client, ts.URL+"/api/params", map[string]any{
+		"params": map[string]float64{"bogus": 1},
+	}, nil); code != http.StatusBadRequest {
+		t.Fatalf("unknown param status: %d want 400", code)
+	}
+}
+
+func TestRestartParamRebuildsState(t *testing.T) {
+	ts := newTestServer(t)
+	client := ts.Client()
+
+	var applied struct {
+		Status engine.StatusView `json:"status"`
+	}
+	code := postJSON(t, client, ts.URL+"/api/params", map[string]any{
+		"params": map[string]float64{bio.KeyAxonLength: 1500},
+	}, &applied)
+	if code != http.StatusOK {
+		t.Fatalf("apply status: %d", code)
+	}
+	if applied.Status.Geometry.LengthUM != 1500 {
+		t.Fatalf("length: %v want 1500", applied.Status.Geometry.LengthUM)
+	}
+	if applied.Status.Step != 0 {
+		t.Fatalf("restart should reset the step: %d", applied.Status.Step)
+	}
+}
+
+func TestControlAPI(t *testing.T) {
+	ts := newTestServer(t)
+	client := ts.Client()
+
+	var view engine.StateView
+	if code := postJSON(t, client, ts.URL+"/api/control", map[string]any{"action": "step", "seconds": 0.5}, &view); code != http.StatusOK {
+		t.Fatalf("step status: %d", code)
+	}
+	if view.Status.Step != 50 {
+		t.Fatalf("step: got %d want 50", view.Status.Step)
+	}
+
+	if code := postJSON(t, client, ts.URL+"/api/control", map[string]any{"action": "pause"}, &view); code != http.StatusOK {
+		t.Fatalf("pause status: %d", code)
+	}
+	if view.Status.Playing {
+		t.Fatal("pause did not stop playback")
+	}
+
+	if code := postJSON(t, client, ts.URL+"/api/control", map[string]any{"action": "speed", "speed": 3}, &view); code != http.StatusOK {
+		t.Fatalf("speed status: %d", code)
+	}
+	if view.Status.Speed != 3 {
+		t.Fatalf("speed: got %v want 3", view.Status.Speed)
+	}
+
+	if code := postJSON(t, client, ts.URL+"/api/control", map[string]any{"action": "seed", "seed": 99}, &view); code != http.StatusOK {
+		t.Fatalf("seed status: %d", code)
+	}
+	if view.Status.Seed != 99 || view.Status.Step != 0 {
+		t.Fatalf("seed reset: seed=%d step=%d", view.Status.Seed, view.Status.Step)
+	}
+
+	if code := postJSON(t, client, ts.URL+"/api/control", map[string]any{"action": "nope"}, nil); code != http.StatusBadRequest {
+		t.Fatalf("unknown action: %d want 400", code)
+	}
+}
+
+func TestPresetAPI(t *testing.T) {
+	ts := newTestServer(t)
+	client := ts.Client()
+
+	var preset struct {
+		Version string             `json:"version"`
+		Params  engine.Params      `json:"params"`
+		Specs   []engine.ParamSpec `json:"specs"`
+	}
+	if code := getJSON(t, client, ts.URL+"/api/preset", &preset); code != http.StatusOK {
+		t.Fatalf("preset status: %d", code)
+	}
+	if preset.Version == "" || len(preset.Specs) != 21 {
+		t.Fatalf("preset payload: %+v", preset)
+	}
+
+	if code := postJSON(t, client, ts.URL+"/api/preset", map[string]any{
+		"params": map[string]float64{bio.KeySNPHAnchor: 0.9},
+	}, nil); code != http.StatusOK {
+		t.Fatalf("preset post status: %d", code)
+	}
+}
+
+func TestStreamSSE(t *testing.T) {
+	ts := newTestServer(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, ts.URL+"/api/stream", nil)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	resp, err := ts.Client().Do(req)
+	if err != nil {
+		t.Fatalf("stream: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("stream status: %d", resp.StatusCode)
+	}
+
+	reader := bufio.NewReader(resp.Body)
+	var sb strings.Builder
+	for {
+		line, err := reader.ReadString('\n')
+		sb.WriteString(line)
+		text := sb.String()
+		if strings.Contains(text, "event: telemetry") && strings.Contains(text, "event: kymo") {
+			break
+		}
+		if err != nil {
+			break
+		}
+	}
+	text := sb.String()
+	for _, want := range []string{"event: status", "event: telemetry", "event: kymo"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("stream missing %q; got %q", want, text)
+		}
+	}
+}
+
+func TestKymographAPI(t *testing.T) {
+	ts := newTestServer(t)
+	var payload struct {
+		Frames []engine.KymoFrame `json:"frames"`
+	}
+	if code := getJSON(t, ts.Client(), ts.URL+"/api/kymograph?limit=5", &payload); code != http.StatusOK {
+		t.Fatalf("kymograph status: %d", code)
+	}
+	if len(payload.Frames) == 0 {
+		t.Fatal("kymograph returned no frames")
+	}
+	if len(payload.Frames) > 5 {
+		t.Fatalf("limit ignored: %d frames", len(payload.Frames))
+	}
+}
+
+func TestSweepLifecycle(t *testing.T) {
+	ts := newTestServer(t)
+	client := ts.Client()
+
+	var started struct {
+		ID     string `json:"id"`
+		Status string `json:"status"`
+	}
+	code := postJSON(t, client, ts.URL+"/api/sweep", map[string]any{
+		"stmn2_min": 0.3, "stmn2_max": 0.5, "stmn2_steps": 2,
+		"snph_min": 0.3, "snph_max": 0.5, "snph_steps": 2,
+		"duration_s": 1, "seed": 5, "mito_count": 50,
+	}, &started)
+	if code != http.StatusAccepted {
+		t.Fatalf("sweep start: %d", code)
+	}
+	if started.ID == "" {
+		t.Fatal("sweep returned no id")
+	}
+	if code := postJSON(t, client, ts.URL+"/api/sweep", map[string]any{
+		"stmn2_steps": "not-an-int",
+	}, nil); code != http.StatusBadRequest {
+		t.Fatalf("malformed sweep body: %d want 400", code)
+	}
+
+	var job struct {
+		ID     string `json:"id"`
+		Status string `json:"status"`
+		Done   int    `json:"done"`
+		Total  int    `json:"total"`
+		Result *struct {
+			Cells []struct {
+				STMN2     float64 `json:"stmn2"`
+				SNPH      float64 `json:"snph"`
+				DistalATP float64 `json:"distal_atp"`
+			} `json:"cells"`
+		} `json:"result"`
+	}
+	done := false
+	for i := 0; i < 100; i++ {
+		if code := getJSON(t, client, ts.URL+"/api/sweep/"+started.ID, &job); code != http.StatusOK {
+			t.Fatalf("sweep status: %d", code)
+		}
+		if job.Status == "done" {
+			done = true
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if !done {
+		t.Fatalf("sweep did not finish: %+v", job)
+	}
+	if job.Result == nil || len(job.Result.Cells) != 4 {
+		t.Fatalf("sweep result cells: %+v", job.Result)
+	}
+	for _, c := range job.Result.Cells {
+		if c.DistalATP < 0 {
+			t.Fatalf("negative distal ATP: %+v", c)
+		}
+	}
+
+	resp, err := client.Get(ts.URL + "/api/sweep/" + started.ID + "/export.csv")
+	if err != nil {
+		t.Fatalf("csv: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("csv status: %d", resp.StatusCode)
+	}
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("csv read: %v", err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(body)), "\n")
+	if len(lines) != 5 {
+		t.Fatalf("csv rows: got %d want 5", len(lines))
+	}
+	if !strings.HasPrefix(lines[0], "stmn2,snph") {
+		t.Fatalf("csv header: %q", lines[0])
+	}
+
+	if code := getJSON(t, client, ts.URL+"/api/sweep/missing", nil); code != http.StatusNotFound {
+		t.Fatalf("missing sweep: %d want 404", code)
+	}
+	if code := getJSON(t, client, ts.URL+"/api/sweep/missing/export.csv", nil); code != http.StatusNotFound {
+		t.Fatalf("missing csv: %d want 404", code)
+	}
+}

@@ -1,0 +1,135 @@
+package engine
+
+// ModuleID identifies a simulation module.
+type ModuleID string
+
+// ModuleALS is the axonal transport and energy-starvation module.
+const ModuleALS ModuleID = "als_axon"
+
+// ModuleInfo is static module metadata shared by the registry and dashboard.
+type ModuleInfo struct {
+	ID          ModuleID `json:"id"`
+	Name        string   `json:"name"`
+	Short       string   `json:"short"`
+	Description string   `json:"description"`
+}
+
+// CargoState is the lifecycle state of a mitochondrion.
+type CargoState uint8
+
+const (
+	CargoIdle CargoState = iota
+	CargoAnterograde
+	CargoRetrograde
+	CargoAnchored
+	CargoJammed
+)
+
+// MotorKind identifies the active motor on a cargo.
+type MotorKind uint8
+
+const (
+	MotorNone MotorKind = iota
+	MotorKinesin
+	MotorDynein
+)
+
+// Geometry describes the one-dimensional multi-lane axon.
+type Geometry struct {
+	LengthUM float32 `json:"length_um"`
+	Lanes    int     `json:"lanes"`
+	Bins     int     `json:"bins"`
+	BinUM    float32 `json:"bin_um"`
+}
+
+// CargoSoA is the flat Struct-of-Arrays storage for mitochondria.
+type CargoSoA struct {
+	X      []float32
+	Lane   []uint8
+	Health []float32
+	State  []uint8
+	Vel    []float32
+	SNPH   []float32
+	Motor  []uint8
+	Timer  []float32
+}
+
+// TrackSoA is the flat per-lane, per-bin microtubule storage.
+type TrackSoA struct {
+	Integrity []float32
+	Broken    []uint8
+	Repair    []float32
+}
+
+// FieldSoA is the per-bin continuous field storage.
+type FieldSoA struct {
+	ATP       []float32
+	ATPTemp   []float32
+	Occupancy []int16
+}
+
+// Observables are the dashboard-facing scalar readouts.
+type Observables struct {
+	DistalATP          float32 `json:"distal_atp"`
+	NMJHealth          float32 `json:"nmj_health"`
+	DyingBack          float32 `json:"dying_back"`
+	MeanTrackIntegrity float32 `json:"mean_track_integrity"`
+	JamDensity         float32 `json:"jam_density"`
+	MeanMitoHealth     float32 `json:"mean_mito_health"`
+	Recycled           int32   `json:"recycled"`
+	Spawned            int32   `json:"spawned"`
+}
+
+// State is the complete mutable simulation state.
+type State struct {
+	Time     float64     `json:"time"`
+	Step     int64       `json:"step"`
+	Geometry Geometry    `json:"geometry"`
+	Cargo    CargoSoA    `json:"-"`
+	Tracks   TrackSoA    `json:"-"`
+	Fields   FieldSoA    `json:"-"`
+	Obs      Observables `json:"observables"`
+	Seed     int64       `json:"seed"`
+}
+
+// Cargo is a value used to append a new mitochondrion to the SoA state.
+type Cargo struct {
+	X      float32
+	Lane   uint8
+	Health float32
+	State  CargoState
+	Vel    float32
+	SNPH   float32
+	Motor  MotorKind
+	Timer  float32
+}
+
+// Snapshot is a deep copy of state plus the RNG bytes.
+type Snapshot struct {
+	State *State
+	RNG   []byte
+}
+
+// Metric is one named telemetry value.
+type Metric struct {
+	Key   string  `json:"key"`
+	Label string  `json:"label"`
+	Unit  string  `json:"unit"`
+	Value float64 `json:"value"`
+}
+
+// Telemetry is one sampled set of observables for charts and CSV.
+type Telemetry struct {
+	Time               float64  `json:"time"`
+	Step               int64    `json:"step"`
+	DistalATP          float64  `json:"distal_atp"`
+	NMJHealth          float64  `json:"nmj_health"`
+	DyingBack          float64  `json:"dying_back"`
+	MeanTrackIntegrity float64  `json:"mean_track_integrity"`
+	JamDensity         float64  `json:"jam_density"`
+	MeanMitoHealth     float64  `json:"mean_mito_health"`
+	MitoCount          int      `json:"mito_count"`
+	Recycled           int      `json:"recycled"`
+	Spawned            int      `json:"spawned"`
+	Metrics            []Metric `json:"metrics,omitempty"`
+}

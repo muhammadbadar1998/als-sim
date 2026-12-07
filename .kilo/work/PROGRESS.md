@@ -30,3 +30,20 @@ Next:
 - [2026-12-07] [NOTE] The premise that `kilo.jsonc` already referenced `antislop.md` was not true:
   ALS had no `.git`, `.kilo/work`, or `kilo.jsonc`, and no local `kilo.jsonc` referenced it. The
   file and reference are created in this bootstrap.
+
+## 2026-12-07 Implementation Slice
+
+Tier: T2 execution on the existing T3 design.
+
+- [2026-12-07] [DONE] Added `cmd/als-sim/main.go`: flags, module lookup, runner, dashboard server,
+  graceful SIGINT/SIGTERM shutdown.
+- [2026-12-07] [DONE] Added embedded dashboard UI at `internal/dashboard/web/` (index.html,
+  styles.css, app.js): live axon viewport, kymograph, charts, playback and scrubber, parameter
+  controls with preset import/export, STMN2 x SNPH sweep with heatmap and CSV, work-doc view.
+- [2026-12-07] [DONE] Populated `Runner.StateView.Tracks` for the axon viewport.
+- [2026-12-07] [DONE] Added tests for engine, bio, sim, and dashboard packages.
+- [2026-12-07] [DONE] `bash scripts/verify.sh` -> `verify: ok`.
+- [2026-12-07] [DONE] `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.
+- [2026-12-07] [OPEN] Browser click-through: headless Chrome hung on the open SSE stream, so the
+  console and click-through gate is un-runnable until a bounded CDP or Playwright run exists.
+- [2026-12-07] [OPEN] Calibration (M7) not started.

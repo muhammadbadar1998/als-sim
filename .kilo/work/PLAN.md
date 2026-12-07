@@ -90,3 +90,19 @@ docs and mechanical edits.
 | M6 sweep | `curl http://127.0.0.1:8080/api/sweep/<id>/export.csv` | header plus rows | TODO |
 | M7 calibration | `go test -race ./...` | green, no races | TODO |
 | M8 hardening | `bash scripts/verify.sh` | `verify: ok` | TODO |
+
+## Verified 2026-12-07
+
+Observed output from the implementation slice:
+
+- `gofmt -l .` -> empty.
+- `go vet ./...` -> clean.
+- `go test -count=1 ./...` -> all four internal packages ok.
+- `go test -race ./...` -> all four internal packages ok.
+- `CGO_ENABLED=0 go build ./...` -> ok.
+- `bash scripts/verify.sh` -> `verify: ok`.
+- `BASE_URL=http://127.0.0.1:18080 bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.
+- `node --check internal/dashboard/web/app.js` -> ok.
+- `GET /` -> 200 with CSP header and title `ALS Axon Lab`.
+- `/static/app.js` and `/static/styles.css` -> 200 with correct content types.
+- Browser console and click-through -> un-runnable: headless Chrome hung on the open SSE stream.
