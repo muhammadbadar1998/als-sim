@@ -287,3 +287,5 @@ Tier: T2 execution on the existing T3 design.
 - [OBSERVED] 5x5x10 sweep 250 runs in 14.0 s; mean stress about 0.067 across cells.
 - [OBSERVED] `go test ./...` pass; UAT pass; stress tests pass; zero allocations.
 - [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `a976a3e` pushed to `feat/stress-field`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/6.

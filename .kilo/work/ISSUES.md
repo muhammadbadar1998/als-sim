@@ -111,3 +111,5 @@
 - [2026-12-07] [NOTE] The stress parameters are proxies, not measured concentrations. The pre-12b
   validation values are superseded by VALIDATION.md.
 - [2026-12-07] [OPEN] No commit or Draft PR yet for the stress branch.
+- [2026-12-07] [DONE] Commit `a976a3e`; Draft PR
+  https://github.com/muhammadbadar1998/als-sim/pull/6.
