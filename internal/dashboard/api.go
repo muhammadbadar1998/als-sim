@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/muhammadbadar1998/als-sim/internal/bio"
 	"github.com/muhammadbadar1998/als-sim/internal/engine"
 	"github.com/muhammadbadar1998/als-sim/internal/logging"
 	"github.com/muhammadbadar1998/als-sim/internal/sim"
@@ -322,7 +323,30 @@ func (s *Server) handleSweepStart(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
+	if cfg.Threshold <= 0 {
+		cfg.Threshold = engine.ParamValue(s.runner.Params(), bio.KeyNMJThreshold, sim.SweepDefaultThreshold)
+	}
+	if cfg.NMJHealthThreshold <= 0 {
+		cfg.NMJHealthThreshold = sim.SweepDefaultNMJThreshold
+	}
 	job := s.sweeps.Start(cfg)
+	writeJSON(w, http.StatusAccepted, job.Snapshot())
+}
+
+func (s *Server) handleSweepCancel(w http.ResponseWriter, r *http.Request) {
+	job, ok := s.sweeps.Get(r.PathValue("id"))
+	if !ok {
+		s.log.Warn("sweep not found", "component", "sweep", "event", "sweep_not_found", "request_id", logging.RequestID(r.Context()), "sweep_id", r.PathValue("id"))
+		writeError(w, http.StatusNotFound, fmt.Errorf("sweep not found"))
+		return
+	}
+	if job.Progress().Status != "running" {
+		writeError(w, http.StatusConflict, fmt.Errorf("sweep not running"))
+		return
+	}
+	job.Cancel()
+	s.log.Info("sweep cancel requested", "component", "sweep", "event", "sweep_cancel",
+		"request_id", logging.RequestID(r.Context()), "sweep_id", job.id)
 	writeJSON(w, http.StatusAccepted, job.Snapshot())
 }
 
@@ -403,6 +427,35 @@ func (s *Server) handleSweepCSV(w http.ResponseWriter, r *http.Request) {
 	if err := job.WriteCSV(w); err != nil {
 		writeError(w, http.StatusInternalServerError, err)
 	}
+}
+
+func (s *Server) handleSweepRunsCSV(w http.ResponseWriter, r *http.Request) {
+	job, ok := s.sweeps.Get(r.PathValue("id"))
+	if !ok {
+		s.log.Warn("sweep not found", "component", "sweep", "event", "sweep_not_found", "request_id", logging.RequestID(r.Context()), "sweep_id", r.PathValue("id"))
+		writeError(w, http.StatusNotFound, fmt.Errorf("sweep not found"))
+		return
+	}
+	if job.Progress().Status != "done" {
+		s.log.Warn("sweep runs export rejected", "component", "sweep", "event", "sweep_runs_export_reject", "request_id", logging.RequestID(r.Context()), "sweep_id", job.id)
+		writeError(w, http.StatusConflict, fmt.Errorf("sweep not complete"))
+		return
+	}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", job.id+"-runs.csv"))
+	if err := job.WriteRunsCSV(w); err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	s.log.Info("sweep runs exported", "component", "sweep", "event", "sweep_runs_export",
+		"request_id", logging.RequestID(r.Context()), "sweep_id", job.id)
+}
+
+func (s *Server) handleCalibration(w http.ResponseWriter, r *http.Request) {
+	entries := bio.CalibrationEntries()
+	s.log.Info("calibration read", "component", "dashboard", "event", "calibration_read",
+		"request_id", logging.RequestID(r.Context()), "entries", len(entries))
+	writeJSON(w, http.StatusOK, map[string]any{"entries": entries})
 }
 
 func (s *Server) demoBusy(w http.ResponseWriter, r *http.Request) bool {

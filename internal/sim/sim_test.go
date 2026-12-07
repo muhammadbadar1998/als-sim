@@ -1,9 +1,12 @@
 package sim_test
 
 import (
+	"context"
+	"errors"
 	"math"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/muhammadbadar1998/als-sim/internal/engine"
 	"github.com/muhammadbadar1998/als-sim/internal/sim"
@@ -76,8 +79,14 @@ func TestSweepNormalizeClamps(t *testing.T) {
 		t.Fatalf("mito default: %v", zero.MitoCount)
 	}
 	high := sim.SweepConfig{Replicates: 99}.Normalize()
-	if high.Replicates != 5 {
+	if high.Replicates != sim.SweepMaxReplicates {
 		t.Fatalf("replicates clamp: %v", high.Replicates)
+	}
+	if high.Threshold != sim.SweepDefaultThreshold {
+		t.Fatalf("threshold default: %v", high.Threshold)
+	}
+	if high.NMJHealthThreshold != sim.SweepDefaultNMJThreshold {
+		t.Fatalf("nmj threshold default: %v", high.NMJHealthThreshold)
 	}
 }
 
@@ -191,5 +200,87 @@ func TestSweepReplicates(t *testing.T) {
 	}
 	if !sawFinal {
 		t.Fatalf("never reported final replicate progress: %+v", calls)
+	}
+}
+
+func TestSweepStatsAndRawRuns(t *testing.T) {
+	cfg := sim.SweepConfig{
+		STMN2Min: 0.2, STMN2Max: 0.6, STMN2Steps: 2,
+		SNPHMin: 0.2, SNPHMax: 0.8, SNPHSteps: 2,
+		DurationS: 1, Seed: 5, MitoCount: 50, Replicates: 3,
+	}
+	res := sim.RunSweep(cfg, nil)
+	if len(res.Cells) != 4 {
+		t.Fatalf("cells: got %d want 4", len(res.Cells))
+	}
+	if len(res.Runs) != 12 {
+		t.Fatalf("raw runs: got %d want 12", len(res.Runs))
+	}
+	if len(res.Boundary) != 2 {
+		t.Fatalf("boundary rows: got %d want 2", len(res.Boundary))
+	}
+	for _, c := range res.Cells {
+		if c.Replicates != 3 || c.Stats.N != 3 {
+			t.Fatalf("cell replicates: %+v", c)
+		}
+		if c.Stats.DistalATPCI95Low > c.Stats.DistalATPMean || c.Stats.DistalATPCI95High < c.Stats.DistalATPMean {
+			t.Fatalf("ci does not contain mean: %+v", c.Stats)
+		}
+		if c.Stats.SurvivalFraction < 0 || c.Stats.SurvivalFraction > 1 {
+			t.Fatalf("survival fraction out of range: %+v", c.Stats)
+		}
+		if c.Stats.SurvivalCount < 0 || c.Stats.SurvivalCount > c.Stats.N {
+			t.Fatalf("survival count out of range: %+v", c.Stats)
+		}
+	}
+	for _, p := range res.Boundary {
+		if p.Method == "" {
+			t.Fatalf("boundary method empty: %+v", p)
+		}
+	}
+	for cell := 0; cell < 4; cell++ {
+		for rep := 0; rep < 3; rep++ {
+			r := res.Runs[cell*3+rep]
+			want := cfg.Seed + int64(rep)*104729
+			if r.Seed != want {
+				t.Fatalf("seed cell %d rep %d: got %d want %d", cell, rep, r.Seed, want)
+			}
+			if r.Cell != cell || r.Rep != rep {
+				t.Fatalf("run identity: %+v", r)
+			}
+		}
+	}
+}
+
+func TestSweepThresholdApplied(t *testing.T) {
+	cfg := sim.SweepConfig{
+		STMN2Min: 0.2, STMN2Max: 0.4, STMN2Steps: 2,
+		SNPHMin: 0.2, SNPHMax: 0.4, SNPHSteps: 2,
+		DurationS: 1, Seed: 5, MitoCount: 50, Replicates: 2,
+		Threshold: 3.0, NMJHealthThreshold: 0.4,
+	}
+	res := sim.RunSweep(cfg, nil)
+	if res.Threshold != 3.0 || res.Config.Threshold != 3.0 {
+		t.Fatalf("threshold not applied: %+v", res.Config)
+	}
+	if res.NMJHealthThreshold != 0.4 || res.Config.NMJHealthThreshold != 0.4 {
+		t.Fatalf("nmj threshold not applied: %+v", res.Config)
+	}
+}
+
+func TestSweepCancel(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() {
+		time.Sleep(30 * time.Millisecond)
+		cancel()
+	}()
+	cfg := sim.SweepConfig{
+		STMN2Min: 0.2, STMN2Max: 0.8, STMN2Steps: 5,
+		SNPHMin: 0.2, SNPHMax: 0.8, SNPHSteps: 5,
+		DurationS: 60, Seed: 5, MitoCount: 50, Replicates: 1,
+	}
+	_, err := sim.RunSweepContext(ctx, cfg, nil)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancel error: got %v want context.Canceled", err)
 	}
 }

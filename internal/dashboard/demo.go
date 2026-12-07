@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -18,7 +19,7 @@ import (
 )
 
 const (
-	demoMaxSteps    = 20
+	demoMaxSteps    = 40
 	demoMaxDuration = 600.0
 	demoMaxPace     = 16.0
 	demoChunkTicks  = 100
@@ -106,6 +107,27 @@ type DemoResult struct {
 	WallMS             float64 `json:"wall_ms"`
 }
 
+// DemoSummary is the uncertainty summary for one scenario.
+type DemoSummary struct {
+	Label     string        `json:"label"`
+	Preset    string        `json:"preset"`
+	Threshold float64       `json:"threshold"`
+	Stats     sim.CellStats `json:"stats"`
+	Verdict   string        `json:"verdict"`
+}
+
+// PairedEffect is the paired distal ATP difference between two scenarios.
+type PairedEffect struct {
+	Label            string  `json:"label"`
+	A                string  `json:"a"`
+	B                string  `json:"b"`
+	N                int     `json:"n"`
+	MeanDiff         float64 `json:"mean_diff"`
+	CIDiffLow        float64 `json:"ci95_low"`
+	CIDiffHigh       float64 `json:"ci95_high"`
+	PositiveFraction float64 `json:"positive_fraction"`
+}
+
 // DemoProgress is one SSE or poll progress event.
 type DemoProgress struct {
 	ID         string  `json:"id"`
@@ -122,17 +144,19 @@ type DemoProgress struct {
 
 // DemoStatus is the full poll response for a demo job.
 type DemoStatus struct {
-	ID       string       `json:"id"`
-	Label    string       `json:"label"`
-	Status   string       `json:"status"`
-	Done     int          `json:"done"`
-	Total    int          `json:"total"`
-	Current  string       `json:"current,omitempty"`
-	Steps    []DemoStep   `json:"steps"`
-	Results  []DemoResult `json:"results"`
-	Error    string       `json:"error,omitempty"`
-	Started  string       `json:"started"`
-	Finished string       `json:"finished,omitempty"`
+	ID        string         `json:"id"`
+	Label     string         `json:"label"`
+	Status    string         `json:"status"`
+	Done      int            `json:"done"`
+	Total     int            `json:"total"`
+	Current   string         `json:"current,omitempty"`
+	Steps     []DemoStep     `json:"steps"`
+	Results   []DemoResult   `json:"results"`
+	Summaries []DemoSummary  `json:"summaries,omitempty"`
+	Paired    []PairedEffect `json:"paired,omitempty"`
+	Error     string         `json:"error,omitempty"`
+	Started   string         `json:"started"`
+	Finished  string         `json:"finished,omitempty"`
 }
 
 // DemoJob is one running or completed demo request.
@@ -143,15 +167,17 @@ type DemoJob struct {
 	started time.Time
 	cancel  context.CancelFunc
 
-	mu       sync.RWMutex
-	status   string
-	done     int
-	total    int
-	current  string
-	results  []DemoResult
-	err      string
-	finished time.Time
-	subs     map[chan DemoProgress]struct{}
+	mu        sync.RWMutex
+	status    string
+	done      int
+	total     int
+	current   string
+	results   []DemoResult
+	summaries []DemoSummary
+	paired    []PairedEffect
+	err       string
+	finished  time.Time
+	subs      map[chan DemoProgress]struct{}
 }
 
 // DemoManager owns demo jobs for one runner.
@@ -375,6 +401,117 @@ func (j *DemoJob) run(ctx context.Context, runner *engine.Runner, log *slog.Logg
 	j.finish(log)
 }
 
+func demoResultSample(r DemoResult) sim.Sample {
+	return sim.Sample{
+		DistalATP:      r.DistalATP,
+		TrackIntegrity: r.MeanTrackIntegrity,
+		JamDensity:     r.JamDensity,
+		NMJHealth:      r.NMJHealth,
+		DyingBack:      r.DyingBack,
+	}
+}
+
+func summarizeDemo(results []DemoResult) ([]DemoSummary, []PairedEffect) {
+	if len(results) == 0 {
+		return nil, nil
+	}
+	threshold := results[0].Threshold
+	if threshold <= 0 {
+		threshold = sim.SweepDefaultThreshold
+	}
+	nmjThreshold := sim.SweepDefaultNMJThreshold
+	order := make([]string, 0, len(results))
+	byPreset := make(map[string][]DemoResult)
+	for _, r := range results {
+		if _, ok := byPreset[r.Preset]; !ok {
+			order = append(order, r.Preset)
+		}
+		byPreset[r.Preset] = append(byPreset[r.Preset], r)
+	}
+
+	summaries := make([]DemoSummary, 0, len(order))
+	for _, preset := range order {
+		group := byPreset[preset]
+		sort.Slice(group, func(i, j int) bool { return group[i].Seed < group[j].Seed })
+		samples := make([]sim.Sample, len(group))
+		for i, r := range group {
+			samples[i] = demoResultSample(r)
+		}
+		stats := sim.SummarizeSamples(samples, threshold, nmjThreshold)
+		verdict := "Collapse"
+		if stats.DistalATPMean >= threshold && stats.NMJHealthMean >= nmjThreshold {
+			verdict = "Survives"
+		}
+		summaries = append(summaries, DemoSummary{
+			Label:     group[0].Label,
+			Preset:    preset,
+			Threshold: threshold,
+			Stats:     stats,
+			Verdict:   verdict,
+		})
+	}
+
+	pairs := []struct {
+		label string
+		a     string
+		b     string
+	}{
+		{"Release the brake - ALS-like", "stmn2-loss-snph-release", "stmn2-loss-snph-brake"},
+		{"Dual rescue - ALS-like", "dual-rescue", "stmn2-loss-snph-brake"},
+		{"Healthy - ALS-like", "baseline", "stmn2-loss-snph-brake"},
+	}
+	paired := make([]PairedEffect, 0, len(pairs))
+	for _, p := range pairs {
+		a, okA := byPreset[p.a]
+		b, okB := byPreset[p.b]
+		if !okA || !okB {
+			continue
+		}
+		as, bs := pairedSamples(a, b)
+		if len(as) == 0 {
+			continue
+		}
+		stats := sim.PairedDiff(as, bs)
+		paired = append(paired, PairedEffect{
+			Label:            p.label,
+			A:                p.a,
+			B:                p.b,
+			N:                stats.N,
+			MeanDiff:         stats.MeanDiff,
+			CIDiffLow:        stats.CIDiffLow,
+			CIDiffHigh:       stats.CIDiffHigh,
+			PositiveFraction: stats.PositiveFraction,
+		})
+	}
+	return summaries, paired
+}
+
+func pairedSamples(a, b []DemoResult) ([]sim.Sample, []sim.Sample) {
+	byB := make(map[int64]DemoResult, len(b))
+	for _, r := range b {
+		byB[r.Seed] = r
+	}
+	type pair struct {
+		seed int64
+		a    DemoResult
+		b    DemoResult
+	}
+	pairs := make([]pair, 0, len(a))
+	for _, r := range a {
+		if rb, ok := byB[r.Seed]; ok {
+			pairs = append(pairs, pair{seed: r.Seed, a: r, b: rb})
+		}
+	}
+	sort.Slice(pairs, func(i, j int) bool { return pairs[i].seed < pairs[j].seed })
+	as := make([]sim.Sample, len(pairs))
+	bs := make([]sim.Sample, len(pairs))
+	for i, p := range pairs {
+		as[i] = demoResultSample(p.a)
+		bs[i] = demoResultSample(p.b)
+	}
+	return as, bs
+}
+
 func (j *DemoJob) progress() DemoProgress {
 	j.mu.RLock()
 	defer j.mu.RUnlock()
@@ -452,6 +589,7 @@ func (j *DemoJob) stepDone(i int, step DemoStep, result DemoResult, log *slog.Lo
 
 func (j *DemoJob) finish(log *slog.Logger) {
 	j.mu.Lock()
+	j.summaries, j.paired = summarizeDemo(j.results)
 	j.status = "done"
 	j.done = j.total
 	ev := j.progressLocked("done", -1, 0)
@@ -524,16 +662,18 @@ func (j *DemoJob) Snapshot() DemoStatus {
 	j.mu.RLock()
 	defer j.mu.RUnlock()
 	out := DemoStatus{
-		ID:      j.id,
-		Label:   j.label,
-		Status:  j.status,
-		Done:    j.done,
-		Total:   j.total,
-		Current: j.current,
-		Steps:   append([]DemoStep(nil), j.steps...),
-		Results: append([]DemoResult(nil), j.results...),
-		Error:   j.err,
-		Started: j.started.Format(time.RFC3339),
+		ID:        j.id,
+		Label:     j.label,
+		Status:    j.status,
+		Done:      j.done,
+		Total:     j.total,
+		Current:   j.current,
+		Steps:     append([]DemoStep(nil), j.steps...),
+		Results:   append([]DemoResult(nil), j.results...),
+		Summaries: append([]DemoSummary(nil), j.summaries...),
+		Paired:    append([]PairedEffect(nil), j.paired...),
+		Error:     j.err,
+		Started:   j.started.Format(time.RFC3339),
 	}
 	if !j.finished.IsZero() {
 		out.Finished = j.finished.Format(time.RFC3339)

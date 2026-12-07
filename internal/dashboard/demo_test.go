@@ -95,6 +95,50 @@ func TestDemoLifecycle(t *testing.T) {
 	}
 }
 
+func TestDemoSummaries(t *testing.T) {
+	ts := newTestServer(t)
+	client := ts.Client()
+	steps := []map[string]any{}
+	for _, seed := range []int{1, 2, 3} {
+		steps = append(steps,
+			map[string]any{"label": "Healthy", "preset": "baseline", "seed": seed, "duration_s": 1, "pace": 0},
+			map[string]any{"label": "ALS-like", "preset": "stmn2-loss-snph-brake", "seed": seed, "duration_s": 1, "pace": 0},
+		)
+	}
+	id := startDemo(t, client, ts.URL, map[string]any{"label": "comparison", "steps": steps})
+	st := waitDemoStatus(t, client, ts.URL, id)
+	if st.Status != "done" {
+		t.Fatalf("status: %s (%s)", st.Status, st.Error)
+	}
+	if len(st.Summaries) != 2 {
+		t.Fatalf("summaries: got %d want 2", len(st.Summaries))
+	}
+	for _, s := range st.Summaries {
+		if s.Stats.N != 3 {
+			t.Fatalf("summary n: got %d want 3", s.Stats.N)
+		}
+		if s.Stats.DistalATPCI95Low > s.Stats.DistalATPMean || s.Stats.DistalATPCI95High < s.Stats.DistalATPMean {
+			t.Fatalf("summary ci does not contain mean: %+v", s.Stats)
+		}
+		if s.Verdict != "Survives" && s.Verdict != "Collapse" {
+			t.Fatalf("summary verdict: %q", s.Verdict)
+		}
+	}
+	if len(st.Paired) != 1 {
+		t.Fatalf("paired effects: got %d want 1", len(st.Paired))
+	}
+	p := st.Paired[0]
+	if p.N != 3 {
+		t.Fatalf("paired n: got %d want 3", p.N)
+	}
+	if p.CIDiffLow > p.CIDiffHigh {
+		t.Fatalf("paired ci inverted: %+v", p)
+	}
+	if p.PositiveFraction < 0 || p.PositiveFraction > 1 {
+		t.Fatalf("positive fraction out of range: %+v", p)
+	}
+}
+
 func TestDemoRejectsBadRequests(t *testing.T) {
 	ts := newTestServer(t)
 	client := ts.Client()

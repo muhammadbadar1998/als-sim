@@ -41,10 +41,14 @@ go run ./cmd/als-sim -addr 127.0.0.1:8080 -work-dir .kilo/work -seed 1 -log-form
    track integrity, jam density, guided presenter demo, comparison table and takeaway, playback,
    pause, step, speed, reset, and a recorded-frame scrubber.
 2. **Experiment Configurator and Sweep:** every parameter wired to the engine, JSON preset import
-   and export, `STMN2 x SNPH` sweep, live progress, phase heatmap, CSV export. The SNPH sweep axis
-   couples anchoring and release: low means a released brake, high a braked one. Each cell averages
-   the configured replicates.
-3. **Engineering and Agent Progress:** reads `.kilo/work/PLAN.md`, `PROGRESS.md`, `ISSUES.md`,
+   and export, `STMN2 x SNPH` sweep, live progress, mean ATP and survival-probability phase maps,
+   confidence intervals, a 0.50 survival boundary table, CSV summary and per-run export, and sweep
+   cancel. The SNPH sweep axis couples anchoring and release: low means a released brake, high a
+   braked one. Each cell averages the configured replicates.
+3. **Validation:** parameter calibration targets, the latest comparison and phase-map summaries,
+   the phase boundary, paired effects, and a Markdown report download. It states that no entry is
+   validated biology.
+4. **Engineering and Agent Progress:** reads `.kilo/work/PLAN.md`, `PROGRESS.md`, `ISSUES.md`,
    `OPTIMIZATIONS.md`, `SIMPLIFICATIONS.md`, and `ABSTRACTIONS.md` through `/api/work`.
 
 ## Demo
@@ -58,9 +62,11 @@ flow runs four single-seed steps at a 16x target pace:
 4. Dual rescue (`dual-rescue`)
 
 Each step appends a row to the comparison table. The 5-seed key comparison replaces the table with
-seed means and an `(n=5)` label. The phase map starts the 5x5, 5-replicate, 120 s sweep at 800
-mitochondria. The comparison and phase map both export real CSV. The NMJ status card compares
-distal ATP with the live survival threshold, and the speed control reaches 16x.
+seed means, 95% intervals, survival counts, and a separate n column. The phase map starts the 5x5,
+5-replicate, 120 s sweep at 800 mitochondria. The comparison and phase map export real CSV. The
+survival-probability mode shows the fraction of seeds above the threshold, and the boundary table
+interpolates the 0.50 survival crossing. The NMJ status card compares distal ATP with the live
+survival threshold, and the speed control reaches 16x.
 
 ### 5-minute talk track
 
@@ -75,11 +81,17 @@ distal ATP with the live survival threshold, and the speed control reaches 16x.
 5. Read the takeaway under the table. It is computed from the four rows, not prewritten.
 6. Click Run key comparison to replace the single-seed rows with 5-seed means. Download the CSV.
    The stat cards above the charts show the last single run; the table shows the seed means.
-7. Click Open phase map. When the sweep completes, point at the 1.50 ATP boundary, the cell values,
-   and the phase-map data table. Download the sweep CSV.
+7. Click Open phase map. When the sweep completes, switch between Mean ATP and Survival
+   probability, point at the 1.50 ATP boundary, the cell values, and the boundary table. Download
+   the summary and per-run CSV.
+8. Open Validation. Review the calibration targets, the 10-seed comparison, the paired effects,
+   and download the report. The 10-seed validation uses four scenarios by seeds 1 to 10 and can be
+   rerun from the Validation tab.
 
 Every number in the table, chart, and phase map comes from the engine or the sweep runner. The
-model observations are not validated biology.
+model observations are not validated biology. The recorded 5x5x10 sweep and 10-seed comparison are
+in [`VALIDATION.md`](./VALIDATION.md). That record notes that the baseline mean is close to the
+threshold and that the release effect interval crosses zero at 10 seeds.
 
 ## Logging
 
@@ -100,9 +112,11 @@ parameter and preset actions, sweeps, and work-doc failures all emit events. The
 - `GET /api/stream` (SSE: `status`, `telemetry`, `kymo`)
 - `GET /api/kymograph?from=&to=`
 - `POST /api/sweep`, `GET /api/sweep/{id}`, `GET /api/sweep/{id}/events`,
-  `GET /api/sweep/{id}/export.csv`
+  `POST /api/sweep/{id}/cancel`, `GET /api/sweep/{id}/export.csv`,
+  `GET /api/sweep/{id}/runs.csv`
 - `POST /api/demo`, `GET /api/demo/active`, `GET /api/demo/{id}`,
   `GET /api/demo/{id}/events`, `POST /api/demo/{id}/cancel`
+- `GET /api/calibration`
 - `GET /api/work`, `GET /api/work/{name}`
 
 While a demo job runs, control, parameter, preset, and sweep starts return `409`. Cancel the job
@@ -121,17 +135,21 @@ bash scripts/dashboard_smoke.sh
 bash scripts/dashboard_uat.sh
 ```
 
+`scripts/dashboard_smoke.sh` checks health, work docs, parameters, calibration, state, history, the
+demo job, SSE, the sweep, the summary CSV, and the per-run CSV.
+
 `scripts/dashboard_uat.sh` starts a scratch server and runs a Playwright 1.65.1 browser click-through
-over the live view, preset apply, guided demo, 5-seed comparison, phase-map data table, CSV link,
-engineering docs, and playback controls. It fails on browser console errors and writes screenshots
-to `output/uat/`.
+over the live view, preset apply, guided demo, 5-seed comparison with intervals and survival,
+phase-map mean and survival modes, the boundary table, per-run CSV, the Validation tab and report
+download, sweep cancel, engineering docs, playback, and responsive layouts. It fails on browser
+console errors and writes screenshots to `output/uat/`.
 
 ## Architecture
 
 - `internal/engine`: flat SoA state, ChaCha8 RNG, params, runner, telemetry, kymograph ring,
   snapshots.
 - `internal/bio`: ALS biology module.
-- `internal/sim`: registry, presets, deterministic sweep runner.
+- `internal/sim`: registry, presets, uncertainty statistics, deterministic sweep runner.
 - `internal/dashboard`: stdlib HTTP server, SSE, REST, work-doc parser, embedded UI.
 - `cmd/als-sim`: entry point and graceful shutdown.
 

@@ -489,6 +489,13 @@ func TestSweepLifecycle(t *testing.T) {
 				STMN2     float64 `json:"stmn2"`
 				SNPH      float64 `json:"snph"`
 				DistalATP float64 `json:"distal_atp"`
+				Stats     struct {
+					N                 int     `json:"n"`
+					DistalATPCI95Low  float64 `json:"distal_atp_ci95_low"`
+					DistalATPCI95High float64 `json:"distal_atp_ci95_high"`
+					SurvivalCount     int     `json:"survival_count"`
+					SurvivalFraction  float64 `json:"survival_fraction"`
+				} `json:"stats"`
 			} `json:"cells"`
 		} `json:"result"`
 	}
@@ -513,6 +520,18 @@ func TestSweepLifecycle(t *testing.T) {
 		if c.DistalATP < 0 {
 			t.Fatalf("negative distal ATP: %+v", c)
 		}
+		if c.Stats.N != 2 {
+			t.Fatalf("cell stats n: got %d want 2", c.Stats.N)
+		}
+		if c.Stats.DistalATPCI95Low > c.DistalATP || c.Stats.DistalATPCI95High < c.DistalATP {
+			t.Fatalf("ci does not contain mean: %+v", c)
+		}
+		if c.Stats.SurvivalCount < 0 || c.Stats.SurvivalCount > c.Stats.N {
+			t.Fatalf("survival count out of range: %+v", c.Stats)
+		}
+		if c.Stats.SurvivalFraction < 0 || c.Stats.SurvivalFraction > 1 {
+			t.Fatalf("survival fraction out of range: %+v", c.Stats)
+		}
 	}
 
 	resp, err := client.Get(ts.URL + "/api/sweep/" + started.ID + "/export.csv")
@@ -531,8 +550,31 @@ func TestSweepLifecycle(t *testing.T) {
 	if len(lines) != 5 {
 		t.Fatalf("csv rows: got %d want 5", len(lines))
 	}
-	if !strings.HasPrefix(lines[0], "stmn2,snph") {
+	if !strings.HasPrefix(lines[0], "stmn2,snph,n,distal_atp") {
 		t.Fatalf("csv header: %q", lines[0])
+	}
+	if !strings.Contains(lines[0], "survival_fraction") {
+		t.Fatalf("csv header missing survival: %q", lines[0])
+	}
+
+	runsResp, err := client.Get(ts.URL + "/api/sweep/" + started.ID + "/runs.csv")
+	if err != nil {
+		t.Fatalf("runs csv: %v", err)
+	}
+	defer runsResp.Body.Close()
+	if runsResp.StatusCode != http.StatusOK {
+		t.Fatalf("runs csv status: %d", runsResp.StatusCode)
+	}
+	runsBody, err := io.ReadAll(runsResp.Body)
+	if err != nil {
+		t.Fatalf("runs csv read: %v", err)
+	}
+	runsLines := strings.Split(strings.TrimSpace(string(runsBody)), "\n")
+	if len(runsLines) != 9 {
+		t.Fatalf("runs csv rows: got %d want 9", len(runsLines))
+	}
+	if !strings.HasPrefix(runsLines[0], "cell,rep,seed") {
+		t.Fatalf("runs csv header: %q", runsLines[0])
 	}
 
 	if code := getJSON(t, client, ts.URL+"/api/sweep/missing", nil); code != http.StatusNotFound {
@@ -540,6 +582,90 @@ func TestSweepLifecycle(t *testing.T) {
 	}
 	if code := getJSON(t, client, ts.URL+"/api/sweep/missing/export.csv", nil); code != http.StatusNotFound {
 		t.Fatalf("missing csv: %d want 404", code)
+	}
+}
+
+func TestSweepCancel(t *testing.T) {
+	ts := newTestServer(t)
+	client := ts.Client()
+
+	var started struct {
+		ID string `json:"id"`
+	}
+	if code := postJSON(t, client, ts.URL+"/api/sweep", map[string]any{
+		"stmn2_min": 0.2, "stmn2_max": 0.8, "stmn2_steps": 5,
+		"snph_min": 0.2, "snph_max": 0.8, "snph_steps": 5,
+		"duration_s": 600, "seed": 5, "mito_count": 50, "replicates": 1,
+	}, &started); code != http.StatusAccepted {
+		t.Fatalf("sweep start: %d", code)
+	}
+	if started.ID == "" {
+		t.Fatal("sweep returned no id")
+	}
+	if code := postJSON(t, client, ts.URL+"/api/sweep/"+started.ID+"/cancel", map[string]any{}, nil); code != http.StatusAccepted {
+		t.Fatalf("sweep cancel: %d want 202", code)
+	}
+
+	var job struct {
+		Status string `json:"status"`
+		Done   int    `json:"done"`
+		Total  int    `json:"total"`
+	}
+	deadline := time.Now().Add(20 * time.Second)
+	for {
+		if code := getJSON(t, client, ts.URL+"/api/sweep/"+started.ID, &job); code != http.StatusOK {
+			t.Fatalf("sweep status: %d", code)
+		}
+		if job.Status == "cancelled" {
+			break
+		}
+		if job.Status == "done" {
+			t.Fatalf("sweep finished before cancel: %+v", job)
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("sweep did not cancel: %+v", job)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+
+	if code := postJSON(t, client, ts.URL+"/api/sweep/"+started.ID+"/cancel", map[string]any{}, nil); code != http.StatusConflict {
+		t.Fatalf("second cancel: %d want 409", code)
+	}
+	resp, err := client.Get(ts.URL + "/api/sweep/" + started.ID + "/export.csv")
+	if err != nil {
+		t.Fatalf("cancelled csv: %v", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusConflict {
+		t.Fatalf("cancelled csv status: %d want 409", resp.StatusCode)
+	}
+}
+
+func TestCalibrationAPI(t *testing.T) {
+	ts := newTestServer(t)
+	var cal struct {
+		Entries []struct {
+			Key       string `json:"key"`
+			Label     string `json:"label"`
+			Source    string `json:"source"`
+			HasRange  bool   `json:"has_range"`
+			Validated bool   `json:"validated"`
+		} `json:"entries"`
+	}
+	if code := getJSON(t, ts.Client(), ts.URL+"/api/calibration", &cal); code != http.StatusOK {
+		t.Fatalf("calibration status: %d", code)
+	}
+	specs := (&bio.Module{}).ParamSpecs()
+	if len(cal.Entries) != len(specs) {
+		t.Fatalf("calibration entries: got %d want %d", len(cal.Entries), len(specs))
+	}
+	for _, e := range cal.Entries {
+		if e.Key == "" || e.Label == "" || e.Source == "" {
+			t.Fatalf("calibration entry missing fields: %+v", e)
+		}
+		if e.Validated {
+			t.Fatalf("calibration entry claims validation: %+v", e)
+		}
 	}
 }
 

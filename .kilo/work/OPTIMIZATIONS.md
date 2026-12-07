@@ -32,3 +32,11 @@
   for slow clients.
 - [OBSERVED] Guided step wall time is about 7.5 s at pace 16 when compute allows; comparison runs
   at pace 0.
+
+## 2026-12-07 Validation Workload
+
+- [OBSERVED] 5x5x10 sweep: 250 runs, 120 s each, 800 mitochondria, 16.0 s wall time with four
+  workers.
+- [DONE] Per-run rows are retained for the per-run CSV but excluded from status JSON.
+- [NOTE] The statistics pass adds a small post-run cost per cell; no hot-path allocation change
+  was made in this phase.
