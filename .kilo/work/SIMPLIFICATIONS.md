@@ -16,3 +16,12 @@
   trackers.
 - One sweep runner used by the dashboard job manager; no duplicate simulation loop in the HTTP
   handler.
+
+## 2026-12-07 Demo Job
+
+- [DONE] Replaced four synchronous scenario POSTs per run with one background demo job.
+- [DONE] Comparison rows render from `state.compareRows` only; removed the direct-DOM row writer
+  and the duplicate `telemetryMean` path.
+- [DONE] One `normalizeFrame` boundary for kymograph frames from `/api/kymograph` and SSE.
+- [DONE] Removed the redundant "Run this step" button; Start demo and Next step cover the guided
+  flow.

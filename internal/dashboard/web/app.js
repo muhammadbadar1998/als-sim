@@ -11,14 +11,26 @@ const state = {
   maxKymo: 600,
   follow: true,
   scrub: 0,
+  lastStep: -1,
   series: { atp: [], integrity: [], jam: [] },
   specs: [],
   values: {},
   presets: [],
   threshold: 1.5,
-  demoBusy: false,
+  compareRows: [],
+  demo: {
+    id: null,
+    es: null,
+    timer: null,
+    running: false,
+    mode: null,
+    index: 0,
+    done: [false, false, false, false],
+    label: '',
+    applied: null,
+  },
   es: null,
-  sweep: { id: null, es: null, timer: null },
+  sweep: { id: null, es: null, timer: null, result: null },
   work: null,
   activeDoc: 'PLAN',
 };
@@ -104,6 +116,10 @@ function setConn(text, ok) {
 
 function applyStatus(s) {
   if (!s) return;
+  if (state.lastStep >= 0 && Number(s.step) < state.lastStep) {
+    resetView();
+  }
+  state.lastStep = Number(s.step);
   state.status = s;
   if (s.geometry) state.geometry = s.geometry;
   setText($('clock'), 't ' + fix(s.time, 2) + ' s - step ' + s.step);
@@ -157,7 +173,31 @@ function currentFrame() {
   return state.kymo[idx];
 }
 
+function decodeBytes(v) {
+  if (!v) return [];
+  if (Array.isArray(v)) return v;
+  if (typeof v !== 'string') return [];
+  const bin = atob(v);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function normalizeFrame(f) {
+  if (!f) return null;
+  return {
+    step: Number(f.step),
+    time: Number(f.time),
+    codes: decodeBytes(f.codes),
+    tracks: decodeBytes(f.tracks),
+  };
+}
+
 function addFrame(f) {
+  f = normalizeFrame(f);
+  if (!f) return;
+  const last = state.kymo[state.kymo.length - 1];
+  if (last && Number(f.step) <= Number(last.step)) return;
   state.kymo.push(f);
   if (state.kymo.length > state.maxKymo) state.kymo.shift();
   if (state.follow) {
@@ -166,6 +206,36 @@ function addFrame(f) {
   }
   renderKymo();
   updateScrubber();
+}
+
+function replaceKymo(frames) {
+  if (!Array.isArray(frames)) return;
+  state.kymo = frames.map(normalizeFrame).filter(Boolean);
+  state.follow = true;
+  state.scrub = state.kymo.length ? state.kymo.length - 1 : 0;
+  const f = currentFrame();
+  if (f) renderAxon(f);
+  renderKymo();
+  updateScrubber();
+}
+
+async function syncKymo() {
+  try {
+    const ky = await getJSON('/api/kymograph?limit=600');
+    if (ky && Array.isArray(ky.frames)) replaceKymo(ky.frames);
+  } catch (e) {
+    /* keep the current frames */
+  }
+}
+
+function resetView() {
+  state.kymo = [];
+  state.series = { atp: [], integrity: [], jam: [] };
+  state.follow = true;
+  state.scrub = 0;
+  state.lastStep = 0;
+  renderAll();
+  setText($('scrub-label'), 'following live');
 }
 
 function renderAxon(frame) {
@@ -338,8 +408,9 @@ async function loadInitial() {
     }
     applyStatus(st.status);
     applyTelemetry(st.telemetry);
-    if (ky && Array.isArray(ky.frames)) state.kymo = ky.frames;
+    if (ky && Array.isArray(ky.frames)) replaceKymo(ky.frames);
     if (hist && Array.isArray(hist.samples)) applyHistory(hist.samples);
+    updateThresholdLabels();
     setStatus('live-state', '', null);
     renderAll();
   } catch (e) {
@@ -352,7 +423,10 @@ function connectStream() {
   state.es = es;
   es.onopen = () => setConn('Live', true);
   es.onerror = () => setConn('Reconnecting', false);
-  es.addEventListener('hello', () => setConn('Live', true));
+  es.addEventListener('hello', () => {
+    setConn('Live', true);
+    syncKymo();
+  });
   es.addEventListener('status', (ev) => {
     try {
       applyStatus(JSON.parse(ev.data));
@@ -430,6 +504,7 @@ async function loadParams() {
       state.threshold = Number(state.values.nmj_survival_threshold);
     }
     buildParams();
+    updateThresholdLabels();
     setStatus('params-state', '', null);
   } catch (e) {
     setStatus('params-state', 'Parameters unavailable: ' + e.message, 'error');
@@ -493,6 +568,7 @@ async function applyPreset() {
     }
     if (res.status) applyStatus(res.status);
     buildParams();
+    updateThresholdLabels();
     const preset = state.presets.find((p) => p.name === sel.value);
     setStatus('params-state', 'Preset applied: ' + (preset ? preset.label : sel.value) + '.', 'ok');
   } catch (e) {
@@ -579,6 +655,7 @@ async function applyParams(values, statusId, okMsg) {
       state.threshold = Number(state.values.nmj_survival_threshold);
     }
     if (res.status) applyStatus(res.status);
+    updateThresholdLabels();
     setStatus(statusId, okMsg || 'Applied.', 'ok');
     return true;
   } catch (e) {
@@ -645,28 +722,56 @@ function updateSweepProgress(p) {
   }
 }
 
-function heatColor(t) {
-  const v = Math.max(0, Math.min(1, t));
-  const stops = [
-    [0, 96, 42, 52],
-    [0.5, 217, 164, 65],
-    [1, 70, 201, 154],
-  ];
-  let a = stops[0];
-  let b = stops[2];
-  if (v <= 0.5) {
-    a = stops[0];
-    b = stops[1];
-  } else {
-    a = stops[1];
-    b = stops[2];
+function heatColor(atp) {
+  const threshold = Math.max(0.1, Number(state.threshold) || 1.5);
+  const v = Math.max(0, Number(atp) || 0);
+  const red = [96, 42, 52];
+  const amber = [217, 164, 65];
+  const green = [70, 201, 154];
+  let a = red;
+  let b = amber;
+  let f = Math.min(1, v / threshold);
+  if (v > threshold) {
+    a = amber;
+    b = green;
+    f = Math.min(1, (v - threshold) / threshold);
   }
-  const span = b[0] - a[0] || 1;
-  const f = (v - a[0]) / span;
-  const r = Math.round(a[1] + (b[1] - a[1]) * f);
-  const g = Math.round(a[2] + (b[2] - a[2]) * f);
-  const bl = Math.round(a[3] + (b[3] - a[3]) * f);
+  const r = Math.round(a[0] + (b[0] - a[0]) * f);
+  const g = Math.round(a[1] + (b[1] - a[1]) * f);
+  const bl = Math.round(a[2] + (b[2] - a[2]) * f);
   return 'rgb(' + r + ',' + g + ',' + bl + ')';
+}
+
+function renderHeatData(cells) {
+  const body = $('heat-data-body');
+  if (!body) return;
+  body.textContent = '';
+  if (!cells || cells.length === 0) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 4;
+    td.className = 'hint';
+    td.textContent = 'No sweep yet.';
+    tr.appendChild(td);
+    body.appendChild(tr);
+    return;
+  }
+  const sorted = cells.slice().sort((a, b) => (a.stmn2 - b.stmn2) || (a.snph - b.snph));
+  for (const c of sorted) {
+    const tr = document.createElement('tr');
+    for (const v of [fix(c.stmn2, 2), fix(c.snph, 2), fix(c.distal_atp, 3)]) {
+      const td = document.createElement('td');
+      td.className = 'num';
+      td.textContent = v;
+      tr.appendChild(td);
+    }
+    const ok = c.distal_atp >= state.threshold && c.nmj_health >= 0.5;
+    const verdict = document.createElement('td');
+    verdict.textContent = ok ? 'Survives' : 'Collapse';
+    verdict.className = ok ? 'verdict-ok' : 'verdict-bad';
+    tr.appendChild(verdict);
+    body.appendChild(tr);
+  }
 }
 
 function renderHeatmap(result) {
@@ -682,37 +787,66 @@ function renderHeatmap(result) {
   if (!ctx) return;
   ctx.fillStyle = '#0b0e11';
   ctx.fillRect(0, 0, cv.width, cv.height);
-  if (cells.length === 0) return;
-  let min = Infinity;
-  let max = -Infinity;
-  cells.forEach((c) => {
-    if (c.distal_atp < min) min = c.distal_atp;
-    if (c.distal_atp > max) max = c.distal_atp;
-  });
-  const pad = 40;
-  const gw = cv.width - pad - 16;
-  const gh = cv.height - pad - 16;
+  renderHeatData(cells);
+  if (cells.length === 0) {
+    cv.setAttribute('aria-label', 'Phase diagram with no completed cells.');
+    return;
+  }
+  const padL = 52;
+  const padR = 14;
+  const padT = 18;
+  const padB = 42;
+  const gw = cv.width - padL - padR;
+  const gh = cv.height - padT - padB;
   const cw = gw / xs;
   const ch = gh / ys;
+  let above = 0;
   cells.forEach((c) => {
     const fx = (c.stmn2 - cfg.stmn2_min) / (cfg.stmn2_max - cfg.stmn2_min || 1);
     const fy = (c.snph - cfg.snph_min) / (cfg.snph_max - cfg.snph_min || 1);
     const xi = Math.round(fx * (xs - 1));
     const yi = (ys - 1) - Math.round(fy * (ys - 1));
-    const t = (c.distal_atp - min) / (max - min || 1);
-    ctx.fillStyle = heatColor(t);
-    ctx.fillRect(pad + xi * cw, pad + yi * ch, Math.ceil(cw), Math.ceil(ch));
+    const x = padL + xi * cw;
+    const y = padT + yi * ch;
+    ctx.fillStyle = heatColor(c.distal_atp);
+    ctx.fillRect(x, y, Math.ceil(cw), Math.ceil(ch));
+    if (c.distal_atp >= state.threshold) above++;
+    if (xs <= 8 && ys <= 8) {
+      const label = fix(c.distal_atp, 2);
+      ctx.font = '12px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = 'rgba(11,14,17,0.78)';
+      ctx.fillRect(x + cw / 2 - tw / 2 - 4, y + ch / 2 - 9, tw + 8, 18);
+      ctx.fillStyle = '#f2f5f7';
+      ctx.fillText(label, x + cw / 2, y + ch / 2);
+    }
+    ctx.strokeStyle = 'rgba(11,14,17,0.35)';
+    ctx.strokeRect(x, y, Math.ceil(cw), Math.ceil(ch));
   });
+
   ctx.fillStyle = '#a7b3bf';
   ctx.font = '12px system-ui, sans-serif';
-  ctx.fillText('STMN2', pad + gw / 2 - 22, cv.height - 8);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  for (let x = 0; x < xs; x++) {
+    const val = cfg.stmn2_min + ((cfg.stmn2_max - cfg.stmn2_min) * x) / Math.max(1, xs - 1);
+    ctx.fillText(fix(val, 2), padL + (x + 0.5) * cw, cv.height - 22);
+  }
+  ctx.fillText('STMN2', padL + gw / 2, cv.height - 6);
+  ctx.textAlign = 'right';
+  for (let y = 0; y < ys; y++) {
+    const val = cfg.snph_max - ((cfg.snph_max - cfg.snph_min) * y) / Math.max(1, ys - 1);
+    ctx.fillText(fix(val, 2), padL - 8, padT + (y + 0.5) * ch + 4);
+  }
   ctx.save();
-  ctx.translate(14, pad + gh / 2 + 34);
+  ctx.translate(14, padT + gh / 2);
   ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'center';
   ctx.fillText('SNPH anchor', 0, 0);
   ctx.restore();
-  ctx.fillText('0', pad - 4, pad - 10);
-  ctx.fillText('1', pad + gw - 4, pad - 10);
+  cv.setAttribute('aria-label', 'Phase diagram of distal NMJ ATP. ' + above + ' of ' + cells.length + ' cells at or above the ' + fix(state.threshold, 2) + ' ATP threshold.');
 }
 
 async function pollSweep(id) {
@@ -736,7 +870,10 @@ async function pollSweep(id) {
     }
     if (st.status === 'done') {
       updateSweepProgress({ status: 'done', done: st.done, total: st.total });
-      if (st.result) renderHeatmap(st.result);
+      if (st.result) {
+        state.sweep.result = st.result;
+        renderHeatmap(st.result);
+      }
       const link = $('csv-link');
       if (link) {
         link.href = '/api/sweep/' + encodeURIComponent(id) + '/export.csv';
@@ -773,6 +910,8 @@ async function startSweep(ev) {
   ev.preventDefault();
   const link = $('csv-link');
   if (link) link.hidden = true;
+  state.sweep.result = null;
+  renderHeatData([]);
   const bar = $('sweep-progress');
   if (bar) {
     bar.value = 0;
@@ -892,111 +1031,491 @@ function renderDoc(name) {
   root.appendChild(body);
 }
 
-const DEMO_SCENARIOS = [
-  { name: 'baseline', label: 'Healthy' },
-  { name: 'stmn2-loss-snph-brake', label: 'ALS-like: STMN2 loss + SNPH brake' },
-  { name: 'stmn2-loss-snph-release', label: 'SNPH release with STMN2 loss' },
-  { name: 'dual-rescue', label: 'Dual rescue' },
+const DEMO_STEPS = [
+  {
+    key: 'baseline',
+    label: 'Healthy',
+    narration: 'Step 1: healthy tracks and a moderate SNPH brake. Watch distal ATP stay above the survival threshold.',
+  },
+  {
+    key: 'stmn2-loss-snph-brake',
+    label: 'ALS-like',
+    narration: 'Step 2: STMN2 is depleted and SNPH anchoring is high. Tracks fray, mitochondria stay parked, and distal ATP is under pressure.',
+  },
+  {
+    key: 'stmn2-loss-snph-release',
+    label: 'Release the brake',
+    narration: 'Step 3: STMN2 is still depleted, but SNPH anchoring is low and release is fast. Mobile mitochondria can reach the distal axon.',
+  },
+  {
+    key: 'dual-rescue',
+    label: 'Dual rescue',
+    narration: 'Step 4: STMN2 is restored and the brake is released. Track repair and mitochondrial delivery improve together.',
+  },
 ];
 const DEMO_SECONDS = 120;
-const DEMO_SEEDS = 3;
+const DEMO_PACE = 16;
+const DEMO_SEEDS = 5;
 
-function telemetryMean(samples) {
-  const keys = ['distal_atp', 'nmj_health', 'dying_back', 'mean_track_integrity', 'jam_density', 'mito_count'];
-  const out = {};
-  const n = samples.length || 1;
-  for (const key of keys) {
-    let sum = 0;
-    for (const t of samples) sum += Number(t[key]) || 0;
-    out[key] = sum / n;
-  }
-  out.mito_count = Math.round(out.mito_count);
-  return out;
+function demoStepForPreset(preset) {
+  return DEMO_STEPS.findIndex((s) => s.key === preset);
 }
 
-async function runScenario(name, seed) {
-  if (Number.isFinite(seed)) {
-    await postJSON('/api/control', { action: 'seed', seed });
+function updateThresholdLabels() {
+  setText($('heat-threshold-label'), 'threshold ' + fix(state.threshold, 2) + ' ATP');
+  const note = document.querySelector('.model-note');
+  if (note) {
+    note.textContent = 'Model observation, not validated biology. Verdict: distal ATP at or above ' + fix(state.threshold, 2) + ' and NMJ health at or above 0.50.';
   }
-  await postJSON('/api/presets/' + encodeURIComponent(name), {});
-  await postJSON('/api/control', { action: 'reset' });
-  await postJSON('/api/control', { action: 'step', seconds: DEMO_SECONDS });
-  const st = await getJSON('/api/state');
-  applyStatus(st.status);
-  applyTelemetry(st.telemetry);
-  return st.telemetry;
+  if (state.sweep.result) renderHeatmap(state.sweep.result);
 }
 
-function addCompareRow(label, t, n) {
+function setDemoStep(index) {
+  state.demo.index = index;
+  document.querySelectorAll('.demo-step').forEach((el) => {
+    const i = Number(el.dataset.step);
+    el.classList.toggle('is-active', i === index);
+    el.classList.toggle('is-done', !!state.demo.done[i]);
+  });
+  const narration = $('demo-narration');
+  if (narration) {
+    if (index >= 0 && index < DEMO_STEPS.length) {
+      narration.textContent = DEMO_STEPS[index].narration;
+    } else {
+      narration.textContent = 'All four steps complete. Review the table, run the 5-seed comparison, or open the phase map.';
+    }
+  }
+  updateDemoButtons();
+}
+
+function updateDemoButtons() {
+  const busy = state.demo.running;
+  const idx = state.demo.index;
+  const start = $('btn-demo-start');
+  const next = $('btn-demo-next');
+  const reset = $('btn-demo-reset');
+  if (start) start.disabled = busy;
+  if (next) next.disabled = busy || idx >= DEMO_STEPS.length;
+  if (reset) reset.disabled = busy;
+}
+
+function setDemoBusy(busy) {
+  state.demo.running = busy;
+  const ids = [
+    'btn-play', 'btn-step', 'btn-reset', 'btn-seed', 'seed', 'speed',
+    'btn-apply', 'btn-defaults', 'btn-export', 'btn-preset', 'preset-select',
+    'btn-sweep', 'btn-compare', 'btn-phase', 'btn-compare-clear', 'btn-compare-csv',
+  ];
+  for (const id of ids) {
+    const el = $(id);
+    if (el) el.disabled = busy;
+  }
+  document.querySelectorAll('[data-demo]').forEach((b) => { b.disabled = busy; });
+  const fileLabel = document.querySelector('label.btn.file');
+  if (fileLabel) fileLabel.classList.toggle('is-disabled', busy);
+  const cancel = $('btn-demo-cancel');
+  if (cancel) cancel.hidden = !busy;
+  updateDemoButtons();
+}
+
+function updateDemoProgress(p) {
+  if (!p) return;
+  const bar = $('demo-progress');
+  const label = $('demo-progress-label');
+  const dur = Number(p.duration_s) || DEMO_SECONDS;
+  const sim = Number(p.sim_seconds) || 0;
+  const total = Math.max(1, Number(p.total) || 1);
+  const step = Math.max(0, Number(p.step) || 0);
+  const frac = Math.min(1, Math.max(0, (step + Math.min(1, sim / dur)) / total));
+  if (bar) {
+    bar.max = 1;
+    bar.value = p.status === 'done' ? 1 : frac;
+  }
+  if (label) {
+    if (p.status === 'done') {
+      label.textContent = 'complete';
+    } else if (p.status === 'cancelled') {
+      label.textContent = 'cancelled';
+    } else if (p.status === 'error') {
+      label.textContent = 'error';
+    } else {
+      label.textContent = 'step ' + Math.min(total, step + 1) + ' of ' + total + ' - sim ' + fix(sim, 0) + ' / ' + fix(dur, 0) + ' s';
+    }
+  }
+}
+
+function updateDemoProgressFromStatus(st) {
+  if (!st) return;
+  const bar = $('demo-progress');
+  const label = $('demo-progress-label');
+  const total = Math.max(1, Number(st.total) || 1);
+  const done = Math.max(0, Number(st.done) || 0);
+  if (bar) {
+    bar.max = 1;
+    bar.value = st.status === 'done' ? 1 : Math.min(1, done / total);
+  }
+  if (label) {
+    if (st.status === 'done') label.textContent = 'complete';
+    else if (st.status === 'cancelled') label.textContent = 'cancelled';
+    else if (st.status === 'error') label.textContent = 'error';
+    else label.textContent = 'step ' + Math.min(total, done + 1) + ' of ' + total;
+  }
+}
+
+function meanResults(results) {
+  const n = results.length || 1;
+  const mean = (key) => results.reduce((sum, r) => sum + (Number(r[key]) || 0), 0) / n;
+  return {
+    distal_atp: mean('distal_atp'),
+    nmj_health: mean('nmj_health'),
+    dying_back: mean('dying_back'),
+    mean_track_integrity: mean('mean_track_integrity'),
+    jam_density: mean('jam_density'),
+    mito_count: Math.round(mean('mito_count')),
+  };
+}
+
+function verdictFor(t) {
+  return (Number(t.distal_atp) || 0) >= state.threshold && (Number(t.nmj_health) || 0) >= 0.5 ? 'Survives' : 'Collapse';
+}
+
+function renderCompareTable() {
   const body = $('compare-body');
   if (!body) return;
-  let row = null;
-  for (const candidate of body.querySelectorAll('tr')) {
-    if (candidate.dataset.row === label) {
-      row = candidate;
-      break;
+  body.textContent = '';
+  if (state.compareRows.length === 0) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 7;
+    td.className = 'hint';
+    td.textContent = 'No runs yet. Start with Healthy.';
+    tr.appendChild(td);
+    body.appendChild(tr);
+    return;
+  }
+  for (const row of state.compareRows) {
+    const tr = document.createElement('tr');
+    const label = document.createElement('td');
+    label.textContent = row.label + (row.n > 1 ? ' (n=' + row.n + ')' : '');
+    tr.appendChild(label);
+    for (const key of ['distal_atp', 'nmj_health', 'dying_back', 'mean_track_integrity', 'jam_density']) {
+      const td = document.createElement('td');
+      td.className = 'num';
+      td.textContent = fix(row[key], 2);
+      tr.appendChild(td);
+    }
+    const verdict = document.createElement('td');
+    verdict.textContent = row.verdict;
+    verdict.className = row.verdict === 'Survives' ? 'verdict-ok' : 'verdict-bad';
+    tr.appendChild(verdict);
+    body.appendChild(tr);
+  }
+}
+
+function buildTakeaway(rows) {
+  if (!rows.length) return '';
+  const sorted = rows.slice().sort((a, b) => (Number(b.distal_atp) || 0) - (Number(a.distal_atp) || 0));
+  const top = sorted[0];
+  const low = sorted[sorted.length - 1];
+  const survives = rows.filter((r) => r.verdict === 'Survives').length;
+  const ns = rows.map((r) => Number(r.n) || 1);
+  const sameN = ns.every((n) => n === ns[0]);
+  const nLabel = sameN ? (ns[0] > 1 ? ns[0] + '-seed mean' : 'single seed') : 'mixed seeds';
+  let text = 'Observed (' + nLabel + '): ' + survives + ' of ' + rows.length + ' scenarios survive. ' +
+    top.label + ' is highest at ' + fix(top.distal_atp, 2) + ' ATP; ' +
+    low.label + ' is lowest at ' + fix(low.distal_atp, 2) + ' ATP.';
+  const als = rows.find((r) => /ALS-like/i.test(r.label));
+  const release = rows.find((r) => /release/i.test(r.label));
+  if (als && release) {
+    if (als.verdict === 'Collapse' && release.verdict === 'Survives') {
+      text += ' Releasing the SNPH brake restores distal ATP above the threshold in this run.';
+    } else if (als.verdict === 'Collapse' && release.verdict === 'Collapse') {
+      text += ' Releasing the SNPH brake alone does not restore distal ATP in this run.';
     }
   }
-  if (!row) {
-    row = document.createElement('tr');
-    row.dataset.row = label;
-    for (let i = 0; i < 7; i++) row.appendChild(document.createElement('td'));
-    body.appendChild(row);
-  }
-  const cells = row.children;
-  cells[0].textContent = label + (n > 1 ? ' (n=' + n + ')' : '');
-  cells[1].textContent = fix(t.distal_atp, 2);
-  cells[2].textContent = fix(t.nmj_health, 2);
-  cells[3].textContent = fix(t.dying_back, 2);
-  cells[4].textContent = fix(t.mean_track_integrity, 2);
-  cells[5].textContent = fix(t.jam_density, 2);
-  const ok = (Number(t.distal_atp) || 0) >= state.threshold && (Number(t.nmj_health) || 0) >= 0.5;
-  cells[6].textContent = ok ? 'Survives' : 'Collapse';
-  cells[6].className = ok ? 'verdict-ok' : 'verdict-bad';
-  for (let i = 1; i <= 5; i++) cells[i].className = 'num';
+  return text;
 }
 
-async function runDemoScenario(name, label) {
-  if (state.demoBusy) return;
-  state.demoBusy = true;
-  setStatus('demo-state', 'Running ' + label + ' for ' + DEMO_SECONDS + ' s...', null);
-  try {
-    const t = await runScenario(name, null);
-    addCompareRow(label, t, 1);
-    await refreshHistory();
-    renderAll();
-    setStatus('demo-state', label + ' complete.', 'ok');
-  } catch (e) {
-    setStatus('demo-state', 'Scenario failed: ' + e.message, 'error');
-  } finally {
-    state.demoBusy = false;
+function updateTakeaway() {
+  const el = $('takeaway');
+  if (!el) return;
+  if (state.compareRows.length === 0) {
+    el.hidden = true;
+    el.textContent = '';
+    return;
   }
+  el.hidden = false;
+  el.textContent = buildTakeaway(state.compareRows);
 }
 
-async function runComparison() {
-  if (state.demoBusy) return;
-  state.demoBusy = true;
-  const base = Number((state.status && state.status.seed) || 1);
-  try {
-    for (const scenario of DEMO_SCENARIOS) {
-      const samples = [];
-      for (let k = 0; k < DEMO_SEEDS; k++) {
-        setStatus('demo-state', 'Comparing ' + scenario.label + ', seed ' + (base + k) + ' of ' + DEMO_SEEDS + '...', null);
-        samples.push(await runScenario(scenario.name, base + k));
+function upsertCompareRow(row) {
+  const idx = state.compareRows.findIndex((r) => r.label === row.label);
+  if (idx >= 0) state.compareRows[idx] = row;
+  else state.compareRows.push(row);
+  renderCompareTable();
+  updateTakeaway();
+}
+
+function clearCompare() {
+  state.compareRows = [];
+  state.demo.done = [false, false, false, false];
+  renderCompareTable();
+  updateTakeaway();
+  setDemoStep(0);
+}
+
+function applyDemoResults(st) {
+  if (!st || !Array.isArray(st.results) || st.results.length === 0) return;
+  if (st.results[0] && Number.isFinite(Number(st.results[0].threshold))) {
+    state.threshold = Number(st.results[0].threshold);
+    updateThresholdLabels();
+  }
+  if (st.label === 'comparison') {
+    const rows = [];
+    for (const step of DEMO_STEPS) {
+      const group = st.results.filter((r) => r.preset === step.key);
+      if (group.length === 0) continue;
+      const mean = meanResults(group);
+      rows.push({
+        label: step.label,
+        n: group.length,
+        verdict: verdictFor(mean),
+        ...mean,
+      });
+    }
+    state.compareRows = rows;
+    renderCompareTable();
+    updateTakeaway();
+    return;
+  }
+  for (const r of st.results) {
+    upsertCompareRow({
+      label: r.label,
+      n: 1,
+      distal_atp: r.distal_atp,
+      nmj_health: r.nmj_health,
+      dying_back: r.dying_back,
+      mean_track_integrity: r.mean_track_integrity,
+      jam_density: r.jam_density,
+      mito_count: r.mito_count,
+      verdict: r.verdict || verdictFor(r),
+    });
+    if (st.label === 'guided') {
+      const index = demoStepForPreset(r.preset);
+      if (index >= 0) {
+        state.demo.done[index] = true;
+        setDemoStep(Math.min(DEMO_STEPS.length, index + 1));
       }
-      addCompareRow(scenario.label, telemetryMean(samples), DEMO_SEEDS);
     }
+  }
+  updateTakeaway();
+}
+
+function closeDemoStream() {
+  if (state.demo.timer) {
+    clearInterval(state.demo.timer);
+    state.demo.timer = null;
+  }
+  if (state.demo.es) {
+    state.demo.es.close();
+    state.demo.es = null;
+  }
+}
+
+async function pollDemo(id) {
+  try {
+    const st = await getJSON('/api/demo/' + encodeURIComponent(id));
+    if (state.demo.id !== id) return;
+    updateDemoProgressFromStatus(st);
+    if (st.status === 'running') return;
+    closeDemoStream();
+    if (state.demo.applied === st.id) return;
+    state.demo.applied = st.id;
+    state.demo.running = false;
+    setDemoBusy(false);
+    applyDemoResults(st);
     await refreshHistory();
     renderAll();
-    setStatus('demo-state', 'Key comparison complete: 4 scenarios, ' + DEMO_SEEDS + ' seeds each.', 'ok');
+    if (st.status === 'done') {
+      if (st.label === 'comparison') {
+        setStatus('demo-state', 'Key comparison complete: 4 scenarios, ' + DEMO_SEEDS + ' seeds each.', 'ok');
+      } else {
+        setStatus('demo-state', 'Demo complete: ' + (st.current || st.label) + '.', 'ok');
+      }
+    } else if (st.status === 'cancelled') {
+      setStatus('demo-state', 'Demo cancelled.', null);
+    } else {
+      setStatus('demo-state', 'Demo error: ' + (st.error || 'unknown'), 'error');
+    }
   } catch (e) {
-    setStatus('demo-state', 'Comparison failed: ' + e.message, 'error');
-  } finally {
-    state.demoBusy = false;
+    setStatus('demo-state', 'Demo status unavailable: ' + e.message, 'error');
+  }
+}
+
+function subscribeDemo(id) {
+  closeDemoStream();
+  const es = new EventSource('/api/demo/' + encodeURIComponent(id) + '/events');
+  state.demo.es = es;
+  es.addEventListener('progress', (ev) => {
+    try {
+      const p = JSON.parse(ev.data);
+      updateDemoProgress(p);
+      if (p.phase === 'start') {
+        resetView();
+        setStatus('demo-state', 'Running ' + (p.current || 'step') + '...', null);
+      }
+    } catch (e) {
+      /* ignore malformed frame */
+    }
+  });
+  es.onerror = () => {
+    /* polling covers completion */
+  };
+  state.demo.timer = setInterval(() => pollDemo(id), 600);
+  pollDemo(id);
+}
+
+async function startDemoJob(steps, label) {
+  if (state.demo.running) return;
+  closeDemoStream();
+  state.demo.id = null;
+  state.demo.applied = null;
+  try {
+    setDemoBusy(true);
+    const job = await postJSON('/api/demo', { label: label, steps: steps });
+    state.demo.id = job.id;
+    state.demo.mode = label;
+    state.demo.label = label;
+    subscribeDemo(job.id);
+    setStatus('demo-state', 'Running ' + label + '...', null);
+  } catch (e) {
+    setDemoBusy(false);
+    setStatus('demo-state', 'Demo failed to start: ' + e.message, 'error');
+  }
+}
+
+function currentSeed() {
+  const el = $('seed');
+  const n = el ? parseInt(el.value, 10) : 1;
+  return Number.isFinite(n) && n > 0 ? n : 1;
+}
+
+function runGuidedStep(index) {
+  if (index < 0 || index >= DEMO_STEPS.length || state.demo.running) return;
+  const step = DEMO_STEPS[index];
+  state.demo.index = index;
+  setDemoStep(index);
+  startDemoJob([{ label: step.label, preset: step.key, seed: currentSeed(), duration_s: DEMO_SECONDS, pace: DEMO_PACE }], 'guided');
+}
+
+function startGuidedDemo() {
+  if (state.demo.running) return;
+  clearCompare();
+  state.demo.done = [false, false, false, false];
+  runGuidedStep(0);
+}
+
+function runOneScenario(name, label) {
+  if (state.demo.running) return;
+  startDemoJob([{ label: label, preset: name, seed: currentSeed(), duration_s: DEMO_SECONDS, pace: DEMO_PACE }], 'single');
+}
+
+function runComparison() {
+  if (state.demo.running) return;
+  const base = currentSeed();
+  const steps = [];
+  for (const step of DEMO_STEPS) {
+    for (let k = 0; k < DEMO_SEEDS; k++) {
+      steps.push({ label: step.label, preset: step.key, seed: base + k, duration_s: DEMO_SECONDS, pace: 0 });
+    }
+  }
+  clearCompare();
+  startDemoJob(steps, 'comparison');
+  setStatus('demo-state', 'Running key comparison: 4 scenarios, ' + DEMO_SEEDS + ' seeds each...', null);
+}
+
+async function cancelDemo() {
+  if (!state.demo.id) return;
+  try {
+    await postJSON('/api/demo/' + encodeURIComponent(state.demo.id) + '/cancel', {});
+    setStatus('demo-state', 'Cancelling...', null);
+  } catch (e) {
+    setStatus('demo-state', 'Cancel failed: ' + e.message, 'error');
+  }
+}
+
+async function resetDemo() {
+  if (state.demo.running) return;
+  clearCompare();
+  state.demo.done = [false, false, false, false];
+  setDemoStep(0);
+  try {
+    await postJSON('/api/presets/baseline', {});
+    const st = await postJSON('/api/control', { action: 'reset' });
+    if (st && st.status) applyStatus(st.status);
+    if (st && st.telemetry) applyTelemetry(st.telemetry);
+    resetView();
+    setStatus('demo-state', 'Demo reset to the baseline.', 'ok');
+  } catch (e) {
+    setStatus('demo-state', 'Reset failed: ' + e.message, 'error');
+  }
+}
+
+function downloadCompareCSV() {
+  if (state.compareRows.length === 0) {
+    setStatus('demo-state', 'No comparison rows to export yet.', 'error');
+    return;
+  }
+  const lines = ['scenario,n,distal_atp,nmj_health,dying_back,track_integrity,jam_density,mito_count,verdict'];
+  for (const r of state.compareRows) {
+    lines.push([
+      JSON.stringify(r.label),
+      r.n || 1,
+      Number(r.distal_atp || 0).toFixed(4),
+      Number(r.nmj_health || 0).toFixed(4),
+      Number(r.dying_back || 0).toFixed(4),
+      Number(r.mean_track_integrity || 0).toFixed(4),
+      Number(r.jam_density || 0).toFixed(4),
+      Number(r.mito_count || 0).toFixed(0),
+      r.verdict,
+    ].join(','));
+  }
+  const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'als-comparison.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function resumeActiveDemo() {
+  try {
+    const r = await fetch('/api/demo/active', { headers: { Accept: 'application/json' } });
+    if (r.status === 204 || !r.ok) return;
+    const st = await r.json();
+    if (!st || !st.id) return;
+    state.demo.id = st.id;
+    state.demo.label = st.label || '';
+    state.demo.mode = st.label || '';
+    state.demo.running = st.status === 'running';
+    setDemoBusy(state.demo.running);
+    updateDemoProgressFromStatus(st);
+    if (st.status === 'running') {
+      subscribeDemo(st.id);
+    } else if (state.demo.applied !== st.id) {
+      state.demo.applied = st.id;
+      applyDemoResults(st);
+    }
+  } catch (e) {
+    /* no active demo */
   }
 }
 
 function runPhaseMap() {
+  if (state.demo.running) return;
   selectTab('config');
   const values = {
     'sw-stmn2-min': '0.05',
@@ -1042,16 +1561,30 @@ function init() {
   $('btn-work-refresh').addEventListener('click', loadWork);
   document.querySelectorAll('[data-demo]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const scenario = DEMO_SCENARIOS.find((s) => s.name === btn.dataset.demo);
-      runDemoScenario(btn.dataset.demo, scenario ? scenario.label : btn.dataset.demo);
+      const step = DEMO_STEPS.find((s) => s.key === btn.dataset.demo);
+      runOneScenario(btn.dataset.demo, step ? step.label : btn.dataset.demo);
     });
   });
+  $('btn-demo-start').addEventListener('click', startGuidedDemo);
+  $('btn-demo-next').addEventListener('click', () => runGuidedStep(state.demo.index));
+  $('btn-demo-reset').addEventListener('click', resetDemo);
+  $('btn-demo-cancel').addEventListener('click', cancelDemo);
   $('btn-compare').addEventListener('click', runComparison);
+  $('btn-compare-clear').addEventListener('click', () => {
+    clearCompare();
+    setStatus('demo-state', 'Comparison rows cleared.', null);
+  });
+  $('btn-compare-csv').addEventListener('click', downloadCompareCSV);
   $('btn-phase').addEventListener('click', runPhaseMap);
 
   selectTab('live');
+  renderCompareTable();
+  renderHeatData([]);
+  setDemoStep(0);
+  updateThresholdLabels();
   loadInitial();
   connectStream();
+  resumeActiveDemo();
   getJSON('/api/version')
     .then((v) => setText($('version'), v.version ? 'v' + v.version : ''))
     .catch(() => setText($('version'), ''));

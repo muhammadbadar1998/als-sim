@@ -15,7 +15,7 @@ import (
 )
 
 // Version is the dashboard and simulator version.
-const Version = "0.1.0"
+const Version = "0.2.0"
 
 // Config controls the dashboard server.
 type Config struct {
@@ -31,6 +31,7 @@ type Server struct {
 	runner  *engine.Runner
 	hub     *Hub
 	sweeps  *SweepManager
+	demos   *DemoManager
 	mux     *http.ServeMux
 	http    *http.Server
 	started time.Time
@@ -60,6 +61,7 @@ func New(runner *engine.Runner, cfg Config) *Server {
 		runner:            runner,
 		hub:               NewHub(),
 		sweeps:            NewSweepManager(cfg.Logger),
+		demos:             NewDemoManager(runner, cfg.Logger),
 		mux:               http.NewServeMux(),
 		started:           time.Now().UTC(),
 		lastKymoStep:      -1,
@@ -95,6 +97,11 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/sweep/{id}", s.handleSweepStatus)
 	s.mux.HandleFunc("GET /api/sweep/{id}/events", s.handleSweepEvents)
 	s.mux.HandleFunc("GET /api/sweep/{id}/export.csv", s.handleSweepCSV)
+	s.mux.HandleFunc("POST /api/demo", s.handleDemoStart)
+	s.mux.HandleFunc("GET /api/demo/active", s.handleDemoActive)
+	s.mux.HandleFunc("GET /api/demo/{id}", s.handleDemoStatus)
+	s.mux.HandleFunc("GET /api/demo/{id}/events", s.handleDemoEvents)
+	s.mux.HandleFunc("POST /api/demo/{id}/cancel", s.handleDemoCancel)
 
 	sub := webFS()
 	fileServer := http.FileServer(http.FS(sub))
@@ -214,11 +221,18 @@ func (s *Server) ListenAndServe() error {
 
 // Shutdown stops the simulation loop and drains the HTTP server.
 func (s *Server) Shutdown(ctx context.Context) error {
+	var demoErr error
 	s.closeOnce.Do(func() {
 		if s.simCancel != nil {
 			s.simCancel()
 		}
+		if s.demos != nil {
+			demoErr = s.demos.Shutdown(ctx)
+		}
 	})
+	if demoErr != nil {
+		return demoErr
+	}
 	if s.http == nil {
 		return nil
 	}

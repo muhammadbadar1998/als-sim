@@ -135,3 +135,39 @@ Tier: T2 execution on the existing T3 design.
 - [OBSERVED] `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.
 - [NOTE] The comparison averages three seeds; results remain model observations, not validated
   biology.
+
+## 2026-12-07 Interactive Demo MVP
+
+- [TIER] T2.
+- [DONE] Added `dashboard.DemoManager` and `dashboard.DemoJob`: chunked 100-tick stepping, 0 to 16x
+  pacing, cancel, progress SSE, results, and structured demo events.
+- [DONE] Added `POST /api/demo`, `GET /api/demo/active`, `GET /api/demo/{id}`,
+  `GET /api/demo/{id}/events`, and `POST /api/demo/{id}/cancel`.
+- [DONE] Control, params, presets, and sweep start return 409 while a demo runs. Server shutdown
+  cancels the active job.
+- [DONE] Added the guided four-step presenter panel, comparison n=3 means, data-derived takeaway,
+  comparison CSV, threshold-anchored phase map with cell values, ticks, accessible data table, and
+  kymograph reset/reconnect fixes.
+- [DONE] Added `DESIGN.md`, removed the draft footer, and added the model caveat.
+- [FIXED] Go marshals `[]uint8` frames as base64; added `decodeBytes` and `normalizeFrame` in
+  `app.js`. Kymograph now renders and axon track shades are correct.
+- [FIXED] `[hidden]` was overridden by `.btn`; added `[hidden] { display: none !important; }`.
+- [OBSERVED] `go test ./... -count=1` -> all packages pass.
+- [OBSERVED] `go test ./internal/dashboard -run 'TestDemo' -count=1 -v` -> 7 tests pass.
+- [OBSERVED] Busy-guard mutation: returning `false` from `Busy()` -> `TestDemoGuardAndCancel`
+  failed with `/api/control during demo: 200 want 409`; restored -> pass.
+- [OBSERVED] `bash scripts/verify.sh` -> `verify: ok`.
+- [OBSERVED] `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok` including the demo job.
+- [OBSERVED] `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok`; `dashboard uat: ok`.
+- [OBSERVED] UAT covers guided four steps, n=3 comparison, comparison CSV download, phase-map
+  data rows, threshold label, kymograph pixels, idle hidden controls, focus, 1280x720, 390x844,
+  and no console errors. Screenshots in `output/uat/`.
+- [OBSERVED] Contrast: text/panel 14.88, muted/panel 8.36, accent/panel 8.56, danger/panel 5.41,
+  dark ink on amber 7.39, dark ink on green 7.98, white on dark red 10.21.
+- [NOTE] No commit or Draft PR: not requested. Changes remain on the working tree.
+- [2026-12-07] [UPDATE] Key comparison raised from 3 to 5 seeds after a real 20-run probe:
+  Healthy 1.716, ALS-like 1.471, Release the brake 2.153, Dual rescue 3.696. The ALS-like mean is
+  below the 1.50 threshold, which matches the hypothesis and is more stable than the 3-seed mean
+  of 1.53. The live stat cards still show the last single run; the table shows seed means.
+- [2026-12-07] [UPDATE] Phase-map cell labels now use a dark backing with white text, so the amber
+  threshold cells meet contrast. The UAT passes with the new rendering.

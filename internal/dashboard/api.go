@@ -2,6 +2,7 @@ package dashboard
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"net/http"
@@ -59,6 +60,9 @@ func (s *Server) handleParamsGet(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (s *Server) handleParamsPost(w http.ResponseWriter, r *http.Request) {
+	if s.demoBusy(w, r) {
+		return
+	}
 	p, err := decodeParams(r)
 	if err != nil {
 		s.log.Warn("params rejected", "component", "http", "event", "param_reject", "request_id", logging.RequestID(r.Context()), "err", err)
@@ -86,6 +90,9 @@ func (s *Server) handlePresetGet(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (s *Server) handlePresetPost(w http.ResponseWriter, r *http.Request) {
+	if s.demoBusy(w, r) {
+		return
+	}
 	p, err := decodeParams(r)
 	if err != nil {
 		s.log.Warn("preset rejected", "component", "http", "event", "param_reject", "request_id", logging.RequestID(r.Context()), "err", err)
@@ -106,6 +113,9 @@ func (s *Server) handlePresets(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (s *Server) handlePresetApply(w http.ResponseWriter, r *http.Request) {
+	if s.demoBusy(w, r) {
+		return
+	}
 	name := r.PathValue("name")
 	preset, ok := sim.PresetByName(name)
 	if !ok {
@@ -127,6 +137,9 @@ func (s *Server) handlePresetApply(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleControl(w http.ResponseWriter, r *http.Request) {
+	if s.demoBusy(w, r) {
+		return
+	}
 	var req struct {
 		Action  string  `json:"action"`
 		Speed   float64 `json:"speed"`
@@ -296,6 +309,9 @@ func (s *Server) handleWorkDoc(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleSweepStart(w http.ResponseWriter, r *http.Request) {
+	if s.demoBusy(w, r) {
+		return
+	}
 	raw, err := readAll(r, 1<<20)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
@@ -387,6 +403,129 @@ func (s *Server) handleSweepCSV(w http.ResponseWriter, r *http.Request) {
 	if err := job.WriteCSV(w); err != nil {
 		writeError(w, http.StatusInternalServerError, err)
 	}
+}
+
+func (s *Server) demoBusy(w http.ResponseWriter, r *http.Request) bool {
+	if !s.demos.Busy() {
+		return false
+	}
+	s.log.Warn("demo run in progress", "component", "demo", "event", "demo_busy",
+		"request_id", logging.RequestID(r.Context()), "path", r.URL.Path)
+	writeError(w, http.StatusConflict, ErrDemoBusy)
+	return true
+}
+
+func (s *Server) handleDemoStart(w http.ResponseWriter, r *http.Request) {
+	raw, err := readAll(r, 1<<20)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	var req DemoRequest
+	if err := json.Unmarshal(raw, &req); err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	job, err := s.demos.Start(req)
+	if errors.Is(err, ErrDemoBusy) {
+		writeError(w, http.StatusConflict, err)
+		return
+	}
+	if err != nil {
+		s.log.Warn("demo rejected", "component", "demo", "event", "demo_reject",
+			"request_id", logging.RequestID(r.Context()), "err", err)
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, job.Snapshot())
+}
+
+func (s *Server) handleDemoStatus(w http.ResponseWriter, r *http.Request) {
+	job, ok := s.demos.Get(r.PathValue("id"))
+	if !ok {
+		s.log.Warn("demo not found", "component", "demo", "event", "demo_not_found",
+			"request_id", logging.RequestID(r.Context()), "demo_id", r.PathValue("id"))
+		writeError(w, http.StatusNotFound, fmt.Errorf("demo not found"))
+		return
+	}
+	writeJSON(w, http.StatusOK, job.Snapshot())
+}
+
+func (s *Server) handleDemoActive(w http.ResponseWriter, _ *http.Request) {
+	job, ok := s.demos.Active()
+	if !ok {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	writeJSON(w, http.StatusOK, job.Snapshot())
+}
+
+func (s *Server) handleDemoEvents(w http.ResponseWriter, r *http.Request) {
+	job, ok := s.demos.Get(r.PathValue("id"))
+	if !ok {
+		s.log.Warn("demo not found", "component", "demo", "event", "demo_not_found",
+			"request_id", logging.RequestID(r.Context()), "demo_id", r.PathValue("id"))
+		writeError(w, http.StatusNotFound, fmt.Errorf("demo not found"))
+		return
+	}
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		writeError(w, http.StatusInternalServerError, fmt.Errorf("streaming unsupported"))
+		return
+	}
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	w.WriteHeader(http.StatusOK)
+
+	ch, unsubscribe := job.Subscribe()
+	defer unsubscribe()
+	current := job.Progress()
+	if err := writeSSE(w, flusher, "progress", current); err != nil {
+		return
+	}
+	if current.Status != "running" {
+		return
+	}
+	keepalive := time.NewTicker(15 * time.Second)
+	defer keepalive.Stop()
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case ev, ok := <-ch:
+			if !ok {
+				return
+			}
+			if err := writeSSE(w, flusher, "progress", ev); err != nil {
+				return
+			}
+			if ev.Status != "running" {
+				return
+			}
+		case <-keepalive.C:
+			if _, err := fmt.Fprint(w, ": keepalive\n\n"); err != nil {
+				return
+			}
+			flusher.Flush()
+		}
+	}
+}
+
+func (s *Server) handleDemoCancel(w http.ResponseWriter, r *http.Request) {
+	job, ok := s.demos.Get(r.PathValue("id"))
+	if !ok {
+		s.log.Warn("demo not found", "component", "demo", "event", "demo_not_found",
+			"request_id", logging.RequestID(r.Context()), "demo_id", r.PathValue("id"))
+		writeError(w, http.StatusNotFound, fmt.Errorf("demo not found"))
+		return
+	}
+	if job.Progress().Status != "running" {
+		writeError(w, http.StatusConflict, fmt.Errorf("demo not running"))
+		return
+	}
+	job.Cancel()
+	writeJSON(w, http.StatusAccepted, job.Snapshot())
 }
 
 func paramKeyList(p engine.Params) []string {

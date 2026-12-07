@@ -23,3 +23,12 @@
 
 - Pending: cargo step time, track update time, ATP diffusion time, SSE serialization size, sweep
   wall time for a 9x9 grid.
+
+## 2026-12-07 Demo Job
+
+- [DONE] Scenario runs step in 100-tick chunks and release the runner lock between chunks, so the
+  sim loop keeps publishing kymograph frames during a paced demo.
+- [DONE] Demo progress uses the existing SSE pattern; the job buffers 32 progress events and drops
+  for slow clients.
+- [OBSERVED] Guided step wall time is about 7.5 s at pace 16 when compute allows; comparison runs
+  at pace 0.

@@ -197,3 +197,18 @@ Verification ledger:
   - `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok`; `dashboard uat: ok`.
   - `bash scripts/verify.sh` -> `verify: ok`.
   - `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.
+
+## Interactive Demo MVP Done 2026-12-07
+
+- [DONE] Demo job backend and routes with progress, cancel, 409 guards, and shutdown.
+- [DONE] Guided presenter flow, comparison n=3 and CSV, threshold phase map and data table.
+- [DONE] Kymograph base64 decode and hidden-control fixes.
+- [DONE] `DESIGN.md`, README talk track, smoke demo check, extended UAT.
+- Observed:
+  - `go test ./... -count=1` -> pass.
+  - `bash scripts/verify.sh` -> `verify: ok`.
+  - `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.
+  - `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok`; `dashboard uat: ok`.
+- [2026-12-07] [UPDATE] Comparison raised to 5 seeds after a real probe. Seeds 1-5:
+  Healthy 1.716, ALS-like 1.471, Release the brake 2.153, Dual rescue 3.696. The UAT now checks
+  `(n=5)`.

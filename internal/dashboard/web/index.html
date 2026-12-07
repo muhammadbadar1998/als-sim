@@ -44,19 +44,42 @@
 
       <section class="panel demo" aria-labelledby="demo-title">
         <div class="panel-head">
-          <h2 id="demo-title">Hypothesis demo</h2>
-          <span class="hint">Each scenario runs 120 s. The comparison averages 3 seeds.</span>
+          <h2 id="demo-title">Presenter demo: STMN2 x SNPH</h2>
+          <span class="hint">Four 120 s runs. The comparison averages 5 seeds.</span>
         </div>
-        <p class="hint demo-copy">STMN2 repairs microtubules. SNPH brakes mitochondria in place. Watch distal NMJ ATP at the end of each run.</p>
+        <p class="hint demo-copy">STMN2 repairs microtubules. SNPH brakes mitochondria in place. Watch distal NMJ ATP at the far end of the axon.</p>
+
+        <div class="demo-steps" id="demo-steps" aria-label="Guided demo steps">
+          <div class="demo-step" data-step="0"><span class="step-num">1</span><span>Healthy</span></div>
+          <div class="demo-step" data-step="1"><span class="step-num">2</span><span>ALS-like</span></div>
+          <div class="demo-step" data-step="2"><span class="step-num">3</span><span>Release the brake</span></div>
+          <div class="demo-step" data-step="3"><span class="step-num">4</span><span>Dual rescue</span></div>
+        </div>
+        <p class="demo-narration" id="demo-narration">Step 1: healthy tracks and a moderate SNPH brake. Watch distal ATP stay above the survival threshold.</p>
+
         <div class="btnrow">
-          <button class="btn" type="button" data-demo="baseline">Healthy</button>
-          <button class="btn" type="button" data-demo="stmn2-loss-snph-brake">ALS-like: STMN2 loss + SNPH brake</button>
-          <button class="btn" type="button" data-demo="stmn2-loss-snph-release">SNPH release with STMN2 loss</button>
-          <button class="btn" type="button" data-demo="dual-rescue">Dual rescue</button>
-          <button id="btn-compare" class="btn primary" type="button">Run key comparison</button>
-          <button id="btn-phase" class="btn" type="button">Run phase map</button>
+          <button id="btn-demo-start" class="btn primary" type="button">Start demo</button>
+          <button id="btn-demo-next" class="btn" type="button">Next step</button>
+          <button id="btn-demo-reset" class="btn" type="button">Reset demo</button>
+          <button id="btn-demo-cancel" class="btn danger" type="button" hidden>Cancel run</button>
+          <button id="btn-compare" class="btn" type="button">Run key comparison</button>
+          <button id="btn-phase" class="btn" type="button">Open phase map</button>
         </div>
-        <p class="status-line" id="demo-state" aria-live="polite">Ready. Pick a scenario or run the comparison.</p>
+
+        <div class="progresswrap">
+          <progress id="demo-progress" value="0" max="1" aria-label="Demo progress"></progress>
+          <span class="hint" id="demo-progress-label">idle</span>
+        </div>
+        <p class="status-line" id="demo-state" aria-live="polite">Ready. Start the demo or run one scenario.</p>
+
+        <div class="demo-scenarios">
+          <span class="hint">Run one scenario:</span>
+          <button class="btn" type="button" data-demo="baseline">Healthy</button>
+          <button class="btn" type="button" data-demo="stmn2-loss-snph-brake">ALS-like</button>
+          <button class="btn" type="button" data-demo="stmn2-loss-snph-release">SNPH release</button>
+          <button class="btn" type="button" data-demo="dual-rescue">Dual rescue</button>
+        </div>
+
         <div class="tablewrap">
           <table class="compare-table">
             <thead>
@@ -65,6 +88,13 @@
             <tbody id="compare-body"></tbody>
           </table>
         </div>
+        <div class="btnrow compare-actions">
+          <button id="btn-compare-clear" class="btn" type="button">Clear rows</button>
+          <button id="btn-compare-csv" class="btn" type="button">Download comparison CSV</button>
+        </div>
+        <p class="takeaway" id="takeaway" hidden></p>
+        <p class="hint demo-caveat">The live readout below shows the last single run. The table shows seed means.</p>
+        <p class="hint model-note">Model observation, not validated biology. Verdict: distal ATP at or above 1.50 and NMJ health at or above 0.50.</p>
       </section>
 
       <div class="stat-row">
@@ -149,8 +179,17 @@
           <progress id="sweep-progress" value="0" max="1" aria-label="Sweep progress"></progress>
           <figure class="heatwrap">
             <canvas id="heatmap" width="520" height="420" aria-label="Phase diagram of distal NMJ ATP across STMN2 and SNPH"></canvas>
-            <div class="heat-legend"><span>Low ATP</span><span class="legend-bar" aria-hidden="true"></span><span>High ATP</span></div>
+            <div class="heat-legend"><span>Starving</span><span class="legend-bar" aria-hidden="true"></span><span>Survives</span><span class="hint" id="heat-threshold-label">threshold 1.50 ATP</span></div>
           </figure>
+          <details class="heat-data">
+            <summary>View phase map data</summary>
+            <div class="tablewrap">
+              <table class="compare-table">
+                <thead><tr><th scope="col">STMN2</th><th scope="col">SNPH</th><th scope="col">Distal ATP</th><th scope="col">Verdict</th></tr></thead>
+                <tbody id="heat-data-body"></tbody>
+              </table>
+            </div>
+          </details>
           <a id="csv-link" class="btn" href="#" hidden>Download CSV</a>
         </div>
       </div>
@@ -170,8 +209,8 @@
   </main>
 
   <footer class="foot">
-    <span>Draft without direction. Dials ENERGY 1 / RHYTHM 1 / MOTION 1.</span>
-    <span id="version" class="hint"></span>
+    <span>ALS Axon Lab <span id="version" class="mono"></span></span>
+    <span class="hint">Deterministic model. Local only. Model observations, not validated biology.</span>
   </footer>
 
   <script src="/static/app.js" defer></script>

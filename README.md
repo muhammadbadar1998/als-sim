@@ -38,8 +38,8 @@ go run ./cmd/als-sim -addr 127.0.0.1:8080 -work-dir .kilo/work -seed 1 -log-form
 ## Dashboard
 
 1. **Live Simulation and Kymograph:** multi-lane axon viewport, kymograph, distal NMJ ATP, mean
-   track integrity, jam density, playback, pause, step, speed, reset, and a recorded-frame
-   scrubber.
+   track integrity, jam density, guided presenter demo, comparison table and takeaway, playback,
+   pause, step, speed, reset, and a recorded-frame scrubber.
 2. **Experiment Configurator and Sweep:** every parameter wired to the engine, JSON preset import
    and export, `STMN2 x SNPH` sweep, live progress, phase heatmap, CSV export. The SNPH sweep axis
    couples anchoring and release: low means a released brake, high a braked one. Each cell averages
@@ -49,14 +49,37 @@ go run ./cmd/als-sim -addr 127.0.0.1:8080 -work-dir .kilo/work -seed 1 -log-form
 
 ## Demo
 
-The Live tab has a Hypothesis demo panel. The Healthy, ALS-like, SNPH release, and Dual rescue
-buttons each run 120 s and add a row to the comparison table. Run key comparison averages the four
-scenarios over three seeds. Run phase map jumps to Config and starts the 5x5, 5-replicate, 120 s
-sweep at 800 mitochondria. The NMJ status card shows whether distal ATP is above the survival
-threshold, and the speed control reaches 16x.
+The Live tab has a presenter demo panel. Each scenario runs 120 simulated seconds. The guided
+flow runs four single-seed steps at a 16x target pace:
 
-Suggested flow: run the key comparison, compare the ALS-like row with SNPH release, then run the
-phase map and open the CSV.
+1. Healthy (`baseline`)
+2. ALS-like (`stmn2-loss-snph-brake`)
+3. Release the brake (`stmn2-loss-snph-release`)
+4. Dual rescue (`dual-rescue`)
+
+Each step appends a row to the comparison table. The 5-seed key comparison replaces the table with
+seed means and an `(n=5)` label. The phase map starts the 5x5, 5-replicate, 120 s sweep at 800
+mitochondria. The comparison and phase map both export real CSV. The NMJ status card compares
+distal ATP with the live survival threshold, and the speed control reaches 16x.
+
+### 5-minute talk track
+
+1. Open `http://127.0.0.1:8080` and leave the Healthy run playing. Point at the distal ATP card
+   and the survival threshold.
+2. Click Start demo. When the Healthy step completes, click Next step. Say: STMN2 is depleted and
+   SNPH anchoring is high, so tracks fray and mitochondria stay parked.
+3. Click Next step. Say: the brake is released while STMN2 stays low, so mobile mitochondria can
+   reach the distal axon even on damaged tracks.
+4. Click Next step. Say: restoring STMN2 and releasing the brake together repairs the tracks and
+   improves delivery.
+5. Read the takeaway under the table. It is computed from the four rows, not prewritten.
+6. Click Run key comparison to replace the single-seed rows with 5-seed means. Download the CSV.
+   The stat cards above the charts show the last single run; the table shows the seed means.
+7. Click Open phase map. When the sweep completes, point at the 1.50 ATP boundary, the cell values,
+   and the phase-map data table. Download the sweep CSV.
+
+Every number in the table, chart, and phase map comes from the engine or the sweep runner. The
+model observations are not validated biology.
 
 ## Logging
 
@@ -78,7 +101,12 @@ parameter and preset actions, sweeps, and work-doc failures all emit events. The
 - `GET /api/kymograph?from=&to=`
 - `POST /api/sweep`, `GET /api/sweep/{id}`, `GET /api/sweep/{id}/events`,
   `GET /api/sweep/{id}/export.csv`
+- `POST /api/demo`, `GET /api/demo/active`, `GET /api/demo/{id}`,
+  `GET /api/demo/{id}/events`, `POST /api/demo/{id}/cancel`
 - `GET /api/work`, `GET /api/work/{name}`
+
+While a demo job runs, control, parameter, preset, and sweep starts return `409`. Cancel the job
+first or wait for it to finish.
 
 ## Verify
 
@@ -94,8 +122,9 @@ bash scripts/dashboard_uat.sh
 ```
 
 `scripts/dashboard_uat.sh` starts a scratch server and runs a Playwright 1.65.1 browser click-through
-over the live view, preset apply, replicated sweep, heatmap, CSV link, engineering docs, and playback
-controls. It fails on browser console errors and writes screenshots to `output/uat/`.
+over the live view, preset apply, guided demo, 5-seed comparison, phase-map data table, CSV link,
+engineering docs, and playback controls. It fails on browser console errors and writes screenshots
+to `output/uat/`.
 
 ## Architecture
 

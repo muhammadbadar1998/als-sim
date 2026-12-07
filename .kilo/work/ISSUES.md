@@ -50,3 +50,16 @@
 
 - [DONE] Browser click-through now runs via `bash scripts/dashboard_uat.sh` (Playwright 1.65.1,
   scratch server). Observed `dashboard uat: ok` with no console errors.
+
+## 2026-12-07 Interactive Demo MVP Fixes
+
+- [2026-12-07] [FIXED] Kymograph blank and axon washed green: `engine.KymoFrame.Codes` and
+  `.Tracks` are `[]uint8`, which Go marshals as base64 strings; the browser indexed them as
+  arrays. Added `decodeBytes` and `normalizeFrame` in `app.js`. Evidence: UAT kymograph colored
+  pixels 0 before, over 100 after.
+- [2026-12-07] [FIXED] Cancel run and Download CSV stayed visible at idle because `.btn {
+  display: inline-flex }` overrode the `hidden` attribute. Added `[hidden] { display: none
+  !important; }`. Evidence: UAT idle visibility checks pass.
+- [2026-12-07] [FIXED] Phase-map data table check raced the sweep SSE done event. UAT now waits
+  for 25 rows. Evidence: UAT pass.
+- [2026-12-07] [OPEN] No commit or Draft PR yet; the user has not requested one.
