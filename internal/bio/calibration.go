@@ -1,17 +1,28 @@
 package bio
 
+// Evidence classes separate literature-supported ranges from authored
+// calibration targets. No entry is validated biology.
+const (
+	EvidenceLiteratureRange    = "literature_range"
+	EvidenceReferenceInformed  = "reference_informed"
+	EvidenceModelProxy         = "model_proxy"
+	EvidenceOutputUnit         = "output_unit"
+	EvidenceConfigurationRange = "configuration_range"
+)
+
 // CalibrationEntry records the reference status of one parameter. The values are
 // calibration targets from .kilo/BIO_CONTEXT.md, not validated biology.
 type CalibrationEntry struct {
-	Key          string  `json:"key"`
-	Label        string  `json:"label"`
-	Unit         string  `json:"unit,omitempty"`
-	Target       string  `json:"target,omitempty"`
-	ReferenceMin float64 `json:"reference_min,omitempty"`
-	ReferenceMax float64 `json:"reference_max,omitempty"`
-	HasRange     bool    `json:"has_range"`
-	Source       string  `json:"source"`
-	Validated    bool    `json:"validated"`
+	Key           string  `json:"key"`
+	Label         string  `json:"label"`
+	Unit          string  `json:"unit,omitempty"`
+	EvidenceClass string  `json:"evidence_class"`
+	Target        string  `json:"target,omitempty"`
+	ReferenceMin  float64 `json:"reference_min,omitempty"`
+	ReferenceMax  float64 `json:"reference_max,omitempty"`
+	HasRange      bool    `json:"has_range"`
+	Source        string  `json:"source"`
+	Validated     bool    `json:"validated"`
 }
 
 // CalibrationEntries returns one entry for every ALS parameter.
@@ -52,6 +63,46 @@ func CalibrationEntries() []CalibrationEntry {
 		{Key: KeyAxonLength, Target: "2000 um", ReferenceMin: 1000, ReferenceMax: 5000, HasRange: true, Source: "Model default and configuration range; not a specific neuron measurement."},
 		{Key: KeyLanes, Target: "8 lanes", ReferenceMin: 1, ReferenceMax: 16, HasRange: true, Source: "Model default and configuration range; not a specific axon measurement."},
 		{Key: KeyMitoCount, Target: "800", ReferenceMin: 100, ReferenceMax: 5000, HasRange: true, Source: "Model default and configuration range; not a specific count."},
+	}
+	classes := map[string]string{
+		KeySTMN2:             EvidenceModelProxy,
+		KeyTrackCatastrophe:  EvidenceReferenceInformed,
+		KeyTrackRepair:       EvidenceReferenceInformed,
+		KeySNPHAnchor:        EvidenceModelProxy,
+		KeySNPHRelease:       EvidenceModelProxy,
+		KeyRecycleThreshold:  EvidenceModelProxy,
+		KeyKinesinFast:       EvidenceLiteratureRange,
+		KeyKinesinSlow:       EvidenceLiteratureRange,
+		KeyDyneinFast:        EvidenceLiteratureRange,
+		KeyDyneinSlow:        EvidenceLiteratureRange,
+		KeyMotorAttach:       EvidenceModelProxy,
+		KeyMotorDetach:       EvidenceModelProxy,
+		KeyMotorATPCost:      EvidenceReferenceInformed,
+		KeyStressProduction:  EvidenceModelProxy,
+		KeyStressDecay:       EvidenceModelProxy,
+		KeyStressDiffusion:   EvidenceModelProxy,
+		KeyStressTrackDamage: EvidenceModelProxy,
+		KeyStressMitoDamage:  EvidenceModelProxy,
+		KeyFissionRate:       EvidenceReferenceInformed,
+		KeyFusionRate:        EvidenceReferenceInformed,
+		KeyFissionHealth:     EvidenceModelProxy,
+		KeyFusionDistance:    EvidenceModelProxy,
+		KeyMitoSizeMax:       EvidenceModelProxy,
+		KeyFusionRescue:      EvidenceReferenceInformed,
+		KeyHealthDecay:       EvidenceReferenceInformed,
+		KeyATPProduction:     EvidenceOutputUnit,
+		KeyATPDecay:          EvidenceOutputUnit,
+		KeyATPDiffusion:      EvidenceOutputUnit,
+		KeyNMJDemand:         EvidenceOutputUnit,
+		KeyNMJThreshold:      EvidenceOutputUnit,
+		KeyDyingBackRate:     EvidenceModelProxy,
+		KeySpawnRate:         EvidenceModelProxy,
+		KeyAxonLength:        EvidenceConfigurationRange,
+		KeyLanes:             EvidenceConfigurationRange,
+		KeyMitoCount:         EvidenceConfigurationRange,
+	}
+	for i := range entries {
+		entries[i].EvidenceClass = classes[entries[i].Key]
 	}
 	specs := (&Module{}).ParamSpecs()
 	type specMeta struct {

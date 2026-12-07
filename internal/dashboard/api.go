@@ -774,6 +774,39 @@ func (s *Server) handleEDAAblation(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, job.Snapshot())
 }
 
+func (s *Server) handleSensitivity(w http.ResponseWriter, r *http.Request) {
+	raw, err := readAll(r, 1<<20)
+	if err != nil && !errors.Is(err, io.EOF) {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	var req struct {
+		Seeds     int     `json:"seeds"`
+		BaseSeed  int64   `json:"base_seed"`
+		DurationS float64 `json:"duration_s"`
+	}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &req); err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+	}
+	job, err := s.demos.Start(SensitivityRequest(req.Seeds, req.BaseSeed, req.DurationS))
+	if errors.Is(err, ErrDemoBusy) {
+		writeError(w, http.StatusConflict, err)
+		return
+	}
+	if err != nil {
+		s.log.Warn("sensitivity rejected", "component", "demo", "event", "sensitivity_reject",
+			"request_id", logging.RequestID(r.Context()), "err", err)
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	s.log.Info("sensitivity started", "component", "demo", "event", "sensitivity_start",
+		"request_id", logging.RequestID(r.Context()), "demo_id", job.id, "steps", len(job.Snapshot().Steps))
+	writeJSON(w, http.StatusAccepted, job.Snapshot())
+}
+
 func (s *Server) handleEDALatest(w http.ResponseWriter, r *http.Request) {
 	store, ok := s.runStore(w)
 	if !ok {

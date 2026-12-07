@@ -346,3 +346,26 @@ Tier: T2 execution on the existing T3 design.
   `BASE_URL=http://127.0.0.1:18082 bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`,
   `bash scripts/dashboard_uat.sh` -> `dashboard uat: ok`.
 - [OPEN] Goal-definition gate remains the next decision; no Phase 14 or Phase 15 work started.
+
+## 2026-12-07 Goal and Calibration
+
+- [TIER] T2 implementation after the Phase 13 goal gate.
+- [DONE] Selected goal recorded as combination beats single intervention in `README.md` and
+  `.kilo/BIO_CONTEXT.md`. No parameter default changed.
+- [DONE] Added calibration evidence classes to `internal/bio/calibration.go`, required them in
+  `calibration_test.go`, showed them in the Validation table and Markdown report, and documented
+  the taxonomy in `.kilo/BIO_CONTEXT.md`.
+- [DONE] Added Morris one-at-a-time sensitivity in `internal/dashboard/sensitivity.go`:
+  low/base/high live-parameter levels with common seeds, elementary effects, per-unit effects,
+  evidence classes, and ranked output. Exposed via `POST /api/sensitivity` and the Explore tab.
+- [OBSERVED] `node --check internal/dashboard/web/app.js` pass.
+- [OBSERVED] `go test ./...` pass; `bash scripts/verify.sh` -> `verify: ok`;
+  `go test -race ./...` pass; dashboard smoke -> `dashboard smoke: ok`; UAT -> `dashboard uat: ok`.
+- [OBSERVED] Real sensitivity screen: 288 runs in 66.1 s. Top effects are output-unit and
+  degenerate extremes (`atp_decay` -687.060, `track_catastrophe` -12.192, `nmj_demand` -3.317).
+  Within-model stress and fission/fusion effects are the actionable calibration priorities.
+- [FINDING] The current sensitivity step can hit spec-minimum degeneracies such as zero ATP
+  decay. The next iteration must use bounded relative/log steps before ranking mechanisms.
+- [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `c84c1ac` pushed to `feat/goal-calibration`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/10.

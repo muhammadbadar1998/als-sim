@@ -72,6 +72,11 @@ does releasing the `SNPH` parking brake restore ATP at the NMJ, or do newly mobi
 simply pile up at dead-end track breaks, worsening congestion unless `STMN2` is rescued above a
 threshold first?
 
+**Selected project goal (2026-12-07, Phase 13 gate):** combination beats single intervention.
+The project tests whether restoring STMN2 track integrity and releasing the SNPH brake together
+outperform either change alone for distal NMJ ATP survival. This is a model goal, not a clinical
+claim.
+
 The dashboard's `STMN2 x SNPH` phase sweep is the primary experiment for this question. The
 distal NMJ ATP field is the primary readout; track integrity, jam density, mean mitochondrial
 health, and dying-back are supporting observables.
@@ -183,6 +188,24 @@ about 430 to 485 fusion events and 35 to 52 fission events, and mean size rises 
 The 10-seed means are healthy 1.770 (6/10), ALS-like 1.060 (2/10), release 1.409 (5/10), and dual
 rescue 2.846 (7/10). The paired release effect is +0.3485 ATP with an interval crossing zero. The
 observed run is in `VALIDATION.md`.
+
+## Parameter Evidence Classes
+
+Every parameter in the calibration table carries one evidence class. The class is data, not a
+claim of validation:
+
+| Class | Meaning | Parameters |
+|---|---|---|
+| `literature_range` | A published range already stated in this context. | `kinesin_fast`, `kinesin_slow`, `dynein_fast`, `dynein_slow` (about 0.3 to 1.0 um/s) |
+| `reference_informed` | Informed by a named reference mechanism, but the numeric value is not measured. | `track_catastrophe`, `track_repair`, `motor_atp_cost`, `fission_rate`, `fusion_rate`, `fusion_rescue`, `health_decay` |
+| `model_proxy` | An authored proxy for a process that is not measured in these units. | `stmn2`, `snph_anchor`, `snph_release`, `recycle_threshold`, `motor_attach`, `motor_detach`, all `stress_*`, `fission_health`, `fusion_distance`, `mito_size_max`, `dying_back_rate`, `spawn_rate` |
+| `output_unit` | Part of the model's ATP bookkeeping and survival definition. | `atp_production`, `atp_decay`, `atp_diffusion`, `nmj_demand`, `nmj_survival_threshold` |
+| `configuration_range` | A setup range for geometry or population size, not a biological measurement. | `axon_length`, `lanes`, `mito_count` |
+
+The dashboard Validation tab shows the class for every parameter. A parameter may move to a
+stronger class only when a specific published value and unit are recorded in the source note.
+Until then, sensitivity analysis must treat `model_proxy` and `output_unit` parameters as
+uncertain.
 
 Starting functional forms:
 

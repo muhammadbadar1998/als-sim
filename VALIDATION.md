@@ -217,6 +217,48 @@ Observations:
    equilibration. Treat that field as a startup-transient marker until its definition is
    changed; it is not evidence about mechanism timing.
 
+## Parameter sensitivity screening
+
+The Explore sensitivity job is a Morris-style one-at-a-time screen over live parameters.
+It ran 288 runs (32 live parameters x low/base/high x 3 seeds, 120 s) in 66.1 s. The base
+controller for this screen is the Healthy preset, so the base summary should be read as the
+Healthy baseline, not the ALS-like state.
+
+Top absolute effects (distal ATP change from low to high):
+
+| Rank | Parameter | Evidence class | Low | Base | High | Mean low | Mean base | Mean high | Effect |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | `atp_decay` | `output_unit` | 0.000 | 0.500 | 1.750 | 687.145 | 1.948 | 0.084 | -687.060 |
+| 2 | `track_catastrophe` | `reference_informed` | 0.000 | 0.005 | 0.030 | 12.996 | 1.948 | 0.803 | -12.192 |
+| 3 | `nmj_demand` | `output_unit` | 0.000 | 1.000 | 6.000 | 3.387 | 1.948 | 0.070 | -3.317 |
+| 4 | `fission_health` | `model_proxy` | 0.250 | 0.500 | 0.750 | 1.900 | 1.948 | 4.090 | +2.190 |
+| 5 | `health_decay` | `reference_informed` | 0.000 | 0.002 | 0.0145 | 2.094 | 1.948 | 0.000 | -2.094 |
+| 6 | `stress_decay` | `model_proxy` | 0.000 | 0.500 | 1.750 | 0.588 | 1.948 | 2.160 | +1.572 |
+| 7 | `dynein_fast` | `literature_range` | 0.295 | 0.770 | 1.245 | 2.711 | 1.948 | 1.260 | -1.451 |
+| 8 | `stress_production` | `model_proxy` | 0.000 | 0.005 | 0.030 | 2.121 | 1.948 | 0.922 | -1.199 |
+| 9 | `atp_production` | `output_unit` | 3.500 | 6.000 | 8.500 | 1.010 | 1.948 | 2.127 | +1.117 |
+| 10 | `stress_track_damage` | `model_proxy` | 0.000 | 0.002 | 0.027 | 2.105 | 1.948 | 1.057 | -1.048 |
+
+Observations:
+
+1. The ranking is dominated by bookkeeping and threshold parameters. `atp_decay`, `nmj_demand`,
+   and `atp_production` are `output_unit` parameters: changing them changes the ATP pool
+   definition and the survival target directly, so a large effect there is not a biological
+   discovery.
+2. The top two rows are degenerate screen extremes, not tuned biology. Setting `atp_decay`
+   to 0 removes ATP clearance, and setting `track_catastrophe` to 0 removes track loss.
+   The next sensitivity iteration should use bounded relative or log perturbations around
+   each default instead of spec-minimum extremes.
+3. The stress field matters under this screen: faster stress clearance raises distal ATP
+   (+1.572), more stress production lowers it (-1.199), and more stress track damage lowers it
+   (-1.048). All three are `model_proxy` parameters, so this is a within-model sensitivity
+   statement, not a measured stress effect.
+4. Fission/fusion parameters also screen strongly (`fission_health` +2.190, `fusion_rescue`
+   +0.926, `fission_rate` +0.899, `fusion_rate` +0.809). Combined with the ablation delta,
+   this makes the fission/fusion pathway a priority for proper calibration before any claim.
+5. `dynein_fast` is the strongest literature-range parameter in the top 10 (-1.451), but its
+   low/high step is a model speed step, not a new measured value.
+
 ## Limitations
 
 - The model is not clinically validated.

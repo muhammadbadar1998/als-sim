@@ -9,6 +9,10 @@ It is not a clinical model and it does not claim to reproduce a human disease. I
 hypothesis-testing instrument. One Go binary runs the simulation and serves a local dashboard at
 `http://127.0.0.1:8080`.
 
+**Selected project goal:** combination beats single intervention. The instrument tests whether
+restoring STMN2 track integrity and releasing the SNPH brake together outperform either change
+alone for distal NMJ ATP survival. The goal is a model question, not a clinical claim.
+
 ## Why this question
 
 ALS kills motor neurons. The longest motor axons must keep the neuromuscular junction (NMJ) supplied

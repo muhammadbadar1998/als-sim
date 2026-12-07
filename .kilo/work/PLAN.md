@@ -297,3 +297,22 @@ Verification ledger:
   `50d25db`. Post-merge `bash scripts/verify.sh` -> `verify: ok`; dashboard smoke ->
   `dashboard smoke: ok`; UAT -> `dashboard uat: ok`.
 - [OPEN] Goal-definition gate remains the next decision before Phase 14 or Phase 15.
+
+## Goal and Calibration Done 2026-12-07
+
+- [DONE] Selected goal recorded as combination beats single intervention in `README.md` and
+  `.kilo/BIO_CONTEXT.md`. This is a model goal, not a clinical claim.
+- [DONE] Calibration evidence audit: every parameter now carries `literature_range`,
+  `reference_informed`, `model_proxy`, `output_unit`, or `configuration_range` in
+  `internal/bio/calibration.go` and the dashboard Validation tab.
+- [DONE] Morris one-at-a-time sensitivity job over live parameters, exposed in Explore with
+  ranked effects and evidence classes. Real screen completed: 288 runs in 66.1 s.
+- [OBSERVED] Sensitivity is dominated by output-unit bookkeeping and degenerate spec-minimum
+  extremes. The most useful within-model signals are the stress field and fission/fusion
+  parameters; see `VALIDATION.md` before any retune.
+- [OBSERVED] `verify: ok`; race pass; `dashboard smoke: ok`; `dashboard uat: ok`.
+- [NOTE] No commit or Draft PR yet for this branch.
+- [OPEN] Next methodology iteration: bounded relative/log sensitivity steps, bootstrap phase
+  boundary intervals, then Phase 15 accept-or-retune decisions per mechanism.
+- [2026-12-07] [DONE] Commit `c84c1ac` pushed to `feat/goal-calibration`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/10.

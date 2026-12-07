@@ -236,7 +236,7 @@
         <p class="status-line" id="validation-state" aria-live="polite">Loading calibration</p>
         <div class="tablewrap">
           <table class="compare-table">
-            <thead><tr><th scope="col">Parameter</th><th scope="col">Current</th><th scope="col">Target</th><th scope="col">Reference range</th><th scope="col">Status</th><th scope="col">Source</th></tr></thead>
+            <thead><tr><th scope="col">Parameter</th><th scope="col">Current</th><th scope="col">Target</th><th scope="col">Evidence class</th><th scope="col">Reference range</th><th scope="col">Status</th><th scope="col">Source</th></tr></thead>
             <tbody id="calibration-body"></tbody>
           </table>
         </div>
@@ -349,6 +349,34 @@
           <table class="compare-table">
             <thead><tr><th scope="col">Configuration</th><th scope="col">Scenario</th><th scope="col">p10 (s)</th><th scope="col">p50 (s)</th><th scope="col">p90 (s)</th><th scope="col">Crossed</th></tr></thead>
             <tbody id="eda-ttt-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Parameter sensitivity</h2>
+          <span class="hint">Morris one-at-a-time over live parameters.</span>
+        </div>
+        <p class="hint">Each live parameter is run at low, base, and high values with common seeds. Effects rank the distal ATP change across that parameter step. This is a screening method, not a causal estimate.</p>
+        <form id="sens-form" class="formgrid">
+          <label for="sens-seeds">Seeds per level<input id="sens-seeds" type="number" min="1" max="4" step="1" value="3"></label>
+          <label for="sens-duration">Duration (s)<input id="sens-duration" type="number" min="1" max="600" step="1" value="120"></label>
+          <label for="sens-seed">Base seed<input id="sens-seed" type="number" min="1" step="1" value="1"></label>
+          <button id="btn-sens-start" class="btn primary span-all" type="submit">Run sensitivity</button>
+        </form>
+        <p class="status-line" id="sens-state" aria-live="polite">No sensitivity run yet.</p>
+        <div class="progresswrap">
+          <progress id="sens-progress" value="0" max="1" aria-label="Sensitivity progress"></progress>
+          <span class="hint" id="sens-progress-label">idle</span>
+        </div>
+        <div class="btnrow">
+          <button id="btn-sens-cancel" class="btn danger" type="button" hidden>Cancel sensitivity</button>
+        </div>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">Rank</th><th scope="col">Parameter</th><th scope="col">Evidence</th><th scope="col">Low</th><th scope="col">Base</th><th scope="col">High</th><th scope="col">Mean low</th><th scope="col">Mean base</th><th scope="col">Mean high</th><th scope="col">Effect</th><th scope="col">Per unit</th><th scope="col">Survival low/base/high</th></tr></thead>
+            <tbody id="sens-body"></tbody>
           </table>
         </div>
       </div>
