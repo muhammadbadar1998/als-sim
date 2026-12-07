@@ -105,6 +105,9 @@ type DemoResult struct {
 	MotorATP           float64 `json:"motor_atp"`
 	AttachedFraction   float64 `json:"attached_fraction"`
 	MeanStress         float64 `json:"mean_stress"`
+	MeanSize           float64 `json:"mean_size"`
+	Fused              int     `json:"fused"`
+	Fissioned          int     `json:"fissioned"`
 	Threshold          float64 `json:"threshold"`
 	Verdict            string  `json:"verdict"`
 	WallMS             float64 `json:"wall_ms"`
@@ -413,6 +416,9 @@ func (j *DemoJob) run(ctx context.Context, runner *engine.Runner, log *slog.Logg
 			MotorATP:           tel.MotorATP,
 			AttachedFraction:   tel.AttachedFraction,
 			MeanStress:         tel.MeanStress,
+			MeanSize:           tel.MeanSize,
+			Fused:              tel.Fused,
+			Fissioned:          tel.Fissioned,
 			Threshold:          threshold,
 			Verdict:            verdict,
 			WallMS:             float64(time.Since(stepStart).Microseconds()) / 1000,
@@ -432,6 +438,9 @@ func demoResultSample(r DemoResult) sim.Sample {
 		MotorATP:         r.MotorATP,
 		AttachedFraction: r.AttachedFraction,
 		MeanStress:       r.MeanStress,
+		MeanSize:         r.MeanSize,
+		Fused:            float64(r.Fused),
+		Fissioned:        float64(r.Fissioned),
 	}
 }
 

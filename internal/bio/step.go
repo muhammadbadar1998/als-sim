@@ -50,7 +50,7 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 			}
 			s.Cargo.Health[i] = health
 		}
-		atpProduced := float32(p.ATPProduction) * health * dtf
+		atpProduced := float32(p.ATPProduction) * health * dtf * s.Cargo.Size[i]
 		s.Fields.ATP[bin] += atpProduced
 		s.Fields.Stress[bin] += float32(p.StressProduction) * atpProduced
 		if s.Fields.ATP[bin] > 1e6 {
@@ -211,6 +211,7 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 		m.spawnFresh(s, rng)
 	}
 
+	m.stepFissionFusion(s, rng, dt)
 	m.stepATP(s, dtf)
 	m.stepNMJ(s, dtf)
 	m.stepStress(s, dtf)
@@ -231,8 +232,89 @@ func (m *Module) spawnFresh(s *engine.State, rng *engine.RNG) {
 		Motor:    engine.MotorKinesin,
 		Timer:    0,
 		Attached: 1,
+		Size:     1,
 	})
 	s.Obs.Spawned++
+}
+
+func (m *Module) stepFissionFusion(s *engine.State, rng *engine.RNG, dt float64) {
+	p := m.p
+	maxSize := float32(p.MitoSizeMax)
+	fissionP := p.FissionRate * dt
+	fusionP := p.FusionRate * dt
+	cap := 2 * p.MitoCount
+	n := len(s.Cargo.X)
+	for i := 0; i < n; {
+		size := s.Cargo.Size[i]
+		health := s.Cargo.Health[i]
+		u := rng.Float64()
+		if u < fissionP && health < float32(p.FissionHealth) && size > 0.5 && n < cap {
+			half := size / 2
+			s.Cargo.Size[i] = half
+			child := health + float32(p.FusionRescue)
+			if child > 1 {
+				child = 1
+			}
+			s.AddCargo(engine.Cargo{
+				X:        s.Cargo.X[i],
+				Lane:     s.Cargo.Lane[i],
+				Health:   child,
+				State:    engine.CargoState(s.Cargo.State[i]),
+				Vel:      s.Cargo.Vel[i],
+				SNPH:     s.Cargo.SNPH[i],
+				Motor:    engine.MotorKind(s.Cargo.Motor[i]),
+				Timer:    s.Cargo.Timer[i],
+				Attached: s.Cargo.Attached[i],
+				Size:     half,
+			})
+			s.Obs.Fissioned++
+			n++
+			i++
+			continue
+		}
+		if u < fissionP+fusionP && size < maxSize {
+			partner := -1
+			lane := s.Cargo.Lane[i]
+			x := s.Cargo.X[i]
+			reach := float32(p.FusionDistance)
+			for j := 0; j < n; j++ {
+				if j == i || s.Cargo.Lane[j] != lane {
+					continue
+				}
+				d := s.Cargo.X[j] - x
+				if d < 0 {
+					d = -d
+				}
+				if d <= reach {
+					partner = j
+					break
+				}
+			}
+			if partner >= 0 {
+				sA := size
+				sB := s.Cargo.Size[partner]
+				total := sA + sB
+				if total > 0 {
+					merged := (health*sA + s.Cargo.Health[partner]*sB) / total
+					merged += float32(p.FusionRescue)
+					if merged > 1 {
+						merged = 1
+					}
+					s.Cargo.Health[i] = merged
+					s.Cargo.X[i] = (x*sA + s.Cargo.X[partner]*sB) / total
+				}
+				newSize := total
+				if newSize > maxSize {
+					newSize = maxSize
+				}
+				s.Cargo.Size[i] = newSize
+				s.RemoveCargo(partner)
+				s.Obs.Fused++
+				n--
+			}
+		}
+		i++
+	}
 }
 
 func (m *Module) updateTracks(s *engine.State, rng *engine.RNG, elapsed float32) {

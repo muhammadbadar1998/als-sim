@@ -112,6 +112,9 @@ type SweepCell struct {
 	MotorATP         float64   `json:"motor_atp"`
 	AttachedFraction float64   `json:"attached_fraction"`
 	MeanStress       float64   `json:"mean_stress"`
+	MeanSize         float64   `json:"mean_size"`
+	Fused            float64   `json:"fused"`
+	Fissioned        float64   `json:"fissioned"`
 	Replicates       int       `json:"replicates"`
 	Stats            CellStats `json:"stats"`
 }
@@ -256,6 +259,9 @@ func summarizeCell(runs []SweepRun, cfg SweepConfig) SweepCell {
 	out.MotorATP = out.Stats.MotorATPMean
 	out.AttachedFraction = out.Stats.AttachedFractionMean
 	out.MeanStress = out.Stats.MeanStressMean
+	out.MeanSize = out.Stats.MeanSizeMean
+	out.Fused = out.Stats.FusedMean
+	out.Fissioned = out.Stats.FissionedMean
 	return out
 }
 
@@ -324,6 +330,9 @@ func runCell(cfg SweepConfig, j sweepJob) SweepRun {
 		MotorATP:         tel.MotorATP,
 		AttachedFraction: tel.AttachedFraction,
 		MeanStress:       tel.MeanStress,
+		MeanSize:         tel.MeanSize,
+		Fused:            float64(tel.Fused),
+		Fissioned:        float64(tel.Fissioned),
 	}
 	return out
 }

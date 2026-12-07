@@ -12,6 +12,9 @@ type Sample struct {
 	MotorATP         float64
 	AttachedFraction float64
 	MeanStress       float64
+	MeanSize         float64
+	Fused            float64
+	Fissioned        float64
 }
 
 // CellStats is the uncertainty summary for one grid cell or scenario.
@@ -36,6 +39,10 @@ type CellStats struct {
 	AttachedFractionSD   float64 `json:"attached_fraction_sd"`
 	MeanStressMean       float64 `json:"mean_stress_mean"`
 	MeanStressSD         float64 `json:"mean_stress_sd"`
+	MeanSizeMean         float64 `json:"mean_size_mean"`
+	MeanSizeSD           float64 `json:"mean_size_sd"`
+	FusedMean            float64 `json:"fused_mean"`
+	FissionedMean        float64 `json:"fissioned_mean"`
 	SurvivalCount        int     `json:"survival_count"`
 	SurvivalFraction     float64 `json:"survival_fraction"`
 	SurvivalCI95Low      float64 `json:"survival_ci95_low"`
@@ -77,6 +84,9 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 		out.MotorATPMean += s.MotorATP
 		out.AttachedFractionMean += s.AttachedFraction
 		out.MeanStressMean += s.MeanStress
+		out.MeanSizeMean += s.MeanSize
+		out.FusedMean += s.Fused
+		out.FissionedMean += s.Fissioned
 		if s.DistalATP >= threshold && s.NMJHealth >= nmjThreshold {
 			out.SurvivalCount++
 		}
@@ -89,6 +99,9 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 	out.MotorATPMean /= n
 	out.AttachedFractionMean /= n
 	out.MeanStressMean /= n
+	out.MeanSizeMean /= n
+	out.FusedMean /= n
+	out.FissionedMean /= n
 
 	if len(samples) > 1 {
 		for _, s := range samples {
@@ -108,6 +121,8 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 			out.AttachedFractionSD += d * d
 			d = s.MeanStress - out.MeanStressMean
 			out.MeanStressSD += d * d
+			d = s.MeanSize - out.MeanSizeMean
+			out.MeanSizeSD += d * d
 		}
 		df := float64(len(samples) - 1)
 		out.DistalATPSD = math.Sqrt(out.DistalATPSD / df)
@@ -118,6 +133,7 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 		out.MotorATPSD = math.Sqrt(out.MotorATPSD / df)
 		out.AttachedFractionSD = math.Sqrt(out.AttachedFractionSD / df)
 		out.MeanStressSD = math.Sqrt(out.MeanStressSD / df)
+		out.MeanSizeSD = math.Sqrt(out.MeanSizeSD / df)
 		out.DistalATPSE = out.DistalATPSD / math.Sqrt(n)
 		t := tCritical95(len(samples) - 1)
 		out.DistalATPCI95Low = out.DistalATPMean - t*out.DistalATPSE

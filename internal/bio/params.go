@@ -19,6 +19,12 @@ const (
 	KeyStressDiffusion   = "stress_diffusion"
 	KeyStressTrackDamage = "stress_track_damage"
 	KeyStressMitoDamage  = "stress_mito_damage"
+	KeyFissionRate       = "fission_rate"
+	KeyFusionRate        = "fusion_rate"
+	KeyFissionHealth     = "fission_health"
+	KeyFusionDistance    = "fusion_distance"
+	KeyMitoSizeMax       = "mito_size_max"
+	KeyFusionRescue      = "fusion_rescue"
 	KeyHealthDecay       = "health_decay"
 	KeyATPProduction     = "atp_production"
 	KeyATPDecay          = "atp_decay"
@@ -53,6 +59,12 @@ type BioParams struct {
 	StressDiffusion   float64
 	StressTrackDamage float64
 	StressMitoDamage  float64
+	FissionRate       float64
+	FusionRate        float64
+	FissionHealth     float64
+	FusionDistance    float64
+	MitoSizeMax       float64
+	FusionRescue      float64
 	HealthDecay       float64
 	ATPProduction     float64
 	ATPDecay          float64
@@ -104,6 +116,12 @@ func (m *Module) ParamSpecs() []engine.ParamSpec {
 		floatSpec(KeyStressDiffusion, "Stress diffusion", "Stress", "Calcium and ROS", "bin^2/s", 1.0, 0, 5, 0.01, engine.ApplyLive),
 		floatSpec(KeyStressTrackDamage, "Stress track damage", "Stress", "Calcium and ROS", "1/s per a.u.", 0.002, 0, 0.1, 0.0005, engine.ApplyLive),
 		floatSpec(KeyStressMitoDamage, "Stress mitochondrial damage", "Stress", "Calcium and ROS", "1/s per a.u.", 0.002, 0, 0.1, 0.0005, engine.ApplyLive),
+		floatSpec(KeyFissionRate, "Fission rate", "Fission and fusion", "Mitochondria", "1/s", 0.02, 0, 1, 0.001, engine.ApplyLive),
+		floatSpec(KeyFusionRate, "Fusion rate", "Fission and fusion", "Mitochondria", "1/s", 0.02, 0, 1, 0.001, engine.ApplyLive),
+		floatSpec(KeyFissionHealth, "Fission health threshold", "Fission and fusion", "Mitochondria", "fraction", 0.5, 0, 1, 0.01, engine.ApplyLive),
+		floatSpec(KeyFusionDistance, "Fusion distance", "Fission and fusion", "Mitochondria", "um", 5, 0, 50, 0.5, engine.ApplyLive),
+		floatSpec(KeyMitoSizeMax, "Maximum mitochondrial size", "Fission and fusion", "Mitochondria", "relative", 2.0, 1, 4, 0.1, engine.ApplyLive),
+		floatSpec(KeyFusionRescue, "Fusion rescue bonus", "Fission and fusion", "Mitochondria", "fraction", 0.1, 0, 0.5, 0.01, engine.ApplyLive),
 		floatSpec(KeyHealthDecay, "Mitochondrial health decay", "Metabolism", "Mitochondria", "1/s", 0.002, 0, 0.05, 0.0005, engine.ApplyLive),
 		floatSpec(KeyATPProduction, "ATP production per healthy mitochondrion", "Metabolism", "ATP", "ATP/s", 6.0, 0, 10, 0.1, engine.ApplyLive),
 		floatSpec(KeyATPDecay, "ATP decay", "Metabolism", "ATP", "1/s", 0.50, 0, 5, 0.01, engine.ApplyLive),
@@ -148,6 +166,12 @@ func (m *Module) SetParams(p engine.Params) error {
 		StressDiffusion:   p[KeyStressDiffusion],
 		StressTrackDamage: p[KeyStressTrackDamage],
 		StressMitoDamage:  p[KeyStressMitoDamage],
+		FissionRate:       p[KeyFissionRate],
+		FusionRate:        p[KeyFusionRate],
+		FissionHealth:     p[KeyFissionHealth],
+		FusionDistance:    p[KeyFusionDistance],
+		MitoSizeMax:       p[KeyMitoSizeMax],
+		FusionRescue:      p[KeyFusionRescue],
 		HealthDecay:       p[KeyHealthDecay],
 		ATPProduction:     p[KeyATPProduction],
 		ATPDecay:          p[KeyATPDecay],
