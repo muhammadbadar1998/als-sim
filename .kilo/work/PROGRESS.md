@@ -307,3 +307,5 @@ Tier: T2 execution on the existing T3 design.
   per 120 s run; mean size about 1.4 to 1.5.
 - [OBSERVED] `go test ./...` pass; UAT pass; fission, fusion, and size tests pass; zero allocations.
 - [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `aadeeed` pushed to `feat/fission-fusion`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/7.

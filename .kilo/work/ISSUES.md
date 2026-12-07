@@ -121,3 +121,5 @@
 - [2026-12-07] [NOTE] The three mechanisms interact. Larger mitochondria raise stress, and the
   paired release interval crosses zero again with fission and fusion on.
 - [2026-12-07] [OPEN] No commit or Draft PR yet for the fission and fusion branch.
+- [2026-12-07] [DONE] Commit `aadeeed`; Draft PR
+  https://github.com/muhammadbadar1998/als-sim/pull/7.
