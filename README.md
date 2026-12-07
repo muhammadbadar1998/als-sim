@@ -1,26 +1,199 @@
 # ALS Axonal Transport & Energy-Starvation Simulator
 
-A deterministic, pure-Go, Struct-of-Arrays laboratory for a mesoscale ALS hypothesis: how
-`STMN2`-mediated microtubule integrity and `SNPH`-mediated mitochondrial anchoring interact to
-govern distal neuromuscular junction (NMJ) ATP survival.
+This repository is a deterministic, pure-Go laboratory for one question in ALS research:
 
-The single `als-sim` binary runs the simulation and serves a zero-build-step dashboard at
+> When a motor neuron loses STMN2 and its mitochondria are held in place by SNPH, what has to
+> change for the far end of the axon to keep enough ATP to survive?
+
+It is not a clinical model and it does not claim to reproduce a human disease. It is a
+hypothesis-testing instrument. One Go binary runs the simulation and serves a local dashboard at
 `http://127.0.0.1:8080`.
 
-## What It Models
+## Why this question
 
-- A 1D axon from soma (`x = 0`) to NMJ (`x = L`) with `N` parallel microtubule lanes and discrete
-  spatial bins.
-- Microtubule catastrophe and repair scaled by `STMN2` expression.
-- Mitochondria with decaying health, carried by implicit kinesin (anterograde) and dynein
-  (retrograde) motors with fast, slow, and paused regimes.
-- `SNPH` anchoring and release. Anchored mitochondria block lanes and nucleate traffic jams.
-- Per-bin ATP with one-dimensional diffusion, NMJ demand, survival threshold, and dying-back.
-- A `STMN2 x SNPH` batch sweep for the primary interaction question.
+ALS kills motor neurons. The longest motor axons must keep the neuromuscular junction (NMJ) supplied
+with ATP. Mitochondria are the ATP source, and they travel along microtubules from the cell body
+(soma) to the distal axon.
 
-See `.kilo/BIO_CONTEXT.md` for the domain contract and calibration references.
+Two proteins sit at the center of the model:
 
-## Build and Run
+- **STMN2 (stathmin-2)** helps keep microtubules stable and repair them. In most ALS cases, TDP-43
+  pathology lowers STMN2, so tracks become fragile and breaks persist.
+- **SNPH (syntaphilin)** anchors mitochondria to microtubules. It acts as a parking brake. In ALS,
+  damaged mitochondria can stay parked, blocking lanes and failing to reach the NMJ.
+
+The interaction is the point. A common therapeutic idea is to release the SNPH brake so
+mitochondria can move. But if the tracks are already broken, moving mitochondria may simply pile up
+at dead ends. The model asks whether releasing SNPH helps, hurts, or only helps after STMN2 is
+restored above some threshold.
+
+## The causal chain
+
+```mermaid
+flowchart LR
+  STMN2[STMN2] --> Tracks[Microtubule integrity]
+  Tracks --> Transport[Mitochondrial transport]
+  SNPH[SNPH anchoring] --> Transport
+  SNPH --> Jams[Lane jams]
+  Jams --> Transport
+  Transport --> ATP[Distal NMJ ATP]
+  ATP --> Survival[NMJ health and survival]
+```
+
+A healthy axon has intact tracks, a moderate parking brake, and enough moving mitochondria to keep
+ATP above the survival threshold at the NMJ. Lower STMN2 increases track catastrophe and blocks
+repair. Strong SNPH anchoring parks mitochondria and creates lane occupancy. Those two effects can
+combine: parked mitochondria block the few intact routes, while broken tracks stop the mitochondria
+that do move.
+
+## What the simulator computes
+
+The model is a one-dimensional axon with `N` parallel microtubule lanes. The default is 2,000 um
+long, 8 lanes, and 5 um bins, which gives 400 bins per lane.
+
+- **Soma (`x = 0`):** produces fresh mitochondria and recycles damaged ones that return.
+- **Axon shaft:** each lane has a track integrity value and a broken flag in every bin. Each bin has
+  an ATP pool.
+- **NMJ (`x = L`):** consumes ATP continuously. When distal ATP stays below the survival threshold,
+  dying-back accumulates and NMJ health falls.
+- **Mitochondria:** each cargo entry has a position, lane, health, state, motor, velocity, and
+  timer. Healthy mitochondria produce ATP; damaged ones produce little and are more likely to be
+  recycled at the soma.
+- **Motors:** kinesin moves cargo toward the NMJ and dynein moves it back. The model uses fast,
+  slow, and paused regimes with a fixed timestep of 0.01 s.
+- **SNPH:** controls whether cargo is anchored. Anchored cargo stays in place, occupies a bin, and
+  blocks passing cargo.
+- **ATP:** is produced by mitochondria, diffuses in one dimension, decays, and is consumed at the
+  NMJ.
+
+One tick does this work:
+
+1. Every 10 ticks, update track integrity, catastrophe, and repair.
+2. Clear the per-bin occupancy map and mark anchored mitochondria.
+3. For every mitochondrion, decay health, produce ATP, update the motor state, move, and handle
+   anchoring, release, jams, and recycling.
+4. Diffuse ATP, apply NMJ demand, and update NMJ health and dying-back.
+5. Sample telemetry at 10 Hz and record a kymograph row at 5 Hz.
+
+Every run is deterministic from its seed. The state is a flat Struct-of-Arrays layout with parallel
+typed slices: `[]float32` for positions, health, velocities, timers, and track fields; `[]uint8`
+for per-entity flags and states; and `[]int16` for per-bin occupancy. There are no per-entity heap
+pointers, and `Step` does not iterate maps. The same configuration and seed produce the same
+result.
+
+The parameter values are calibration targets from `.kilo/BIO_CONTEXT.md`, not measured clinical
+values. The model is an instrument for comparing hypotheses under controlled conditions.
+
+## The four demonstration scenarios
+
+The presenter demo uses four presets. All values are fractions or rates in the units described in
+the bio context.
+
+| Scenario | STMN2 | SNPH anchor | SNPH release | What it represents |
+|---|---:|---:|---:|---|
+| Healthy | 0.35 | 0.60 | 0.15 | Baseline tracks and a moderate parking brake. |
+| ALS-like | 0.10 | 0.95 | 0.02 | Low STMN2 and a strong brake, so tracks fray and mitochondria stay parked. |
+| Release the brake | 0.10 | 0.05 | 0.80 | Low STMN2, but the brake is released so mitochondria can move. |
+| Dual rescue | 0.80 | 0.20 | 0.40 | STMN2 restored and the brake released together. |
+
+The phase map sweeps STMN2 on the x axis and the SNPH brake on the y axis. The SNPH axis is coupled:
+a low value means weak anchoring and fast release, and a high value means strong anchoring and slow
+release. A cell is one parameter combination, run several times with different seeds.
+
+## How to read the dashboard
+
+### Live simulation
+
+The Live tab shows the current axon state and the current run.
+
+- **Distal NMJ ATP** is the ATP at the last bin, where the NMJ consumes it.
+- **NMJ health** and **dying-back** show whether the distal end is under sustained energy stress.
+- **Mean track integrity** is the average across all lane bins.
+- **Jam density** is the fraction of bins that contain at least one anchored mitochondrion.
+- **Mean mitochondrial health** and **mitochondrion count** show the population state.
+
+The stat cards show the **last single run**. The comparison table below them shows **seed means**.
+That difference is deliberate. A single run can look better or worse than the average, especially
+near the threshold.
+
+### Comparison table
+
+The guided demo runs one scenario at a time. The key comparison runs four scenarios by five seeds
+and reports:
+
+- `n`, the number of runs per scenario.
+- Mean distal ATP and a 95% confidence interval.
+- The survival fraction, for example `4/10`, with a Wilson 95% interval.
+- NMJ health, dying-back, track integrity, and jam density means.
+- A verdict based on the mean: survives when mean distal ATP is at or above the threshold and mean
+  NMJ health is at or above 0.50.
+
+The paired-effects table uses the same seeds across scenarios. It answers a sharper question than
+two separate means: for each seed, did releasing the brake increase distal ATP compared with the
+ALS-like condition? The table reports the mean paired difference, its 95% interval, and the fraction
+of seeds with a positive effect.
+
+### Phase map
+
+The phase map is the main experiment. STMN2 is on the x axis and the SNPH brake is on the y axis.
+Each cell is a replicate-averaged run.
+
+- **Mean ATP** colors cells around the 1.50 ATP survival threshold.
+- **Survival probability** colors cells by the fraction of seeds that survived.
+- The **0.50 boundary table** interpolates the STMN2 value where the survival fraction crosses 0.50
+  for each SNPH level. It is labeled grid-limited because it comes from a coarse grid.
+- The summary CSV has one row per cell. The per-run CSV has one row per seed, so the raw evidence is
+  available.
+
+### Validation
+
+The Validation tab collects the evidence in one place:
+
+- **Calibration:** every parameter, its current value, its reference target or range, and a source
+  note. No entry is marked as validated biology.
+- **Reproducibility:** the latest comparison and sweep summaries, including n, mean, 95% interval,
+  survival, and verdict.
+- **Phase boundary:** the interpolated 0.50 crossing table.
+- **Paired effects:** the seed-matched differences between scenarios.
+- **Download report:** a Markdown record built from the numbers on screen.
+
+The Engineering tab reads the six `.kilo/work/*.md` trackers from disk and renders them without a
+build step.
+
+## What the 10-seed validation run found
+
+The recorded run is in [`VALIDATION.md`](./VALIDATION.md). The headline result:
+
+| Scenario | n | Mean ATP | 95% CI | Survival | Verdict |
+|---|---:|---:|---|---:|---|
+| Healthy | 10 | 1.383 | 0.939 to 1.828 | 4/10 | Collapse |
+| ALS-like | 10 | 1.183 | 0.725 to 1.641 | 3/10 | Collapse |
+| Release the brake | 10 | 1.708 | 1.100 to 2.316 | 5/10 | Survives |
+| Dual rescue | 10 | 4.107 | 2.525 to 5.688 | 9/10 | Survives |
+
+Paired effects:
+
+- Release the brake minus ALS-like: **+0.525 ATP**, 95% CI **-0.039 to +1.089**, 70% of seeds
+  positive.
+- Dual rescue minus ALS-like: **+2.9235 ATP**, 95% CI **+1.519 to +4.328**, 90% of seeds positive.
+- Healthy minus ALS-like: **+0.2002 ATP**, 95% CI **-0.320 to +0.720**, 70% of seeds positive.
+
+What this means, and what it does not:
+
+1. Dual rescue is the clearest effect. Restoring STMN2 and releasing the brake together raises ATP
+   and survival well above the ALS-like condition.
+2. Releasing the brake alone has a positive average effect, but the 10-seed interval crosses zero.
+   The dashboard reports that honestly instead of calling it decisive.
+3. The healthy baseline is close to the threshold at 10 seeds. Its mean was 1.716 with 5 seeds and
+   1.383 with 10. The healthy margin is seed-sensitive, and the model does not guarantee a clear
+   healthy survival margin.
+4. The 0.50 phase boundary is not monotonic in SNPH at 10 replicates. The grid and sample size limit
+   how sharply it can be resolved.
+
+This is why the project reports intervals and survival fractions. A single mean would hide exactly
+the uncertainty the model needs to expose.
+
+## Build and run
 
 ```bash
 go build ./...
@@ -35,63 +208,68 @@ Useful flags:
 go run ./cmd/als-sim -addr 127.0.0.1:8080 -work-dir .kilo/work -seed 1 -log-format json -log-level info
 ```
 
-## Dashboard
+## A five-minute demo
 
-1. **Live Simulation and Kymograph:** multi-lane axon viewport, kymograph, distal NMJ ATP, mean
-   track integrity, jam density, guided presenter demo, comparison table and takeaway, playback,
-   pause, step, speed, reset, and a recorded-frame scrubber.
-2. **Experiment Configurator and Sweep:** every parameter wired to the engine, JSON preset import
-   and export, `STMN2 x SNPH` sweep, live progress, mean ATP and survival-probability phase maps,
-   confidence intervals, a 0.50 survival boundary table, CSV summary and per-run export, and sweep
-   cancel. The SNPH sweep axis couples anchoring and release: low means a released brake, high a
-   braked one. Each cell averages the configured replicates.
-3. **Validation:** parameter calibration targets, the latest comparison and phase-map summaries,
-   the phase boundary, paired effects, and a Markdown report download. It states that no entry is
-   validated biology.
-4. **Engineering and Agent Progress:** reads `.kilo/work/PLAN.md`, `PROGRESS.md`, `ISSUES.md`,
-   `OPTIMIZATIONS.md`, `SIMPLIFICATIONS.md`, and `ABSTRACTIONS.md` through `/api/work`.
-
-## Demo
-
-The Live tab has a presenter demo panel. Each scenario runs 120 simulated seconds. The guided
-flow runs four single-seed steps at a 16x target pace:
-
-1. Healthy (`baseline`)
-2. ALS-like (`stmn2-loss-snph-brake`)
-3. Release the brake (`stmn2-loss-snph-release`)
-4. Dual rescue (`dual-rescue`)
-
-Each step appends a row to the comparison table. The 5-seed key comparison replaces the table with
-seed means, 95% intervals, survival counts, and a separate n column. The phase map starts the 5x5,
-5-replicate, 120 s sweep at 800 mitochondria. The comparison and phase map export real CSV. The
-survival-probability mode shows the fraction of seeds above the threshold, and the boundary table
-interpolates the 0.50 survival crossing. The NMJ status card compares distal ATP with the live
-survival threshold, and the speed control reaches 16x.
-
-### 5-minute talk track
-
-1. Open `http://127.0.0.1:8080` and leave the Healthy run playing. Point at the distal ATP card
-   and the survival threshold.
-2. Click Start demo. When the Healthy step completes, click Next step. Say: STMN2 is depleted and
-   SNPH anchoring is high, so tracks fray and mitochondria stay parked.
-3. Click Next step. Say: the brake is released while STMN2 stays low, so mobile mitochondria can
+1. Open the dashboard and leave the live run playing. Point at the distal ATP card and the survival
+   threshold.
+2. Click **Start demo**. When the Healthy step completes, click **Next step**. STMN2 is depleted
+   and SNPH anchoring is high, so tracks fray and mitochondria stay parked.
+3. Click **Next step**. The brake is released while STMN2 stays low, so mobile mitochondria can
    reach the distal axon even on damaged tracks.
-4. Click Next step. Say: restoring STMN2 and releasing the brake together repairs the tracks and
+4. Click **Next step**. Restoring STMN2 and releasing the brake together repairs the tracks and
    improves delivery.
 5. Read the takeaway under the table. It is computed from the four rows, not prewritten.
-6. Click Run key comparison to replace the single-seed rows with 5-seed means. Download the CSV.
-   The stat cards above the charts show the last single run; the table shows the seed means.
-7. Click Open phase map. When the sweep completes, switch between Mean ATP and Survival
+6. Click **Run key comparison** to replace the single-seed rows with 5-seed means, intervals, and
+   survival counts. Download the CSV. The stat cards show the last single run; the table shows means.
+7. Click **Open phase map**. When the sweep completes, switch between Mean ATP and Survival
    probability, point at the 1.50 ATP boundary, the cell values, and the boundary table. Download
    the summary and per-run CSV.
-8. Open Validation. Review the calibration targets, the 10-seed comparison, the paired effects,
-   and download the report. The 10-seed validation uses four scenarios by seeds 1 to 10 and can be
-   rerun from the Validation tab.
+8. Open **Validation**. Review the calibration targets, the 10-seed comparison, and the paired
+   effects. Download the report.
 
 Every number in the table, chart, and phase map comes from the engine or the sweep runner. The
-model observations are not validated biology. The recorded 5x5x10 sweep and 10-seed comparison are
-in [`VALIDATION.md`](./VALIDATION.md). That record notes that the baseline mean is close to the
-threshold and that the release effect interval crosses zero at 10 seeds.
+observations are model outputs, not validated biology.
+
+## Performance and scale
+
+Benchmarks run with Go 1.26.8 on the development machine:
+
+```bash
+go test ./internal/bio -bench 'BenchmarkStep800|BenchmarkObserve800' -benchmem -run '^$'
+go test ./internal/sim -bench BenchmarkRunCell120s -benchmem -run '^$'
+go test ./internal/dashboard -bench 'BenchmarkKymoFrameJSON|BenchmarkTelemetryJSON' -benchmem -run '^$'
+```
+
+| Benchmark | Before | After |
+|---|---|---|
+| `Step800` | 18.68 us/op, 0 allocs | 14.09 us/op, 0 allocs |
+| `Observe800` | 4.45 us/op, 2 allocs, 864 B | 4.32 us/op, 1 alloc, 448 B |
+| `RunCell120s` | 219.1 ms/op, 89 allocs, 86.3 KB | 163.5 ms/op, 88 allocs, 85.9 KB |
+| `KymoFrameJSON` | 5.54 us/op, 2 allocs, 9544 B | 5.33 us/op, 2 allocs, 9544 B |
+| `TelemetryJSON` | 1.75 us/op, 2 allocs, 1008 B | 1.77 us/op, 2 allocs, 1008 B |
+
+The optimization removed a duplicate telemetry pass. `bio.Step` used to recompute mean track
+integrity, mean mitochondrial health, and jam density on every tick. `engine.ObserveState` now
+computes them at telemetry boundaries, and the sweep observes once at the end of each run. The
+per-sample jam-density scratch allocation is also gone.
+
+A 9 by 9 grid with 10 replicates (810 runs, 120 s, 800 mitochondria) completed in 40.0 s with four
+workers, under the 60 s scale budget. The sweep exposes progress, an ETA, and cancel for larger
+runs.
+
+## Experiment and program status
+
+The project is being delivered in phases:
+
+1. **Core model and dashboard** (done): engine, biology, presets, live view, phase sweep.
+2. **Interactive demo** (done): guided four-step flow, comparison, phase map, CSV.
+3. **Validation and uncertainty** (done): confidence intervals, survival probability, boundary,
+   paired effects, calibration record.
+4. **Performance and scale** (done): benchmarks, duplicate-work removal, 9x9 grid support.
+5. **Experiment library and persistence** (next): save and reload runs, presets, and results.
+6. **New biology module** (planned): one additional mechanism with its own controls and observables.
+
+The program plan is in `.kilo/plans/1796615968069-scientific-program-plan.md`.
 
 ## Logging
 
@@ -144,31 +322,7 @@ phase-map mean and survival modes, the boundary table, per-run CSV, the Validati
 download, sweep cancel, engineering docs, playback, and responsive layouts. It fails on browser
 console errors and writes screenshots to `output/uat/`.
 
-## Performance
-
-Benchmarks run with Go 1.26.8 on the development machine:
-
-```bash
-go test ./internal/bio -bench 'BenchmarkStep800|BenchmarkObserve800' -benchmem -run '^$'
-go test ./internal/sim -bench BenchmarkRunCell120s -benchmem -run '^$'
-go test ./internal/dashboard -bench 'BenchmarkKymoFrameJSON|BenchmarkTelemetryJSON' -benchmem -run '^$'
-```
-
-| Benchmark | Before | After |
-|---|---|---|
-| `Step800` | 18.68 us/op, 0 allocs | 14.09 us/op, 0 allocs |
-| `Observe800` | 4.45 us/op, 2 allocs, 864 B | 4.32 us/op, 1 alloc, 448 B |
-| `RunCell120s` | 219.1 ms/op, 89 allocs, 86.3 KB | 163.5 ms/op, 88 allocs, 85.9 KB |
-| `KymoFrameJSON` | 5.54 us/op, 2 allocs, 9544 B | 5.33 us/op, 2 allocs, 9544 B |
-| `TelemetryJSON` | 1.75 us/op, 2 allocs, 1008 B | 1.77 us/op, 2 allocs, 1008 B |
-
-`bio.Step` no longer recomputes mean track integrity, mean mitochondrial health, and jam density
-on every tick. `engine.ObserveState` computes them at telemetry boundaries, and the sweep observes
-once at the end of each run. The per-sample jam-density scratch allocation is also removed.
-
-A 9 by 9 grid with 10 replicates (810 runs, 120 s, 800 mitochondria) completed in 40.0 s with four
-workers, under the 60 s scale budget. The sweep exposes progress, an ETA, and cancel for larger
-runs.
+Benchmarks are not part of the default gate. Run them with the commands in the performance section.
 
 ## Architecture
 
@@ -179,9 +333,22 @@ runs.
 - `internal/dashboard`: stdlib HTTP server, SSE, REST, work-doc parser, embedded UI.
 - `cmd/als-sim`: entry point and graceful shutdown.
 
-`internal/engine` and `internal/bio` must not import `net/http` or `internal/dashboard`.
+`internal/engine` and `internal/bio` must not import `net/http` or `internal/dashboard`. The
+dashboard is the primary interface; a new parameter, solver behavior, observable, or sweep
+capability is not complete until it appears there.
 
-## Scientific References
+## Limits
+
+- The model is not clinically validated.
+- Parameter values are calibration targets, not measured patient values.
+- Ten seeds per cell is a small sample; intervals are wide and the phase boundary is
+  replicate-limited.
+- The phase boundary is interpolated on a coarse grid, not measured.
+- The four scenarios are preset points, not a continuous clinical population.
+- The next phases add persistence and one new biology mechanism. Neither changes the existing
+  calibration without a recorded validation run.
+
+## Scientific references
 
 Calibration references only; no code is imported or executed:
 
