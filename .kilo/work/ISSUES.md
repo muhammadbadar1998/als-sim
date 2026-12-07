@@ -45,3 +45,8 @@
   still uses 200 mitochondria for speed.
 - [2026-12-07] [OPEN] Single-seed scenario results are unstable; use replicates for any biological
   claim.
+
+## 2026-12-07 Browser UAT Resolved
+
+- [DONE] Browser click-through now runs via `bash scripts/dashboard_uat.sh` (Playwright 1.65.1,
+  scratch server). Observed `dashboard uat: ok` with no console errors.

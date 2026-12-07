@@ -137,3 +137,10 @@ Observed output from the implementation slice:
 - [2026-12-07] [OBSERVED] Low STMN2 with a released brake: 1.62 to 2.30 distal ATP. Low STMN2 with
   a braked SNPH: about 1.29 to 1.31. High STMN2 rescues even with a braked SNPH.
 - [2026-12-07] [OPEN] Browser click-through un-runnable.
+
+## Browser UAT 2026-12-07
+
+- [2026-12-07] [DONE] Playwright 1.65.1 UAT harness added and run; `dashboard uat: ok`.
+- [2026-12-07] [OBSERVED] No browser console errors; live, preset, sweep, heatmap, CSV,
+  engineering, and controls passed.
+- [2026-12-07] [DONE] The earlier un-runnable browser gate is closed.

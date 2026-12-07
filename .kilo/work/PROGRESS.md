@@ -105,3 +105,13 @@ Tier: T2 execution on the existing T3 design.
   (about 1.3), while releasing the brake at low STMN2 restores it above threshold (about 1.6 to
   2.3). High STMN2 also rescues even with a high brake. This is a model observation, not
   validated biology.
+
+## 2026-12-07 Browser UAT
+
+- [DONE] Added `scripts/dashboard_uat.sh` and `scripts/dashboard_uat.cjs`, following the EconData Go
+  Playwright 1.65.1 pattern: build the server, start it on a scratch port, drive the live view,
+  preset apply, 3x3 replicated sweep, heatmap, CSV link, engineering docs, and playback controls,
+  and fail on console errors.
+- [DONE] `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok` and `dashboard uat: ok`;
+  screenshots in `output/uat/`; no browser console errors.
+- [DONE] Added `make uat` and documented the gate in `WORKFLOW.md`, `README.md`, and `AGENTS.md`.

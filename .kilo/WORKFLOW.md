@@ -206,6 +206,11 @@ CSV sweep exports all work end-to-end without server or browser console errors. 
 commands and observed output in `PLAN.md` and `PROGRESS.md`. If no browser is available, mark the
 browser-console check un-runnable and say so explicitly; do not claim it passed.
 
+Run `bash scripts/dashboard_uat.sh` for the browser click-through. It builds a scratch server,
+runs Playwright 1.65.1 against the live view, preset apply, replicated sweep, heatmap, CSV link,
+engineering docs, and playback controls, captures console errors, and writes screenshots to
+`output/uat/`. A clean run prints `dashboard uat: ok`.
+
 ## Anti-Slop Rules
 
 The full UI, copy, and code-comment filter is `.kilo/work/antislop.md`. It is injected through

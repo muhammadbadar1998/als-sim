@@ -79,7 +79,12 @@ Start the server in another terminal, then:
 
 ```bash
 bash scripts/dashboard_smoke.sh
+bash scripts/dashboard_uat.sh
 ```
+
+`scripts/dashboard_uat.sh` starts a scratch server and runs a Playwright 1.65.1 browser click-through
+over the live view, preset apply, replicated sweep, heatmap, CSV link, engineering docs, and playback
+controls. It fails on browser console errors and writes screenshots to `output/uat/`.
 
 ## Architecture
 

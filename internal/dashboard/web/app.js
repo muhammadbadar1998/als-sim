@@ -666,6 +666,10 @@ async function pollSweep(id) {
       updateSweepProgress({ status: 'running', done: st.done, total: st.total });
       return;
     }
+    if (st.status === 'done' && !st.result) {
+      updateSweepProgress({ status: 'done', done: st.done, total: st.total });
+      return;
+    }
     if (state.sweep.timer) {
       clearInterval(state.sweep.timer);
       state.sweep.timer = null;
