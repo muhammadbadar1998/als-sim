@@ -11,6 +11,7 @@ type Sample struct {
 	DyingBack        float64
 	MotorATP         float64
 	AttachedFraction float64
+	MeanStress       float64
 }
 
 // CellStats is the uncertainty summary for one grid cell or scenario.
@@ -33,6 +34,8 @@ type CellStats struct {
 	MotorATPSD           float64 `json:"motor_atp_sd"`
 	AttachedFractionMean float64 `json:"attached_fraction_mean"`
 	AttachedFractionSD   float64 `json:"attached_fraction_sd"`
+	MeanStressMean       float64 `json:"mean_stress_mean"`
+	MeanStressSD         float64 `json:"mean_stress_sd"`
 	SurvivalCount        int     `json:"survival_count"`
 	SurvivalFraction     float64 `json:"survival_fraction"`
 	SurvivalCI95Low      float64 `json:"survival_ci95_low"`
@@ -73,6 +76,7 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 		out.DyingBackMean += s.DyingBack
 		out.MotorATPMean += s.MotorATP
 		out.AttachedFractionMean += s.AttachedFraction
+		out.MeanStressMean += s.MeanStress
 		if s.DistalATP >= threshold && s.NMJHealth >= nmjThreshold {
 			out.SurvivalCount++
 		}
@@ -84,6 +88,7 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 	out.DyingBackMean /= n
 	out.MotorATPMean /= n
 	out.AttachedFractionMean /= n
+	out.MeanStressMean /= n
 
 	if len(samples) > 1 {
 		for _, s := range samples {
@@ -101,6 +106,8 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 			out.MotorATPSD += d * d
 			d = s.AttachedFraction - out.AttachedFractionMean
 			out.AttachedFractionSD += d * d
+			d = s.MeanStress - out.MeanStressMean
+			out.MeanStressSD += d * d
 		}
 		df := float64(len(samples) - 1)
 		out.DistalATPSD = math.Sqrt(out.DistalATPSD / df)
@@ -110,6 +117,7 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 		out.DyingBackSD = math.Sqrt(out.DyingBackSD / df)
 		out.MotorATPSD = math.Sqrt(out.MotorATPSD / df)
 		out.AttachedFractionSD = math.Sqrt(out.AttachedFractionSD / df)
+		out.MeanStressSD = math.Sqrt(out.MeanStressSD / df)
 		out.DistalATPSE = out.DistalATPSD / math.Sqrt(n)
 		t := tCritical95(len(samples) - 1)
 		out.DistalATPCI95Low = out.DistalATPMean - t*out.DistalATPSE

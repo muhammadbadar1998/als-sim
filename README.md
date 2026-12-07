@@ -85,6 +85,16 @@ The three parameters are calibration targets, not measured values. The mechanism
 path that the earlier model did not have: transport itself spends local ATP, and a mitochondrion
 that cannot pay lets go and waits.
 
+### Stress field
+
+Phase 12b adds one per-bin stress field. Mitochondrial ATP production adds stress in that bin, and
+NMJ activity adds a small source at the distal bin. Stress decays and diffuses in one dimension,
+lowers track integrity, and lowers mitochondrial health. The five live parameters are
+`stress_production`, `stress_decay`, `stress_diffusion`, `stress_track_damage`, and
+`stress_mito_damage`. The dashboard reports the mean stress. The default field is broad and nearly
+uniform, so it acts as a stress load rather than a sharp distal gradient. It is a proxy for calcium
+and ROS, not a measured biochemical concentration.
+
 Every run is deterministic from its seed. The state is a flat Struct-of-Arrays layout with parallel
 typed slices: `[]float32` for positions, health, velocities, timers, and track fields; `[]uint8`
 for per-entity flags and states; and `[]int16` for per-bin occupancy. There are no per-entity heap
@@ -132,6 +142,7 @@ The Live tab shows the current axon state and the current run.
 - **Mean mitochondrial health** and **mitochondrion count** show the population state.
 - **Motor attachment** is the fraction of cargo with an attached motor.
 - **Motor ATP use** is the cumulative ATP spent by motors in the run.
+- **Mean stress** is the average stress across bins.
 
 The stat cards show the **last single run**. The comparison table below them shows **seed means**.
 That difference is deliberate. A single run can look better or worse than the average, especially
@@ -145,8 +156,8 @@ and reports:
 - `n`, the number of runs per scenario.
 - Mean distal ATP and a 95% confidence interval.
 - The survival fraction, for example `4/10`, with a Wilson 95% interval.
-- Motor ATP use and the attached fraction, in addition to NMJ health, dying-back, track integrity,
-  and jam density means.
+- Motor ATP use, the attached fraction, and the mean stress, in addition to NMJ health, dying-back,
+  track integrity, and jam density means.
 - A verdict based on the mean: survives when mean distal ATP is at or above the threshold and mean
   NMJ health is at or above 0.50.
 
@@ -216,32 +227,32 @@ overwritten.
 
 The recorded run is in [`VALIDATION.md`](./VALIDATION.md). The headline result:
 
-| Scenario | n | Mean ATP | 95% CI | Survival | Motor ATP | Attach | Verdict |
-|---|---:|---:|---|---:|---:|---:|---|
-| Healthy | 10 | 2.146 | 1.319 to 2.972 | 6/10 | 1336 | 63% | Survives |
-| ALS-like | 10 | 0.935 | 0.594 to 1.276 | 2/10 | 1111 | 54% | Collapse |
-| Release the brake | 10 | 1.699 | 1.099 to 2.299 | 6/10 | 1250 | 58% | Survives |
-| Dual rescue | 10 | 3.273 | 2.139 to 4.407 | 7/10 | 1542 | 73% | Survives |
+| Scenario | n | Mean ATP | 95% CI | Survival | Mean stress | Verdict |
+|---|---:|---:|---|---:|---:|---|
+| Healthy | 10 | 1.468 | 0.958 to 1.978 | 5/10 | 0.0674 | Collapse |
+| ALS-like | 10 | 0.809 | 0.580 to 1.038 | 0/10 | 0.0675 | Collapse |
+| Release the brake | 10 | 1.375 | 1.030 to 1.720 | 5/10 | 0.0676 | Collapse |
+| Dual rescue | 10 | 3.343 | 1.275 to 5.412 | 8/10 | 0.0674 | Survives |
 
 Paired effects:
 
-- Release the brake minus ALS-like: **+0.7645 ATP**, 95% CI **+0.331 to +1.198**, 100% of seeds
+- Release the brake minus ALS-like: **+0.5664 ATP**, 95% CI **+0.225 to +0.908**, 90% of seeds
   positive.
-- Dual rescue minus ALS-like: **+2.3384 ATP**, 95% CI **+1.230 to +3.446**, 90% of seeds positive.
-- Healthy minus ALS-like: **+1.2112 ATP**, 95% CI **+0.285 to +2.137**, 90% of seeds positive.
+- Dual rescue minus ALS-like: **+2.5343 ATP**, 95% CI **+0.483 to +4.586**, 90% of seeds positive.
+- Healthy minus ALS-like: **+0.6592 ATP**, 95% CI **+0.282 to +1.037**, 80% of seeds positive.
 
 What this means, and what it does not:
 
-1. Dual rescue is the strongest condition. Restoring STMN2 and releasing the brake together raises
-   ATP and survival well above the ALS-like condition.
-2. Releasing the brake alone is now decisive at 10 seeds. The paired effect is +0.7645 ATP with an
-   interval above zero, and every seed improved. The motor mechanism changed this result from the
-   previous model, where the interval crossed zero.
-3. The healthy baseline survives on the mean at 2.146 ATP, but 4 of 10 seeds still collapse. The
-   mean is above the threshold; the seed-level outcome is not uniform.
-4. ALS-like is the lowest condition at 0.935 ATP, with 2 of 10 seeds surviving.
-5. Motor attachment rises with STMN2. Mean attachment is about 55% at STMN2 0.05, 60% at 0.27, 65%
-   at 0.50, 70% to 72% at 0.72, and 75% to 77% at 0.95. Better tracks support more attached motors.
+1. The stress field is active and nearly uniform at the defaults. Mean stress is about 0.0674 to
+   0.0679 in every grid cell and scenario. The field is a broad load, not a sharp distal gradient.
+2. The stress load lowers every condition. The healthy mean falls to 1.468 ATP and the release mean
+   to 1.375 ATP, both below the 1.50 threshold.
+3. Releasing the brake still helps: the paired effect is +0.5664 ATP with an interval above zero and
+   9 of 10 seeds improving. It does not lift the release mean above the threshold under this stress
+   load.
+4. ALS-like collapses in all 10 seeds. Dual rescue survives in 8 of 10 and is the only condition
+   with a mean above the threshold.
+5. Healthy survives in 5 of 10 seeds. The baseline is stress-sensitive.
 6. The 0.50 phase boundary is not monotonic in SNPH at 10 replicates. The grid and sample size limit
    how sharply it can be resolved.
 
@@ -314,9 +325,9 @@ A 9 by 9 grid with 10 replicates (810 runs, 120 s, 800 mitochondria) completed i
 workers, under the 60 s scale budget. The sweep exposes progress, an ETA, and cancel for larger
 runs.
 
-These benchmark numbers were recorded before Phase 12a. The motor mechanism adds work to every
-moving cargo. The Phase 12a 5 by 5 by 10 validation sweep (250 runs) completed in 13.0 s on the same
-machine with four workers.
+These benchmark numbers were recorded before Phase 12a and Phase 12b. The motor and stress
+mechanisms add work to every step. The Phase 12b 5 by 5 by 10 validation sweep (250 runs)
+completed in 14.0 s on the same machine with four workers.
 
 ## Experiment and program status
 
@@ -331,11 +342,12 @@ The project is being delivered in phases:
    two-run comparison.
 6. **Explicit motor kinetics** (done): attached and detached cargo, local ATP cost, and motor
    observables.
-7. **Calcium and ROS stress** (next): an upstream stress field with damage and clearance.
-8. **Mitochondrial fission and fusion** (planned): population and quality dynamics.
+7. **Calcium and ROS stress** (done): one per-bin stress field with production, clearance,
+   diffusion, and track and mitochondrial damage.
+8. **Mitochondrial fission and fusion** (next): population and quality dynamics.
 
 The program plan is in `.kilo/plans/1796615968069-scientific-program-plan.md`. The Phase 12a plan is
-in `.kilo/plans/1796615968070-motor-kinetics-plan.md`.
+in `.kilo/plans/1796615968070-motor-kinetics-plan.md`. The Phase 12b plan is in the program plan.
 
 ## Logging
 

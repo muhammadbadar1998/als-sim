@@ -57,3 +57,8 @@
 - [ADDED] `Attached` cargo field and `MotorATP` and `AttachedFraction` observables as the motor
   state contract.
 - [ADDED] `motor_attach`, `motor_detach`, and `motor_atp_cost` as live calibration parameters.
+
+## 2026-12-07 Stress Field
+
+- [ADDED] `FieldSoA.Stress` and `MeanStress` as the stress contract.
+- [ADDED] Five stress parameters as live calibration targets.

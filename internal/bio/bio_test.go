@@ -40,8 +40,8 @@ func stepDirect(m *bio.Module, state *engine.State, rng *engine.RNG, ticks int) 
 
 func TestParamSpecsComplete(t *testing.T) {
 	specs := bio.New().ParamSpecs()
-	if len(specs) != 24 {
-		t.Fatalf("spec count: got %d want 24", len(specs))
+	if len(specs) != 29 {
+		t.Fatalf("spec count: got %d want 29", len(specs))
 	}
 	seen := make(map[string]bool, len(specs))
 	for _, s := range specs {
@@ -310,6 +310,110 @@ func TestMotorDetachesAtBrokenTracks(t *testing.T) {
 	state := run(m, 1000, 7)
 	if state.Obs.AttachedFraction >= 0.5 {
 		t.Fatalf("motor attachment did not fall after broken tracks: %v", state.Obs.AttachedFraction)
+	}
+}
+
+func TestStressProducedAndCleared(t *testing.T) {
+	m := newModule(t, map[string]float64{
+		bio.KeyMitoCount:        100,
+		bio.KeySpawnRate:        0,
+		bio.KeyStressProduction: 0.05,
+		bio.KeyStressDecay:      0,
+	})
+	state := run(m, 200, 3)
+	if state.Obs.MeanStress <= 0 {
+		t.Fatalf("stress field did not grow: %v", state.Obs.MeanStress)
+	}
+	zero := newModule(t, map[string]float64{
+		bio.KeyMitoCount:        100,
+		bio.KeySpawnRate:        0,
+		bio.KeyStressProduction: 0,
+	})
+	clean := run(zero, 200, 3)
+	if clean.Obs.MeanStress != 0 {
+		t.Fatalf("zero production should keep stress at zero: %v", clean.Obs.MeanStress)
+	}
+}
+
+func TestStressDamagesTracks(t *testing.T) {
+	base := map[string]float64{
+		bio.KeyMitoCount:         100,
+		bio.KeySpawnRate:         0,
+		bio.KeyTrackCatastrophe:  0,
+		bio.KeyTrackRepair:       0.1,
+		bio.KeyStressProduction:  0.05,
+		bio.KeyStressDecay:       0,
+		bio.KeyStressMitoDamage:  0,
+		bio.KeyStressTrackDamage: 0,
+	}
+	control := newModule(t, base)
+	damaged := newModule(t, map[string]float64{
+		bio.KeyMitoCount:         100,
+		bio.KeySpawnRate:         0,
+		bio.KeyTrackCatastrophe:  0,
+		bio.KeyTrackRepair:       0.1,
+		bio.KeyStressProduction:  0.05,
+		bio.KeyStressDecay:       0,
+		bio.KeyStressMitoDamage:  0,
+		bio.KeyStressTrackDamage: 0.05,
+	})
+	c := run(control, 300, 3)
+	d := run(damaged, 300, 3)
+	if d.Obs.MeanTrackIntegrity >= c.Obs.MeanTrackIntegrity {
+		t.Fatalf("stress did not lower track integrity: control=%v damaged=%v", c.Obs.MeanTrackIntegrity, d.Obs.MeanTrackIntegrity)
+	}
+}
+
+func TestStressDamagesMito(t *testing.T) {
+	m := newModule(t, map[string]float64{
+		bio.KeyMitoCount:        50,
+		bio.KeySpawnRate:        0,
+		bio.KeyHealthDecay:      0,
+		bio.KeyStressProduction: 0,
+		bio.KeyStressDecay:      0,
+		bio.KeyStressDiffusion:  0,
+		bio.KeyStressMitoDamage: 0.1,
+	})
+	rng := engine.NewRNG(3)
+	state := m.NewState()
+	m.Init(state, rng)
+	for i := range state.Fields.Stress {
+		state.Fields.Stress[i] = 1
+	}
+	for i := range state.Cargo.State {
+		state.Cargo.State[i] = uint8(engine.CargoAnchored)
+		state.Cargo.Attached[i] = 0
+		state.Cargo.Timer[i] = 10
+	}
+	state.Step = 1
+	before := state.Cargo.Health[0]
+	m.Step(state, rng, 0.01)
+	if state.Cargo.Health[0] >= before {
+		t.Fatalf("stress did not lower mitochondrial health: before=%v after=%v", before, state.Cargo.Health[0])
+	}
+}
+
+func TestStressDiffusion(t *testing.T) {
+	m := newModule(t, map[string]float64{
+		bio.KeyMitoCount:        50,
+		bio.KeySpawnRate:        0,
+		bio.KeyStressProduction: 0,
+		bio.KeyStressDecay:      0,
+		bio.KeyStressDiffusion:  1,
+		bio.KeyStressMitoDamage: 0,
+	})
+	rng := engine.NewRNG(3)
+	state := m.NewState()
+	m.Init(state, rng)
+	mid := len(state.Fields.Stress) / 2
+	state.Fields.Stress[mid] = 1
+	state.Step = 1
+	m.Step(state, rng, 0.01)
+	if state.Fields.Stress[mid] >= 1 {
+		t.Fatalf("center stress did not fall: %v", state.Fields.Stress[mid])
+	}
+	if state.Fields.Stress[mid-1] <= 0 || state.Fields.Stress[mid+1] <= 0 {
+		t.Fatalf("stress did not spread: left=%v right=%v", state.Fields.Stress[mid-1], state.Fields.Stress[mid+1])
 	}
 }
 

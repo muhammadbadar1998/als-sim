@@ -64,6 +64,10 @@ func (m *Module) Init(s *engine.State, rng *engine.RNG) {
 	for i := range s.Fields.Occupancy {
 		s.Fields.Occupancy[i] = 0
 	}
+	for i := range s.Fields.Stress {
+		s.Fields.Stress[i] = 0
+		s.Fields.StressTemp[i] = 0
+	}
 
 	s.Obs.NMJHealth = 1
 	s.Obs.DyingBack = 0
@@ -105,6 +109,7 @@ func (m *Module) Init(s *engine.State, rng *engine.RNG) {
 	s.Obs.MeanMitoHealth = 0.82
 	s.Obs.MotorATP = 0
 	s.Obs.AttachedFraction = 0.9
+	s.Obs.MeanStress = 0
 }
 
 // Snapshot returns a deep state copy.

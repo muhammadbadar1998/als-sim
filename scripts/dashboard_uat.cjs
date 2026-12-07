@@ -29,6 +29,7 @@ fs.mkdirSync(artifacts, { recursive: true });
     check(/\d/.test(atp), 'distal ATP stat empty');
     check((((await page.locator('#stat-attach').textContent()) || '')).includes('%'), 'motor attach stat empty');
     check(/\d/.test((await page.locator('#stat-motoratp').textContent()) || ''), 'motor ATP stat empty');
+    check((((await page.locator('#stat-stress').textContent()) || '')).length > 0, 'mean stress stat empty');
     const clock0 = (await page.locator('#clock').textContent()) || '';
     check(/step\s+\d+/.test(clock0), 'clock missing step');
     check(((await page.locator('#compare-body').textContent()) || '').includes('No runs yet'), 'comparison empty state');
@@ -163,11 +164,11 @@ fs.mkdirSync(artifacts, { recursive: true });
 
     await page.getByRole('tab', { name: 'Validation' }).click();
     let calRows = 0;
-    for (let i = 0; i < 50 && calRows !== 24; i++) {
+    for (let i = 0; i < 50 && calRows !== 29; i++) {
       calRows = await page.locator('#calibration-body tr').count();
-      if (calRows !== 24) await page.waitForTimeout(200);
+      if (calRows !== 29) await page.waitForTimeout(200);
     }
-    check(calRows === 24, 'calibration rows ' + calRows);
+    check(calRows === 29, 'calibration rows ' + calRows);
     check((await page.locator('#repro-body tr').count()) === 4, 'repro rows');
     check((await page.locator('#validation-boundary-body tr').count()) === 5, 'validation boundary rows');
     check((await page.locator('#validation-paired-body tr').count()) === 3, 'validation paired rows');

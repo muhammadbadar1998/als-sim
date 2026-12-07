@@ -4,59 +4,69 @@ import "github.com/muhammadbadar1998/als-sim/internal/engine"
 
 // Parameter keys shared by the module, the dashboard, and the sweep runner.
 const (
-	KeySTMN2            = "stmn2"
-	KeySNPHAnchor       = "snph_anchor"
-	KeySNPHRelease      = "snph_release"
-	KeyKinesinFast      = "kinesin_fast"
-	KeyKinesinSlow      = "kinesin_slow"
-	KeyDyneinFast       = "dynein_fast"
-	KeyDyneinSlow       = "dynein_slow"
-	KeyMotorAttach      = "motor_attach"
-	KeyMotorDetach      = "motor_detach"
-	KeyMotorATPCost     = "motor_atp_cost"
-	KeyHealthDecay      = "health_decay"
-	KeyATPProduction    = "atp_production"
-	KeyATPDecay         = "atp_decay"
-	KeyATPDiffusion     = "atp_diffusion"
-	KeyNMJDemand        = "nmj_demand"
-	KeyNMJThreshold     = "nmj_survival_threshold"
-	KeyDyingBackRate    = "dying_back_rate"
-	KeySpawnRate        = "spawn_rate"
-	KeyRecycleThreshold = "recycle_threshold"
-	KeyTrackCatastrophe = "track_catastrophe"
-	KeyTrackRepair      = "track_repair"
-	KeyAxonLength       = "axon_length"
-	KeyLanes            = "lanes"
-	KeyMitoCount        = "mito_count"
+	KeySTMN2             = "stmn2"
+	KeySNPHAnchor        = "snph_anchor"
+	KeySNPHRelease       = "snph_release"
+	KeyKinesinFast       = "kinesin_fast"
+	KeyKinesinSlow       = "kinesin_slow"
+	KeyDyneinFast        = "dynein_fast"
+	KeyDyneinSlow        = "dynein_slow"
+	KeyMotorAttach       = "motor_attach"
+	KeyMotorDetach       = "motor_detach"
+	KeyMotorATPCost      = "motor_atp_cost"
+	KeyStressProduction  = "stress_production"
+	KeyStressDecay       = "stress_decay"
+	KeyStressDiffusion   = "stress_diffusion"
+	KeyStressTrackDamage = "stress_track_damage"
+	KeyStressMitoDamage  = "stress_mito_damage"
+	KeyHealthDecay       = "health_decay"
+	KeyATPProduction     = "atp_production"
+	KeyATPDecay          = "atp_decay"
+	KeyATPDiffusion      = "atp_diffusion"
+	KeyNMJDemand         = "nmj_demand"
+	KeyNMJThreshold      = "nmj_survival_threshold"
+	KeyDyingBackRate     = "dying_back_rate"
+	KeySpawnRate         = "spawn_rate"
+	KeyRecycleThreshold  = "recycle_threshold"
+	KeyTrackCatastrophe  = "track_catastrophe"
+	KeyTrackRepair       = "track_repair"
+	KeyAxonLength        = "axon_length"
+	KeyLanes             = "lanes"
+	KeyMitoCount         = "mito_count"
 )
 
 // BioParams is the typed parameter set used inside Step. Keeping it typed
 // avoids map iteration in the hot path.
 type BioParams struct {
-	STMN2            float64
-	SNPHAnchor       float64
-	SNPHRelease      float64
-	KinesinFast      float64
-	KinesinSlow      float64
-	DyneinFast       float64
-	DyneinSlow       float64
-	MotorAttach      float64
-	MotorDetach      float64
-	MotorATPCost     float64
-	HealthDecay      float64
-	ATPProduction    float64
-	ATPDecay         float64
-	ATPDiffusion     float64
-	NMJDemand        float64
-	NMJThreshold     float64
-	DyingBackRate    float64
-	SpawnRate        float64
-	RecycleThreshold float64
-	TrackCatastrophe float64
-	TrackRepair      float64
-	AxonLength       float64
-	Lanes            int
-	MitoCount        int
+	STMN2             float64
+	SNPHAnchor        float64
+	SNPHRelease       float64
+	KinesinFast       float64
+	KinesinSlow       float64
+	DyneinFast        float64
+	DyneinSlow        float64
+	MotorAttach       float64
+	MotorDetach       float64
+	MotorATPCost      float64
+	StressProduction  float64
+	StressDecay       float64
+	StressDiffusion   float64
+	StressTrackDamage float64
+	StressMitoDamage  float64
+	HealthDecay       float64
+	ATPProduction     float64
+	ATPDecay          float64
+	ATPDiffusion      float64
+	NMJDemand         float64
+	NMJThreshold      float64
+	DyingBackRate     float64
+	SpawnRate         float64
+	RecycleThreshold  float64
+	TrackCatastrophe  float64
+	TrackRepair       float64
+	AxonLength        float64
+	Lanes             int
+	MitoCount         int
 }
 
 func floatSpec(key, label, group, section, unit string, def, min, max, step float64, apply engine.ApplyMode) engine.ParamSpec {
@@ -89,6 +99,11 @@ func (m *Module) ParamSpecs() []engine.ParamSpec {
 		floatSpec(KeyMotorAttach, "Motor attachment rate", "Motors", "Kinesin and dynein", "1/s", 1.2, 0.1, 10, 0.1, engine.ApplyLive),
 		floatSpec(KeyMotorDetach, "Motor detachment rate", "Motors", "Kinesin and dynein", "1/s", 0.6, 0, 10, 0.1, engine.ApplyLive),
 		floatSpec(KeyMotorATPCost, "Motor ATP cost", "Motors", "Kinesin and dynein", "ATP/s", 0.02, 0, 1, 0.005, engine.ApplyLive),
+		floatSpec(KeyStressProduction, "Stress production per ATP", "Stress", "Calcium and ROS", "a.u./ATP", 0.005, 0, 0.1, 0.001, engine.ApplyLive),
+		floatSpec(KeyStressDecay, "Stress clearance", "Stress", "Calcium and ROS", "1/s", 0.5, 0, 5, 0.01, engine.ApplyLive),
+		floatSpec(KeyStressDiffusion, "Stress diffusion", "Stress", "Calcium and ROS", "bin^2/s", 1.0, 0, 5, 0.01, engine.ApplyLive),
+		floatSpec(KeyStressTrackDamage, "Stress track damage", "Stress", "Calcium and ROS", "1/s per a.u.", 0.002, 0, 0.1, 0.0005, engine.ApplyLive),
+		floatSpec(KeyStressMitoDamage, "Stress mitochondrial damage", "Stress", "Calcium and ROS", "1/s per a.u.", 0.002, 0, 0.1, 0.0005, engine.ApplyLive),
 		floatSpec(KeyHealthDecay, "Mitochondrial health decay", "Metabolism", "Mitochondria", "1/s", 0.002, 0, 0.05, 0.0005, engine.ApplyLive),
 		floatSpec(KeyATPProduction, "ATP production per healthy mitochondrion", "Metabolism", "ATP", "ATP/s", 6.0, 0, 10, 0.1, engine.ApplyLive),
 		floatSpec(KeyATPDecay, "ATP decay", "Metabolism", "ATP", "1/s", 0.50, 0, 5, 0.01, engine.ApplyLive),
@@ -118,30 +133,35 @@ func (m *Module) SetParams(p engine.Params) error {
 	}
 	m.raw = engine.CloneParams(p)
 	m.p = BioParams{
-		STMN2:            p[KeySTMN2],
-		SNPHAnchor:       p[KeySNPHAnchor],
-		SNPHRelease:      p[KeySNPHRelease],
-		KinesinFast:      p[KeyKinesinFast],
-		KinesinSlow:      p[KeyKinesinSlow],
-		DyneinFast:       p[KeyDyneinFast],
-		DyneinSlow:       p[KeyDyneinSlow],
-		MotorAttach:      p[KeyMotorAttach],
-		MotorDetach:      p[KeyMotorDetach],
-		MotorATPCost:     p[KeyMotorATPCost],
-		HealthDecay:      p[KeyHealthDecay],
-		ATPProduction:    p[KeyATPProduction],
-		ATPDecay:         p[KeyATPDecay],
-		ATPDiffusion:     p[KeyATPDiffusion],
-		NMJDemand:        p[KeyNMJDemand],
-		NMJThreshold:     p[KeyNMJThreshold],
-		DyingBackRate:    p[KeyDyingBackRate],
-		SpawnRate:        p[KeySpawnRate],
-		RecycleThreshold: p[KeyRecycleThreshold],
-		TrackCatastrophe: p[KeyTrackCatastrophe],
-		TrackRepair:      p[KeyTrackRepair],
-		AxonLength:       p[KeyAxonLength],
-		Lanes:            int(p[KeyLanes]),
-		MitoCount:        int(p[KeyMitoCount]),
+		STMN2:             p[KeySTMN2],
+		SNPHAnchor:        p[KeySNPHAnchor],
+		SNPHRelease:       p[KeySNPHRelease],
+		KinesinFast:       p[KeyKinesinFast],
+		KinesinSlow:       p[KeyKinesinSlow],
+		DyneinFast:        p[KeyDyneinFast],
+		DyneinSlow:        p[KeyDyneinSlow],
+		MotorAttach:       p[KeyMotorAttach],
+		MotorDetach:       p[KeyMotorDetach],
+		MotorATPCost:      p[KeyMotorATPCost],
+		StressProduction:  p[KeyStressProduction],
+		StressDecay:       p[KeyStressDecay],
+		StressDiffusion:   p[KeyStressDiffusion],
+		StressTrackDamage: p[KeyStressTrackDamage],
+		StressMitoDamage:  p[KeyStressMitoDamage],
+		HealthDecay:       p[KeyHealthDecay],
+		ATPProduction:     p[KeyATPProduction],
+		ATPDecay:          p[KeyATPDecay],
+		ATPDiffusion:      p[KeyATPDiffusion],
+		NMJDemand:         p[KeyNMJDemand],
+		NMJThreshold:      p[KeyNMJThreshold],
+		DyingBackRate:     p[KeyDyingBackRate],
+		SpawnRate:         p[KeySpawnRate],
+		RecycleThreshold:  p[KeyRecycleThreshold],
+		TrackCatastrophe:  p[KeyTrackCatastrophe],
+		TrackRepair:       p[KeyTrackRepair],
+		AxonLength:        p[KeyAxonLength],
+		Lanes:             int(p[KeyLanes]),
+		MitoCount:         int(p[KeyMitoCount]),
 	}
 	return nil
 }

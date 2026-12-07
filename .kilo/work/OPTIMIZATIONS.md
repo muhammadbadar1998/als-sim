@@ -68,3 +68,9 @@
 - [OBSERVED] 5x5x10 sweep 250 runs in 13.0 s with four workers.
 - [DONE] Motor cost is per attached moving cargo per tick; the cargo loop remains allocation-free.
 - [NOTE] Motor ATP use is about 1.1k to 1.6k ATP per 120 s run.
+
+## 2026-12-07 Stress Field
+
+- [OBSERVED] 5x5x10 sweep 250 runs in 14.0 s with four workers.
+- [DONE] Stress diffusion uses the preallocated `StressTemp`; no per-tick allocation.
+- [NOTE] The step remains allocation-free; the stress passes are O(bins).

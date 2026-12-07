@@ -255,3 +255,13 @@ Verification ledger:
 - [OBSERVED] 5x5x10 sweep 250 runs in 13.0 s; UAT pass.
 - [2026-12-07] [DONE] Commit `775d237`; Draft PR
   https://github.com/muhammadbadar1998/als-sim/pull/5.
+
+## Combined Stress Field Done 2026-12-07
+
+- [DONE] Per-bin stress field, production, decay, diffusion, track and mitochondrial damage,
+  observables, and dashboard.
+- [OBSERVED] 10-seed: Healthy 1.468, ALS-like 0.809, Release 1.375, Dual rescue 3.343.
+- [OBSERVED] Paired release +0.5664 ATP (95% CI +0.225 to +0.908, 90% positive).
+- [OBSERVED] 5x5x10 sweep 250 runs in 14.0 s; UAT pass.
+- [2026-12-07] [DONE] Commit `a976a3e`; Draft PR
+  https://github.com/muhammadbadar1998/als-sim/pull/6.

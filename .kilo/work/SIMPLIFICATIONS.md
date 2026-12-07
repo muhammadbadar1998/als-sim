@@ -51,3 +51,9 @@
 - [DONE] One `Attached` flag covers attached, detached, anchored, and jammed lifecycle endings.
 - [DONE] The motor cost and attachment stay in the existing cargo loop; there is no second motor
   SoA.
+
+## 2026-12-07 Stress Field
+
+- [DONE] One per-bin scalar, one temp buffer, and one mean observable; no separate calcium and ROS
+  fields.
+- [DONE] Track and mitochondrial damage reuse the existing `updateTracks` and cargo loop.
