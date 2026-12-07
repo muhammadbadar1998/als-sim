@@ -26,6 +26,7 @@ func run(m *bio.Module, ticks int, seed int64) *engine.State {
 	state.Seed = seed
 	m.Init(state, rng)
 	stepDirect(m, state, rng, ticks)
+	m.Observe(state)
 	return state
 }
 

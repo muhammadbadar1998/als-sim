@@ -71,3 +71,12 @@
 - [2026-12-07] [OPEN] The 0.50 phase boundary is non-monotonic in SNPH at 10 replicates. Treat it
   as grid and replicate limited.
 - [2026-12-07] [CLOSED] The demo PR was merged. This phase is on `feat/validation-uncertainty`.
+
+## 2026-12-07 Phase 10 Notes
+
+- [2026-12-07] [NOTE] `state.Obs` mean track integrity, mean mitochondrial health, and jam density
+  are updated by `engine.ObserveState`, not by `bio.Step`. Direct callers must call `Observe` at
+  telemetry boundaries. The runner, sweep, and bio test helper do.
+- [2026-12-07] [OPEN] Baseline seed sensitivity from Phase 9 remains open. Performance work did
+  not change the model or the calibration.
+- [2026-12-07] [OPEN] No commit or Draft PR yet for the performance branch.

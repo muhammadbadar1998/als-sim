@@ -144,6 +144,32 @@ phase-map mean and survival modes, the boundary table, per-run CSV, the Validati
 download, sweep cancel, engineering docs, playback, and responsive layouts. It fails on browser
 console errors and writes screenshots to `output/uat/`.
 
+## Performance
+
+Benchmarks run with Go 1.26.8 on the development machine:
+
+```bash
+go test ./internal/bio -bench 'BenchmarkStep800|BenchmarkObserve800' -benchmem -run '^$'
+go test ./internal/sim -bench BenchmarkRunCell120s -benchmem -run '^$'
+go test ./internal/dashboard -bench 'BenchmarkKymoFrameJSON|BenchmarkTelemetryJSON' -benchmem -run '^$'
+```
+
+| Benchmark | Before | After |
+|---|---|---|
+| `Step800` | 18.68 us/op, 0 allocs | 14.09 us/op, 0 allocs |
+| `Observe800` | 4.45 us/op, 2 allocs, 864 B | 4.32 us/op, 1 alloc, 448 B |
+| `RunCell120s` | 219.1 ms/op, 89 allocs, 86.3 KB | 163.5 ms/op, 88 allocs, 85.9 KB |
+| `KymoFrameJSON` | 5.54 us/op, 2 allocs, 9544 B | 5.33 us/op, 2 allocs, 9544 B |
+| `TelemetryJSON` | 1.75 us/op, 2 allocs, 1008 B | 1.77 us/op, 2 allocs, 1008 B |
+
+`bio.Step` no longer recomputes mean track integrity, mean mitochondrial health, and jam density
+on every tick. `engine.ObserveState` computes them at telemetry boundaries, and the sweep observes
+once at the end of each run. The per-sample jam-density scratch allocation is also removed.
+
+A 9 by 9 grid with 10 replicates (810 runs, 120 s, 800 mitochondria) completed in 40.0 s with four
+workers, under the 60 s scale budget. The sweep exposes progress, an ETA, and cancel for larger
+runs.
+
 ## Architecture
 
 - `internal/engine`: flat SoA state, ChaCha8 RNG, params, runner, telemetry, kymograph ring,

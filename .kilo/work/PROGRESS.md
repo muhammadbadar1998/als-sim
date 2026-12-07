@@ -204,3 +204,20 @@ Tier: T2 execution on the existing T3 design.
 - [NOTE] No commit or Draft PR yet for this branch.
 - [2026-12-07] [DONE] Commit `4662fa8` pushed to `feat/validation-uncertainty`. Draft PR:
   https://github.com/muhammadbadar1998/als-sim/pull/2.
+
+## 2026-12-07 Phase 10 Performance and Scale
+
+- [TIER] T2.
+- [DONE] Added benchmarks for `bio.Step`, `engine.ObserveState`, `sim.runCell`, kymo frame JSON,
+  and telemetry JSON.
+- [DONE] Removed the duplicate per-tick observable pass from `bio.Step`; `engine.ObserveState`
+  owns mean track integrity, mean mitochondrial health, and jam density at telemetry boundaries.
+- [DONE] Removed the per-sample jam-density scratch allocation and reused the current cargo bin.
+- [DONE] Added sweep ETA to the running status line.
+- [OBSERVED] Step800 18.68 -> 14.09 us/op; Observe800 864 -> 448 B and 2 -> 1 alloc;
+  RunCell120s 219.1 -> 163.5 ms/op.
+- [OBSERVED] 9x9x10 sweep: 810 runs in 40.0 s with four workers, under the 60 s budget.
+- [OBSERVED] `go test ./...` pass; `go test -race ./...` pass; `verify: ok`; smoke ok; UAT ok.
+- [NOTE] `state.Obs` mean fields are updated by `engine.ObserveState`; direct callers must call
+  `Observe` at telemetry boundaries.
+- [NOTE] No commit or Draft PR yet for this branch.

@@ -32,3 +32,10 @@
   recompute confidence intervals.
 - [DONE] The Validation tab reads the latest comparison and sweep state; no duplicate API or
   second copy of the results.
+
+## 2026-12-07 Performance
+
+- [DONE] One observable boundary: `engine.ObserveState` computes the telemetry means and jam
+  density; `bio.Step` no longer duplicates that work.
+- [DONE] The cargo step reuses the current bin index instead of recomputing it.
+- [DONE] `clear` replaces the manual occupancy loop.

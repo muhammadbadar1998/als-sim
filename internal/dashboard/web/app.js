@@ -33,7 +33,7 @@ const state = {
     applied: null,
   },
   es: null,
-  sweep: { id: null, es: null, timer: null, result: null, mode: 'mean', running: false, wallMs: null },
+  sweep: { id: null, es: null, timer: null, result: null, mode: 'mean', running: false, wallMs: null, startedAt: null },
   work: null,
   activeDoc: 'PLAN',
 };
@@ -743,7 +743,14 @@ function updateSweepProgress(p) {
     setStatus('sweep-state', 'Sweep error: ' + (p.error || 'unknown'), 'error');
     setSweepBusy(false);
   } else {
-    setStatus('sweep-state', 'Running ' + p.done + ' of ' + p.total + ' runs.', null);
+    const started = state.sweep.startedAt ? Date.parse(state.sweep.startedAt) : NaN;
+    const elapsed = Number.isFinite(started) ? (Date.now() - started) / 1000 : NaN;
+    let eta = '';
+    if (Number.isFinite(elapsed) && p.done > 0 && p.total > p.done) {
+      const per = elapsed / p.done;
+      eta = ' ETA ' + Math.ceil(per * (p.total - p.done)) + ' s.';
+    }
+    setStatus('sweep-state', 'Running ' + p.done + ' of ' + p.total + ' runs.' + eta, null);
     setSweepBusy(true);
   }
 }
@@ -956,6 +963,7 @@ async function pollSweep(id) {
   try {
     const st = await getJSON('/api/sweep/' + encodeURIComponent(id));
     if (st.status === 'running') {
+      if (st.started) state.sweep.startedAt = st.started;
       updateSweepProgress({ status: 'running', done: st.done, total: st.total });
       return;
     }
@@ -1032,6 +1040,7 @@ async function startSweep(ev) {
   if (runsLink) runsLink.hidden = true;
   state.sweep.result = null;
   state.sweep.wallMs = null;
+  state.sweep.startedAt = null;
   renderHeatData([]);
   renderBoundaryBody('boundary-body', []);
   const bar = $('sweep-progress');

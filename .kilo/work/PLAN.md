@@ -226,3 +226,12 @@ Verification ledger:
   VALIDATION.md.
 - [2026-12-07] [DONE] Commit `4662fa8`; Draft PR
   https://github.com/muhammadbadar1998/als-sim/pull/2.
+
+## Performance and Scale Done 2026-12-07
+
+- [DONE] Benchmarks for Step, Observe, runCell, kymo frame JSON, and telemetry JSON.
+- [DONE] Removed the duplicate observable pass and the jam-density scratch allocation.
+- [OBSERVED] Step800 18.68 -> 14.09 us/op; Observe800 864 -> 448 B and 2 -> 1 alloc;
+  RunCell120s 219.1 -> 163.5 ms/op.
+- [OBSERVED] 9x9x10 sweep 810 runs in 40.0 s with four workers.
+- [OBSERVED] `verify: ok`; `dashboard smoke: ok`; `dashboard uat: ok`.
