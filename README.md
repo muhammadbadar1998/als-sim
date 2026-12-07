@@ -1,0 +1,92 @@
+# ALS Axonal Transport & Energy-Starvation Simulator
+
+A deterministic, pure-Go, Struct-of-Arrays laboratory for a mesoscale ALS hypothesis: how
+`STMN2`-mediated microtubule integrity and `SNPH`-mediated mitochondrial anchoring interact to
+govern distal neuromuscular junction (NMJ) ATP survival.
+
+The single `als-sim` binary runs the simulation and serves a zero-build-step dashboard at
+`http://127.0.0.1:8080`.
+
+## What It Models
+
+- A 1D axon from soma (`x = 0`) to NMJ (`x = L`) with `N` parallel microtubule lanes and discrete
+  spatial bins.
+- Microtubule catastrophe and repair scaled by `STMN2` expression.
+- Mitochondria with decaying health, carried by implicit kinesin (anterograde) and dynein
+  (retrograde) motors with fast, slow, and paused regimes.
+- `SNPH` anchoring and release. Anchored mitochondria block lanes and nucleate traffic jams.
+- Per-bin ATP with one-dimensional diffusion, NMJ demand, survival threshold, and dying-back.
+- A `STMN2 x SNPH` batch sweep for the primary interaction question.
+
+See `.kilo/BIO_CONTEXT.md` for the domain contract and calibration references.
+
+## Build and Run
+
+```bash
+go build ./...
+go run ./cmd/als-sim
+```
+
+Open `http://127.0.0.1:8080`.
+
+Useful flags:
+
+```bash
+go run ./cmd/als-sim -addr 127.0.0.1:8080 -work-dir .kilo/work -seed 1
+```
+
+## Dashboard
+
+1. **Live Simulation and Kymograph:** multi-lane axon viewport, kymograph, distal NMJ ATP, mean
+   track integrity, jam density, playback, pause, step, speed, reset, and a recorded-frame
+   scrubber.
+2. **Experiment Configurator and Sweep:** every parameter wired to the engine, JSON preset import
+   and export, `STMN2 x SNPH` sweep, live progress, phase heatmap, CSV export.
+3. **Engineering and Agent Progress:** reads `.kilo/work/PLAN.md`, `PROGRESS.md`, `ISSUES.md`,
+   `OPTIMIZATIONS.md`, `SIMPLIFICATIONS.md`, and `ABSTRACTIONS.md` through `/api/work`.
+
+## API
+
+- `GET /api/health`, `GET /api/version`
+- `GET /api/state`
+- `GET /api/params`, `POST /api/params`
+- `GET /api/preset`, `POST /api/preset`
+- `POST /api/control` (`play`, `pause`, `step`, `reset`, `speed`, `seed`)
+- `GET /api/stream` (SSE: `status`, `telemetry`, `kymo`)
+- `GET /api/kymograph?from=&to=`
+- `POST /api/sweep`, `GET /api/sweep/{id}`, `GET /api/sweep/{id}/events`,
+  `GET /api/sweep/{id}/export.csv`
+- `GET /api/work`, `GET /api/work/{name}`
+
+## Verify
+
+```bash
+bash scripts/verify.sh
+```
+
+Start the server in another terminal, then:
+
+```bash
+bash scripts/dashboard_smoke.sh
+```
+
+## Architecture
+
+- `internal/engine`: flat SoA state, ChaCha8 RNG, params, runner, telemetry, kymograph ring,
+  snapshots.
+- `internal/bio`: ALS biology module.
+- `internal/sim`: registry, presets, deterministic sweep runner.
+- `internal/dashboard`: stdlib HTTP server, SSE, REST, work-doc parser, embedded UI.
+- `cmd/als-sim`: entry point and graceful shutdown.
+
+`internal/engine` and `internal/bio` must not import `net/http` or `internal/dashboard`.
+
+## Scientific References
+
+Calibration references only; no code is imported or executed:
+
+- `github.com/RangamaniLabUCSD/Mitochondrial-Transport-in-Axons`
+- `github.com/lenafabr/mitofusion`
+- `github.com/Archie-G/cytosim_MT_breaking`
+
+The parameter values are starting points, not validated biology.

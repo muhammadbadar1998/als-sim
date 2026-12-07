@@ -1,0 +1,23 @@
+# Abstractions
+
+## Extracted (keep these boundaries)
+
+- `engine.State`: flat SoA storage for geometry, cargo, tracks, ATP fields, and observables. No
+  per-entity heap pointers.
+- `engine.RNG`: the sole randomness source, with serializable ChaCha8 state for snapshots.
+- `engine.SimModule`: the module contract (`ParamSpecs`, `DefaultParams`, `Params`, `SetParams`,
+  `NewState`, `Init`, `Step`, `Observe`, `Snapshot`, `Restore`).
+- `engine.Runner`: the only mutation path for time, play/pause, speed, telemetry history, and the
+  kymograph ring. Read paths use a read lock.
+- `engine.KymoRing`: fixed-size ring of `Lanes x Bins` occupancy codes.
+- `sim.SweepRunner`: deterministic per-cell seeds and bounded concurrency.
+- `dashboard.WorkDoc`: one parsed tracker document (raw Markdown, escaped HTML, checkbox counts,
+  mtime, error).
+
+## Proposed
+
+- `engine.ParamSpec`: key, label, group, kind, default, range, options, apply mode, and unit. The
+  dashboard and the engine share it.
+- `engine.Telemetry`: one named-observable snapshot used by SSE, charts, and CSV.
+- `dashboard.StreamEvent`: typed SSE payload (`status`, `telemetry`, `frame`, `kymo`, `sweep`).
+- `sim.Preset`: typed parameter bundle with A/B variants and a stable JSON shape.

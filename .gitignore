@@ -1,0 +1,6 @@
+bin/
+output/
+*.log
+*.test
+.DS_Store
+coverage.out

@@ -1,0 +1,92 @@
+# Plan: ALS Axonal Transport & Energy-Starvation Simulator
+
+**Source of record:** `/home/muadba/.local/share/kilo/plans/1796606886316-als-bootstrap-plan.md`
+**Branch:** `feat/als-sim` after the initial bootstrap commit on `main`.
+**Tier:** T3 for engine/bio/dashboard architecture and determinism; T2 for implementation; T1 for
+docs and mechanical edits.
+
+## Status
+
+- [x] M0 harness bootstrap started.
+- [ ] M1-M8 not started.
+
+## Architecture
+
+- Pure Go, no CGo, no external runtime dependencies.
+- `internal/engine`: flat SoA state, ChaCha8 RNG, param specs, runner, telemetry, kymograph ring,
+  snapshots.
+- `internal/bio`: ALS module (tracks and `STMN2`, mitochondria, implicit kinesin/dynein motors,
+  `SNPH` anchoring/release, soma recycling, per-bin ATP, NMJ demand and dying-back).
+- `internal/sim`: module registry, presets, deterministic sweep runner.
+- `internal/dashboard`: stdlib `net/http` server, SSE streams, REST API, work-doc parser, embedded
+  zero-build-step UI.
+- `cmd/als-sim`: single binary serving `http://127.0.0.1:8080` and driving the simulation.
+
+## Dashboard Contract
+
+1. **Live Simulation and Kymograph:** multi-lane axon viewport, kymograph, distal NMJ ATP, track
+   integrity, jam density, playback/scrubber.
+2. **Experiment Configurator and Sweep:** every parameter wired, JSON preset import/export,
+   `STMN2 x SNPH` sweep, progress, heatmap, CSV export.
+3. **Engineering and Agent Progress:** `/api/work` reads the six trackers from disk.
+
+## Milestones
+
+- [ ] **M0: Harness bootstrap.** `kilo.jsonc`, append-only plugin, `WORKFLOW.md`,
+  `BIO_CONTEXT.md`, `antislop.md`, six work docs, `go.mod`, `AGENTS.md`, `README.md`,
+  `Makefile`, scripts.
+- [ ] **M1: Dashboard scaffold and `/api/work`.** HTTP server, embedded UI shell, health/version,
+  work-doc parser with tests, Engineering tab.
+- [ ] **M2: Engine core.** SoA state, ChaCha8 RNG, fixed clock, `SimModule` interface,
+  swap-and-pop, params, telemetry, kymograph ring, snapshots, determinism tests.
+- [ ] **M3: ALS biology v1.** Track catastrophe/repair with `STMN2`, mitochondrial health,
+  kinesin/dynein regimes and pauses, `SNPH` anchoring/release, soma recycling, ATP diffusion,
+  NMJ demand, survival and dying-back, observable tests.
+- [ ] **M4: Live simulation and kymograph tab.** SSE `/api/stream`, `/api/state`, `/api/control`,
+  axon viewport, kymograph, live charts, playback/scrubber, end-to-end smoke.
+- [ ] **M5: Experiment configurator.** Parameter controls, JSON preset import/export, live and
+  restart apply semantics, dashboard parity.
+- [ ] **M6: Sweep runner.** `STMN2 x SNPH` grid, deterministic per-cell seeds, bounded concurrency,
+  progress SSE, phase heatmap, CSV export, tests.
+- [ ] **M7: Calibration and hypothesis experiments.** Reference-informed presets, conservation and
+  invariant tests, sweep scenarios for the primary question, documented observations.
+- [ ] **M8: Hardening.** Zero-allocation hot path audit, race tests, SSE backpressure, missing-file
+  handling, full dashboard smoke, README, final tracker append.
+
+## Definition of Done
+
+- [ ] `gofmt -l .` is empty.
+- [ ] `go vet ./...` passes.
+- [ ] `go test ./...` passes.
+- [ ] `go test -race ./...` passes.
+- [ ] `go build ./...` passes.
+- [ ] `bash scripts/verify.sh` prints `verify: ok`.
+- [ ] `bash scripts/dashboard_smoke.sh` passes against a running server.
+- [ ] `/api/work` returns all six trackers.
+- [ ] Live SSE receives status, telemetry, and kymograph events.
+- [ ] A sweep completes, the heatmap renders, and CSV export has rows.
+- [ ] Browser console check is recorded or marked un-runnable.
+
+## Out of Scope
+
+- Full state rewind from arbitrary history (the scrubber replays recorded frames).
+- Multi-neuron networks, 3D geometry, fluid dynamics, explicit motor particles, molecular
+  reaction kinetics.
+- Cloud, multiplayer, auth, database persistence, npm or CDN assets.
+- Importing or executing the external scientific repositories.
+- Cross-architecture bit-identical guarantees.
+- Installers, WASM, and GPU rendering.
+
+## Verification Ledger
+
+| Deliverable | Command | Expected | Observed |
+|---|---|---|---|
+| M0 bootstrap | `ls .kilo/work/*.md` | six files plus antislop | TODO |
+| M1 work API | `curl -sf http://127.0.0.1:8080/api/work` | six docs parsed | TODO |
+| M2 determinism | `go test ./internal/engine` | same seed, same signature | TODO |
+| M3 biology | `go test ./internal/bio` | track, ATP, cargo invariants | TODO |
+| M4 stream | `curl -N --max-time 3 http://127.0.0.1:8080/api/stream` | status, telemetry, kymo events | TODO |
+| M5 params | `curl -X POST http://127.0.0.1:8080/api/params` | validated apply | TODO |
+| M6 sweep | `curl http://127.0.0.1:8080/api/sweep/<id>/export.csv` | header plus rows | TODO |
+| M7 calibration | `go test -race ./...` | green, no races | TODO |
+| M8 hardening | `bash scripts/verify.sh` | `verify: ok` | TODO |

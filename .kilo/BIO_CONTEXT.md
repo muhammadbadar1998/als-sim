@@ -1,0 +1,182 @@
+# Biological Context: ALS Axonal Transport & Energy Starvation
+
+This file is pinned to the system prompt through `kilo.jsonc` `instructions`. It prevents domain
+drift. Every data structure, spatial grid, solver step, and dashboard view must serve a named
+biological observable below. Do not add generic game mechanics that obscure these observables.
+
+## Why This Model Exists
+
+The simulator tests a mesoscale hypothesis about Amyotrophic Lateral Sclerosis (ALS): how
+microtubule track integrity (through `STMN2`) and mitochondrial anchoring (through `SNPH`)
+interact nonlinearly to govern distal neuromuscular junction (NMJ) ATP survival. The model is not
+a whole-cell molecular simulation and does not claim clinical validity. It is a calibrated,
+deterministic, spatially explicit transport model whose parameters can be swept and whose outputs
+can be compared against the reference work listed below.
+
+## Physical System: 1D Multi-Lane Motor Neuron Axon
+
+The spatial domain is a one-dimensional axon with `N` parallel microtubule lanes, divided into
+discrete bins of width `bin` micrometres.
+
+- **Soma (`x = 0`, minus / `-` end):** the spinal cord cell body. It generates fresh, high-health
+  mitochondria and microtubule repair cargo, and it recycles damaged mitochondria returning from
+  the axon. Cargo that reaches `x = 0` in the retrograde direction is removed and replaced by a
+  fresh soma-derived organelle.
+- **Axon shaft (`x in [0, L]`, `L = 1,000-5,000 um`, `N` lanes):** the long rail corridor. Each
+  lane is a polarized microtubule track; each bin carries a track integrity value and a broken
+  flag. ATP is stored per bin and diffuses in one dimension.
+- **Neuromuscular junction / NMJ (`x = L`, plus / `+` end):** the distal muscle synapse. It
+  continuously consumes ATP to sustain synaptic firing. When distal ATP falls below a survival
+  threshold, a dying-back process accumulates; sustained deficit reduces NMJ health and can
+  trigger distal degeneration.
+
+## Core Biological Actors
+
+1. **Microtubules (directional tracks).** Polarized rails across all `N` lanes. They undergo
+   stochastic fraying and collapse ("catastrophe") and active repair. A damaged bin slows, stalls,
+   or derails passing cargo. Track integrity is a per-lane, per-bin scalar in `[0, 1]`; a broken
+   bin is a persistent local defect until repaired.
+2. **Stathmin-2 (`STMN2`, track resilience and regrowth).** A tubulin-binding protein required to
+   stabilize and regrow damaged microtubule tracks. In about 97% of ALS cases, nuclear TDP-43
+   mislocalization causes splicing errors that deplete `STMN2`, increasing track catastrophe and
+   preventing repair. In the model, `STMN2` expression in `[0, 1]` scales repair and suppresses
+   catastrophe.
+3. **Mitochondria (mobile ATP batteries).** Organelles carrying an internal `Health` value in
+   `[0, 1]` that decays over time. Healthy mitochondria generate high local and distal ATP.
+   Aged or damaged mitochondria generate minimal ATP and create local metabolic stress until
+   recycled at the soma. Each mitochondrion is a cargo entity in the SoA state.
+4. **Kinesin (`KIF5A`) and dynein (molecular motors).** ATP-consuming motors that walk along
+   intact tracks at roughly `0.3-1.0 um/s`. The model represents the fast regime at about
+   `0.77 um/s`, the slower regime at about `0.36 um/s`, and stochastic pauses. Kinesin drives
+   anterograde (`0 -> L`) delivery of fresh mitochondria and track-repair packets. Dynein drives
+   retrograde (`L -> 0`) clearance of damaged mitochondria. Motors are modeled as per-cargo state
+   (direction, speed regime, pause timer) rather than separate entities, to keep the SoA layout
+   flat and the entity count bounded.
+5. **Syntaphilin (`SNPH`, the mitochondrial parking brake).** An axon-specific anchor protein that
+   immobilizes mitochondria onto microtubule tracks. Under healthy stress responses, damaged
+   mitochondria shed `SNPH` so they can return to the soma via dynein. In ALS, `SNPH`-anchored
+   mitochondria remain locked onto tracks, acting as physical roadblocks that obstruct lanes and
+   nucleate traffic jams. In the model, `SNPH` anchoring and release rates are parameters; anchored
+   cargo occupies a bin and blocks passing cargo.
+
+## Core Scientific Hypothesis
+
+Current ALS therapies usually target one pathway in isolation: restoring `STMN2` versus
+inhibiting or knocking out `SNPH` to mobilize stalled mitochondria.
+
+**Primary question:** How do `STMN2`-mediated track integrity and `SNPH`-mediated mitochondrial
+anchoring interact nonlinearly to govern distal NMJ ATP survival?
+
+Specifically: when `STMN2` loss has already fragmented a critical fraction of microtubule tracks,
+does releasing the `SNPH` parking brake restore ATP at the NMJ, or do newly mobilized mitochondria
+simply pile up at dead-end track breaks, worsening congestion unless `STMN2` is rescued above a
+threshold first?
+
+The dashboard's `STMN2 x SNPH` phase sweep is the primary experiment for this question. The
+distal NMJ ATP field is the primary readout; track integrity, jam density, mean mitochondrial
+health, and dying-back are supporting observables.
+
+## External Scientific References (Calibration Only)
+
+These repositories are references for parameter ranges and physical mechanisms. Do not import,
+vendor, or execute them, and do not copy their code into this project. The engine remains 100%
+pure Go with a flat Struct-of-Arrays layout.
+
+- `github.com/RangamaniLabUCSD/Mitochondrial-Transport-in-Axons`: mitochondrial bead dimensions,
+  velocity regimes, fission/fusion rates, and physical jamming mechanics.
+- `github.com/lenafabr/mitofusion`: mitochondrial health decay rate (`kd`), demand-site stopping
+  probability (`ps`), restart rate (`kw`), and distal maintenance dynamics.
+- `github.com/Archie-G/cytosim_MT_breaking`: discrete segment-level microtubule breakage
+  thresholds.
+
+All numeric values below are calibration targets, not validated biology. Record any change and
+its source in `.kilo/work/PROGRESS.md` or `.kilo/work/ISSUES.md`.
+
+## Required Engine Architecture
+
+- Pure Go, no CGo, no external runtime.
+- Flat Struct-of-Arrays state: parallel `[]float32`, `[]uint8`, and `[]int32` slices. Zero
+  per-entity heap pointers.
+- Swap-and-pop lifecycles for cargo removal. Iteration order is deterministic.
+- One deterministic seeded PRNG (`math/rand/v2` ChaCha8) owned by the runner. No package-level
+  randomness and no map iteration inside `Step`.
+- A clean `SimModule` runner interface so additional biology or physics modules can plug into the
+  same harness later.
+- Fixed simulation timestep. Wall-clock time only controls how many fixed ticks run; it never
+  changes the outcome of a given tick sequence.
+- Snapshots are deep struct copies plus RNG state bytes, not serialized pointer graphs.
+
+## Spatial and Temporal Defaults
+
+| Parameter | Default | Range | Notes |
+|---|---|---|---|
+| Axon length `L` | 2000 um | 1000-5000 um | Restart-only |
+| Microtubule lanes `N` | 8 | 1-16 | Restart-only |
+| Bin width | 5 um | fixed | `Bins = floor(L / 5)` |
+| Timestep `dt` | 0.01 s | fixed | 100 ticks per simulated second |
+| Initial mitochondria | 800 | 100-5000 | Restart-only |
+| Kymograph sample rate | 5 Hz | fixed | One `Lanes x Bins` code row per sample |
+| Telemetry sample rate | 10 Hz | fixed | One `Telemetry` row per sample |
+
+## Parameter Calibration Table
+
+| Key | Meaning | Starting value | Unit | Apply |
+|---|---|---|---|---|
+| `stmn2` | STMN2 expression | 0.35 | fraction | live |
+| `snph_anchor` | SNPH anchoring propensity | 0.60 | fraction | live |
+| `snph_release` | SNPH release rate | 0.15 | 1/s | live |
+| `kinesin_fast` | Kinesin fast run speed | 0.77 | um/s | live |
+| `kinesin_slow` | Kinesin slow run speed | 0.36 | um/s | live |
+| `dynein_fast` | Dynein fast run speed | 0.77 | um/s | live |
+| `dynein_slow` | Dynein slow run speed | 0.36 | um/s | live |
+| `health_decay` | Mitochondrial health decay `kd` | 0.002 | 1/s | live |
+| `atp_production` | ATP per healthy mitochondrion | 2.0 | ATP/s | live |
+| `atp_decay` | ATP decay | 0.50 | 1/s | live |
+| `atp_diffusion` | ATP diffusion coefficient | 0.80 | bin^2/s | live |
+| `nmj_demand` | NMJ ATP demand | 4.0 | ATP/s | live |
+| `nmj_survival_threshold` | NMJ ATP survival threshold | 1.5 | ATP | live |
+| `dying_back_rate` | Dying-back accumulation rate | 0.02 | 1/s | live |
+| `spawn_rate` | Soma mitochondrial supply | 2.0 | 1/s | live |
+| `recycle_threshold` | Health below which retrograde clearance is favored | 0.25 | fraction | live |
+| `track_catastrophe` | Base catastrophe rate | 0.005 | 1/s | live |
+| `track_repair` | Base repair rate | 0.010 | 1/s | live |
+| `axon_length` | Axon length `L` | 2000 | um | restart |
+| `lanes` | Parallel microtubule lanes `N` | 8 | count | restart |
+| `mito_count` | Initial mitochondrial population | 800 | count | restart |
+
+Starting functional forms:
+
+- Catastrophe: `kCat = track_catastrophe * (1 + 2 * (1 - stmn2))`.
+- Repair: `kRep = track_repair * stmn2`.
+- Mitochondrial ATP output: `atp_production * health`.
+- SNPH release probability: `snph_release * (1 - 0.5 * snph_anchor) * dt`.
+- Dynein clearance preference: damaged cargo below `recycle_threshold` is routed retrograde when
+  released.
+
+## Required Dashboard Contract
+
+The localhost dashboard at `http://localhost:8080` is the primary interface. It is embedded in the
+Go binary with `//go:embed`, uses no build step, and has three views:
+
+1. **Live Simulation and Kymograph.** Multi-lane axon viewport, real-time kymograph (`x` by time;
+   diagonal streaks for motile mitochondria, vertical lines for anchored or jammed ones), live
+   charts for distal NMJ ATP, mean track integrity, and jam density, plus playback, pause, step,
+   speed, reset, and a scrubber over recorded frames.
+2. **Experiment Configurator and Sweep Runner.** Controls for every parameter in the table above,
+   JSON preset import and export, and a batch `STMN2 x SNPH` 2D sweep with live progress, an
+   interactive phase-diagram heatmap, and CSV export.
+3. **Engineering and Agent Progress.** A read-only view backed by `/api/work` that reads and
+   renders the six `.kilo/work/*.md` trackers from disk.
+
+Every new parameter, solver behavior, observable, or sweep capability must appear in this
+dashboard in the same milestone. CLI-only features violate the Dashboard-First Feature Parity rule
+in `.kilo/WORKFLOW.md`.
+
+## Anti-Drift Invariants
+
+- Every engine field maps to a named biological actor or observable.
+- Every dashboard chart reads real engine telemetry or work-doc files; no fabricated data.
+- No generic game mechanics, score systems, or decorative simulations.
+- Units are explicit: micrometres, seconds, ATP units, and fractions in `[0, 1]`.
+- Do not claim biological validation. The model is a hypothesis-testing instrument, and the
+  parameters are calibration targets.
