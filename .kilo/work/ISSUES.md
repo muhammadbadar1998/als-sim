@@ -13,6 +13,11 @@
   untracked and the step is marked blocked.
 - **Sweep performance is bounded.** The default sweep uses a reduced population and duration to
   keep the dashboard responsive. Record the exact settings with every sweep result.
+- **Sensitivity step can hit degenerate spec minima.** The first Morris screen includes zero ATP
+  decay and zero track catastrophe, which dominate the ranking. Use bounded relative/log steps
+  before using sensitivity to rank mechanisms.
+- **Time-to-threshold is a startup-transient marker.** Every EDA group crosses at about 1 s
+  because distal ATP starts below threshold. Revise or deprecate it before mechanism timing claims.
 
 ## Resolved
 

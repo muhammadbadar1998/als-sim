@@ -14,8 +14,13 @@ func TestCalibrationEntriesCoverEveryParameter(t *testing.T) {
 	}
 	byKey := make(map[string]bio.CalibrationEntry, len(entries))
 	for _, e := range entries {
-		if e.Key == "" || e.Label == "" || e.Source == "" {
+		if e.Key == "" || e.Label == "" || e.Source == "" || e.EvidenceClass == "" {
 			t.Fatalf("entry missing required fields: %+v", e)
+		}
+		switch e.EvidenceClass {
+		case bio.EvidenceLiteratureRange, bio.EvidenceReferenceInformed, bio.EvidenceModelProxy, bio.EvidenceOutputUnit, bio.EvidenceConfigurationRange:
+		default:
+			t.Fatalf("entry has an unknown evidence class: %+v", e)
 		}
 		if e.Validated {
 			t.Fatalf("entry claims validation before external validation: %+v", e)

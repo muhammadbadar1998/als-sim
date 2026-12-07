@@ -33,6 +33,14 @@ const state = {
     loaded: false,
     scenario: 'baseline',
   },
+  sens: {
+    id: null,
+    es: null,
+    timer: null,
+    running: false,
+    applied: null,
+    result: null,
+  },
   demo: {
     id: null,
     es: null,
@@ -1290,6 +1298,7 @@ function setDemoBusy(busy) {
     'btn-apply', 'btn-defaults', 'btn-export', 'btn-preset', 'preset-select',
     'btn-sweep', 'btn-compare', 'btn-phase', 'btn-compare-clear', 'btn-compare-csv',
     'btn-validation-run', 'btn-eda-start', 'eda-seeds', 'eda-duration', 'eda-seed', 'eda-scenario',
+    'btn-sens-start', 'sens-seeds', 'sens-duration', 'sens-seed',
   ];
   for (const id of ids) {
     const el = $(id);
@@ -1302,6 +1311,8 @@ function setDemoBusy(busy) {
   if (cancel) cancel.hidden = !busy;
   const edaCancel = $('btn-eda-cancel');
   if (edaCancel) edaCancel.hidden = !busy;
+  const sensCancel = $('btn-sens-cancel');
+  if (sensCancel) sensCancel.hidden = !busy;
   updateDemoButtons();
 }
 
@@ -1860,6 +1871,19 @@ async function resumeActiveDemo() {
     if (r.status === 204 || !r.ok) return;
     const st = await r.json();
     if (!st || !st.id) return;
+    if (st.label === 'sensitivity') {
+      state.sens.id = st.id;
+      state.sens.running = st.status === 'running';
+      setDemoBusy(state.sens.running);
+      updateSensProgress(st);
+      if (st.status === 'running') {
+        subscribeSens(st.id);
+      } else if (state.sens.applied !== st.id) {
+        state.sens.applied = st.id;
+        applySensResults(st);
+      }
+      return;
+    }
     if (st.label === 'ablation') {
       state.eda.id = st.id;
       state.eda.running = st.status === 'running';
@@ -1948,7 +1972,7 @@ function renderCalibration() {
     setStatus('validation-state', 'Calibration unavailable: ' + state.calibrationError, 'error');
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 6;
+    td.colSpan = 7;
     td.className = 'hint';
     td.textContent = 'Calibration unavailable.';
     tr.appendChild(td);
@@ -1959,7 +1983,7 @@ function renderCalibration() {
     setStatus('validation-state', 'Loading calibration', null);
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 6;
+    td.colSpan = 7;
     td.className = 'hint';
     td.textContent = 'No calibration data.';
     tr.appendChild(td);
@@ -1981,6 +2005,10 @@ function renderCalibration() {
     const target = document.createElement('td');
     target.textContent = e.target || '-';
     tr.appendChild(target);
+    const evidence = document.createElement('td');
+    evidence.className = 'num';
+    evidence.textContent = e.evidence_class || '-';
+    tr.appendChild(evidence);
     const range = document.createElement('td');
     range.className = 'num';
     range.textContent = e.has_range ? fix(e.reference_min, 2) + ' - ' + fix(e.reference_max, 2) : '-';
@@ -2121,12 +2149,12 @@ function downloadValidationReport() {
   md.push('');
   md.push('## Calibration');
   md.push('');
-  md.push('| Parameter | Current | Target | Reference range | Status | Source |');
-  md.push('|---|---:|---|---|---|---|');
+  md.push('| Parameter | Current | Target | Evidence class | Reference range | Status | Source |');
+  md.push('|---|---:|---|---|---|---|---|');
   for (const e of state.calibration) {
     const cur = Number(state.values[e.key]);
     const status = calibrationStatus(e);
-    md.push('| ' + e.label + (e.unit ? ' (' + e.unit + ')' : '') + ' | ' + (Number.isFinite(cur) ? String(cur) : '-') + ' | ' + (e.target || '-') + ' | ' + (e.has_range ? fix(e.reference_min, 2) + ' - ' + fix(e.reference_max, 2) : '-') + ' | ' + status.text + ' | ' + e.source + ' |');
+    md.push('| ' + e.label + (e.unit ? ' (' + e.unit + ')' : '') + ' | ' + (Number.isFinite(cur) ? String(cur) : '-') + ' | ' + (e.target || '-') + ' | ' + (e.evidence_class || '-') + ' | ' + (e.has_range ? fix(e.reference_min, 2) + ' - ' + fix(e.reference_max, 2) : '-') + ' | ' + status.text + ' | ' + e.source + ' |');
   }
   md.push('');
   md.push('## Reproducibility');
@@ -2608,6 +2636,160 @@ async function cancelAblation() {
     setStatus('eda-state', 'Cancelling ablation...', null);
   } catch (e) {
     setStatus('eda-state', 'Cancel failed: ' + e.message, 'error');
+  }
+}
+
+function renderSensitivity() {
+  const body = $('sens-body');
+  if (!body) return;
+  const res = state.sens.result;
+  const effects = res && Array.isArray(res.effects) ? res.effects : [];
+  body.textContent = '';
+  if (effects.length === 0) {
+    emptyBody('sens-body', 12, 'No sensitivity run yet.');
+    if (!state.sens.running) setStatus('sens-state', 'No sensitivity run yet.', null);
+    return;
+  }
+  effects.forEach((e, i) => {
+    const tr = document.createElement('tr');
+    const vals = [
+      String(i + 1),
+      e.label + (e.unit ? ' (' + e.unit + ')' : ''),
+      e.evidence_class || '-',
+      fix(e.low, 4),
+      fix(e.base, 4),
+      fix(e.high, 4),
+      fix(e.mean_low, 2),
+      fix(e.mean_base, 2),
+      fix(e.mean_high, 2),
+      (Number(e.effect) >= 0 ? '+' : '') + fix(e.effect, 2),
+      fix(e.per_unit, 3),
+      fix((Number(e.survival_low) || 0) * 100, 0) + '/' + fix((Number(e.survival_base) || 0) * 100, 0) + '/' + fix((Number(e.survival_high) || 0) * 100, 0) + '%',
+    ];
+    for (const v of vals) {
+      const td = document.createElement('td');
+      td.className = 'num';
+      td.textContent = v;
+      tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  });
+  if (!state.sens.running) {
+    setStatus('sens-state', 'Sensitivity complete: ' + (res.runs || 0) + ' runs, ' + effects.length + ' parameters.', 'ok');
+  }
+}
+
+function updateSensProgress(p) {
+  if (!p) return;
+  const bar = $('sens-progress');
+  const label = $('sens-progress-label');
+  const total = Math.max(1, Number(p.total) || 1);
+  const done = Math.max(0, Number(p.done) || 0);
+  if (bar) {
+    bar.max = 1;
+    bar.value = p.status === 'done' ? 1 : Math.min(1, done / total);
+  }
+  if (label) {
+    if (p.status === 'done') label.textContent = 'complete';
+    else if (p.status === 'cancelled') label.textContent = 'cancelled';
+    else if (p.status === 'error') label.textContent = 'error';
+    else label.textContent = 'step ' + Math.min(total, done + 1) + ' of ' + total;
+  }
+}
+
+function closeSensStream() {
+  if (state.sens.timer) {
+    clearInterval(state.sens.timer);
+    state.sens.timer = null;
+  }
+  if (state.sens.es) {
+    state.sens.es.close();
+    state.sens.es = null;
+  }
+}
+
+function applySensResults(st) {
+  if (!st || !st.sensitivity) return;
+  state.sens.result = st.sensitivity;
+  renderSensitivity();
+}
+
+async function pollSens(id) {
+  try {
+    const st = await getJSON('/api/demo/' + encodeURIComponent(id));
+    if (state.sens.id !== id) return;
+    updateSensProgress(st);
+    if (st.status === 'running') return;
+    closeSensStream();
+    if (state.sens.applied === st.id) return;
+    state.sens.applied = st.id;
+    state.sens.running = false;
+    setDemoBusy(false);
+    applySensResults(st);
+    if (st.status === 'done') {
+      setStatus('sens-state', 'Sensitivity complete: ' + (st.total || st.done || 0) + ' runs.', 'ok');
+    } else if (st.status === 'cancelled') {
+      setStatus('sens-state', 'Sensitivity cancelled.', null);
+    } else {
+      setStatus('sens-state', 'Sensitivity error: ' + (st.error || 'unknown'), 'error');
+    }
+  } catch (e) {
+    setStatus('sens-state', 'Sensitivity status unavailable: ' + e.message, 'error');
+  }
+}
+
+function subscribeSens(id) {
+  closeSensStream();
+  const es = new EventSource('/api/demo/' + encodeURIComponent(id) + '/events');
+  state.sens.es = es;
+  es.addEventListener('progress', (ev) => {
+    try {
+      const p = JSON.parse(ev.data);
+      updateSensProgress(p);
+      if (p.phase === 'start') setStatus('sens-state', 'Running ' + (p.current || 'sensitivity') + '...', null);
+    } catch (e) {
+      /* ignore malformed frame */
+    }
+  });
+  es.onerror = () => {
+    /* polling covers completion */
+  };
+  state.sens.timer = setInterval(() => pollSens(id), 600);
+  pollSens(id);
+}
+
+async function startSensitivity(ev) {
+  if (ev) ev.preventDefault();
+  if (state.sens.running || state.eda.running || state.demo.running) return;
+  const seeds = Math.min(4, Math.max(1, parseInt($('sens-seeds').value, 10) || 3));
+  const duration = Math.min(600, Math.max(1, parseFloat($('sens-duration').value) || 120));
+  const baseSeed = Math.max(1, parseInt($('sens-seed').value, 10) || 1);
+  closeSensStream();
+  state.sens.id = null;
+  state.sens.applied = null;
+  state.sens.result = null;
+  renderSensitivity();
+  try {
+    setDemoBusy(true);
+    state.sens.running = true;
+    const job = await postJSON('/api/sensitivity', { seeds: seeds, base_seed: baseSeed, duration_s: duration });
+    state.sens.id = job.id;
+    subscribeSens(job.id);
+    setStatus('sens-state', 'Running sensitivity: live parameters at low/base/high, ' + seeds + ' seeds each...', null);
+  } catch (e) {
+    state.sens.running = false;
+    setDemoBusy(false);
+    setStatus('sens-state', 'Sensitivity failed to start: ' + e.message, 'error');
+  }
+}
+
+async function cancelSensitivity() {
+  if (!state.sens.id) return;
+  try {
+    await postJSON('/api/demo/' + encodeURIComponent(state.sens.id) + '/cancel', {});
+    setStatus('sens-state', 'Cancelling sensitivity...', null);
+  } catch (e) {
+    setStatus('sens-state', 'Cancel failed: ' + e.message, 'error');
   }
 }
 
@@ -3173,6 +3355,8 @@ function init() {
   $('btn-run-compare').addEventListener('click', compareRuns);
   $('eda-form').addEventListener('submit', startAblation);
   $('btn-eda-cancel').addEventListener('click', cancelAblation);
+  $('sens-form').addEventListener('submit', startSensitivity);
+  $('btn-sens-cancel').addEventListener('click', cancelSensitivity);
   $('eda-scenario').addEventListener('change', (ev) => {
     state.eda.scenario = ev.target.value;
     drawEDADistribution();
@@ -3189,6 +3373,7 @@ function init() {
   renderRunDetail();
   renderCompareSelect();
   renderEDA();
+  renderSensitivity();
   setDemoStep(0);
   updateThresholdLabels();
   loadInitial();

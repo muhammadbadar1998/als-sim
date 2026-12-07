@@ -156,20 +156,21 @@ type DemoProgress struct {
 
 // DemoStatus is the full poll response for a demo job.
 type DemoStatus struct {
-	ID        string         `json:"id"`
-	Label     string         `json:"label"`
-	Status    string         `json:"status"`
-	Done      int            `json:"done"`
-	Total     int            `json:"total"`
-	Current   string         `json:"current,omitempty"`
-	Steps     []DemoStep     `json:"steps"`
-	Results   []DemoResult   `json:"results"`
-	Summaries []DemoSummary  `json:"summaries,omitempty"`
-	Paired    []PairedEffect `json:"paired,omitempty"`
-	EDA       *EDAResult     `json:"eda,omitempty"`
-	Error     string         `json:"error,omitempty"`
-	Started   string         `json:"started"`
-	Finished  string         `json:"finished,omitempty"`
+	ID          string             `json:"id"`
+	Label       string             `json:"label"`
+	Status      string             `json:"status"`
+	Done        int                `json:"done"`
+	Total       int                `json:"total"`
+	Current     string             `json:"current,omitempty"`
+	Steps       []DemoStep         `json:"steps"`
+	Results     []DemoResult       `json:"results"`
+	Summaries   []DemoSummary      `json:"summaries,omitempty"`
+	Paired      []PairedEffect     `json:"paired,omitempty"`
+	EDA         *EDAResult         `json:"eda,omitempty"`
+	Sensitivity *SensitivityResult `json:"sensitivity,omitempty"`
+	Error       string             `json:"error,omitempty"`
+	Started     string             `json:"started"`
+	Finished    string             `json:"finished,omitempty"`
 }
 
 // DemoJob is one running or completed demo request.
@@ -180,18 +181,19 @@ type DemoJob struct {
 	started time.Time
 	cancel  context.CancelFunc
 
-	mu        sync.RWMutex
-	status    string
-	done      int
-	total     int
-	current   string
-	results   []DemoResult
-	summaries []DemoSummary
-	paired    []PairedEffect
-	eda       *EDAResult
-	err       string
-	finished  time.Time
-	subs      map[chan DemoProgress]struct{}
+	mu          sync.RWMutex
+	status      string
+	done        int
+	total       int
+	current     string
+	results     []DemoResult
+	summaries   []DemoSummary
+	paired      []PairedEffect
+	eda         *EDAResult
+	sensitivity *SensitivityResult
+	err         string
+	finished    time.Time
+	subs        map[chan DemoProgress]struct{}
 }
 
 // DemoManager owns demo jobs for one runner.
@@ -688,11 +690,17 @@ func (j *DemoJob) finish(log *slog.Logger) {
 	j.mu.Lock()
 	j.summaries, j.paired = summarizeDemo(j.results)
 	j.eda = nil
-	for _, r := range j.results {
-		if r.Config != "" {
-			eda := SummarizeEDA(j.results)
-			j.eda = &eda
-			break
+	j.sensitivity = nil
+	if j.label == "sensitivity" {
+		sensitivity := SummarizeSensitivity(j.results)
+		j.sensitivity = &sensitivity
+	} else {
+		for _, r := range j.results {
+			if r.Config != "" {
+				eda := SummarizeEDA(j.results)
+				j.eda = &eda
+				break
+			}
 		}
 	}
 	j.status = "done"
@@ -778,20 +786,27 @@ func (j *DemoJob) Snapshot() DemoStatus {
 		cp.Correlations = append([]EDACorrelation(nil), j.eda.Correlations...)
 		eda = &cp
 	}
+	var sensitivity *SensitivityResult
+	if j.sensitivity != nil {
+		cp := *j.sensitivity
+		cp.Effects = append([]SensitivityEffect(nil), j.sensitivity.Effects...)
+		sensitivity = &cp
+	}
 	out := DemoStatus{
-		ID:        j.id,
-		Label:     j.label,
-		Status:    j.status,
-		Done:      j.done,
-		Total:     j.total,
-		Current:   j.current,
-		Steps:     append([]DemoStep(nil), j.steps...),
-		Results:   append([]DemoResult(nil), j.results...),
-		Summaries: append([]DemoSummary(nil), j.summaries...),
-		Paired:    append([]PairedEffect(nil), j.paired...),
-		EDA:       eda,
-		Error:     j.err,
-		Started:   j.started.Format(time.RFC3339),
+		ID:          j.id,
+		Label:       j.label,
+		Status:      j.status,
+		Done:        j.done,
+		Total:       j.total,
+		Current:     j.current,
+		Steps:       append([]DemoStep(nil), j.steps...),
+		Results:     append([]DemoResult(nil), j.results...),
+		Summaries:   append([]DemoSummary(nil), j.summaries...),
+		Paired:      append([]PairedEffect(nil), j.paired...),
+		EDA:         eda,
+		Sensitivity: sensitivity,
+		Error:       j.err,
+		Started:     j.started.Format(time.RFC3339),
 	}
 	if !j.finished.IsZero() {
 		out.Finished = j.finished.Format(time.RFC3339)
