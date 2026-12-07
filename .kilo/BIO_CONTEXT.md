@@ -137,6 +137,12 @@ its source in `.kilo/work/PROGRESS.md` or `.kilo/work/ISSUES.md`.
 | `stress_diffusion` | Stress diffusion | 1.0 | bin^2/s | live |
 | `stress_track_damage` | Stress track damage | 0.002 | 1/s per a.u. | live |
 | `stress_mito_damage` | Stress mitochondrial damage | 0.002 | 1/s per a.u. | live |
+| `fission_rate` | Fission rate | 0.02 | 1/s | live |
+| `fusion_rate` | Fusion rate | 0.02 | 1/s | live |
+| `fission_health` | Fission health threshold | 0.5 | fraction | live |
+| `fusion_distance` | Fusion distance | 5 | um | live |
+| `mito_size_max` | Maximum mitochondrial size | 2.0 | relative | live |
+| `fusion_rescue` | Fusion rescue bonus | 0.1 | fraction | live |
 | `health_decay` | Mitochondrial health decay `kd` | 0.002 | 1/s | live |
 | `atp_production` | ATP per healthy mitochondrion | 6.0 | ATP/s | live |
 | `atp_decay` | ATP decay | 0.50 | 1/s | live |
@@ -170,6 +176,14 @@ model proxies, not measured biochemical values. The default field is broad and n
 about 0.067 mean stress. The 10-seed means are healthy 1.468 (5/10), ALS-like 0.809 (0/10), release
 1.375 (5/10), and dual rescue 3.343 (8/10). The observed run is in `VALIDATION.md`.
 
+Calibration note (2026-12-07, Phase 12c): the fission and fusion model adds `fission_rate` 0.02 1/s,
+`fusion_rate` 0.02 1/s, `fission_health` 0.5, `fusion_distance` 5 um, `mito_size_max` 2.0, and
+`fusion_rescue` 0.1. These are model targets. Fusion dominates the defaults: a 120 s run records
+about 430 to 485 fusion events and 35 to 52 fission events, and mean size rises to about 1.4 to 1.5.
+The 10-seed means are healthy 1.770 (6/10), ALS-like 1.060 (2/10), release 1.409 (5/10), and dual
+rescue 2.846 (7/10). The paired release effect is +0.3485 ATP with an interval crossing zero. The
+observed run is in `VALIDATION.md`.
+
 Starting functional forms:
 
 - Catastrophe: `kCat = track_catastrophe * (1 + 2 * (1 - stmn2))`.
@@ -182,6 +196,10 @@ Starting functional forms:
   the distal bin. Stress clears at `stress_decay`, diffuses at `stress_diffusion`, and subtracts
   `stress_track_damage * stress` from track integrity and `stress_mito_damage * stress` from
   mitochondrial health.
+- Fission and fusion: ATP output scales with size. Cargo below `fission_health` splits into two
+  half-size fragments at `fission_rate`; two cargo in the same lane within `fusion_distance` merge
+  at `fusion_rate` into one of size up to `mito_size_max` with a size-weighted health plus
+  `fusion_rescue`. The population is capped at twice the initial count.
 - Dynein clearance preference: damaged cargo below `recycle_threshold` is routed retrograde when
   released.
 

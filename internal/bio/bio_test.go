@@ -40,8 +40,8 @@ func stepDirect(m *bio.Module, state *engine.State, rng *engine.RNG, ticks int) 
 
 func TestParamSpecsComplete(t *testing.T) {
 	specs := bio.New().ParamSpecs()
-	if len(specs) != 29 {
-		t.Fatalf("spec count: got %d want 29", len(specs))
+	if len(specs) != 35 {
+		t.Fatalf("spec count: got %d want 35", len(specs))
 	}
 	seen := make(map[string]bool, len(specs))
 	for _, s := range specs {
@@ -414,6 +414,88 @@ func TestStressDiffusion(t *testing.T) {
 	}
 	if state.Fields.Stress[mid-1] <= 0 || state.Fields.Stress[mid+1] <= 0 {
 		t.Fatalf("stress did not spread: left=%v right=%v", state.Fields.Stress[mid-1], state.Fields.Stress[mid+1])
+	}
+}
+
+func TestFusionMergesCargo(t *testing.T) {
+	m := newModule(t, map[string]float64{
+		bio.KeyMitoCount:      50,
+		bio.KeySpawnRate:      0,
+		bio.KeyFissionRate:    0,
+		bio.KeyFusionRate:     1,
+		bio.KeyFusionDistance: 50,
+		bio.KeyMitoSizeMax:    4,
+		bio.KeyFusionRescue:   0.1,
+	})
+	rng := engine.NewRNG(3)
+	state := m.NewState()
+	m.Init(state, rng)
+	before := len(state.Cargo.X)
+	for i := 0; i < 400; i++ {
+		m.Step(state, rng, 0.01)
+	}
+	if state.Obs.Fused <= 0 {
+		t.Fatalf("no fusion events: %d", state.Obs.Fused)
+	}
+	if len(state.Cargo.X) >= before {
+		t.Fatalf("fusion did not reduce the population: before=%d after=%d", before, len(state.Cargo.X))
+	}
+}
+
+func TestFissionSplitsCargo(t *testing.T) {
+	m := newModule(t, map[string]float64{
+		bio.KeyMitoCount:     50,
+		bio.KeySpawnRate:     0,
+		bio.KeyFusionRate:    0,
+		bio.KeyFissionRate:   1,
+		bio.KeyFissionHealth: 0.9,
+		bio.KeyMitoSizeMax:   4,
+	})
+	rng := engine.NewRNG(3)
+	state := m.NewState()
+	m.Init(state, rng)
+	for i := range state.Cargo.Health {
+		state.Cargo.Health[i] = 0.3
+	}
+	before := len(state.Cargo.X)
+	for i := 0; i < 100; i++ {
+		m.Step(state, rng, 0.01)
+	}
+	if state.Obs.Fissioned <= 0 {
+		t.Fatalf("no fission events: %d", state.Obs.Fissioned)
+	}
+	if len(state.Cargo.X) <= before {
+		t.Fatalf("fission did not grow the population: before=%d after=%d", before, len(state.Cargo.X))
+	}
+	if len(state.Cargo.X) > 100 {
+		t.Fatalf("population exceeded the cap: %d", len(state.Cargo.X))
+	}
+}
+
+func TestSizeScalesATP(t *testing.T) {
+	total := func(s *engine.State) float64 {
+		var sum float64
+		for _, v := range s.Fields.ATP {
+			sum += float64(v)
+		}
+		return sum
+	}
+	m := newModule(t, map[string]float64{bio.KeyMitoCount: 50, bio.KeySpawnRate: 0})
+	small := m.NewState()
+	m.Init(small, engine.NewRNG(5))
+	large := m.NewState()
+	m.Init(large, engine.NewRNG(5))
+	for i := range large.Cargo.Size {
+		large.Cargo.Size[i] = 2
+	}
+	smallBefore := total(small)
+	largeBefore := total(large)
+	m.Step(small, engine.NewRNG(9), 0.01)
+	m.Step(large, engine.NewRNG(9), 0.01)
+	smallGain := total(small) - smallBefore
+	largeGain := total(large) - largeBefore
+	if largeGain <= smallGain {
+		t.Fatalf("larger mitochondria did not produce more ATP: small=%v large=%v", smallGain, largeGain)
 	}
 }
 

@@ -53,6 +53,7 @@ type CargoSoA struct {
 	Motor    []uint8
 	Timer    []float32
 	Attached []uint8
+	Size     []float32
 }
 
 // TrackSoA is the flat per-lane, per-bin microtubule storage.
@@ -82,6 +83,9 @@ type Observables struct {
 	MotorATP           float32 `json:"motor_atp"`
 	AttachedFraction   float32 `json:"attached_fraction"`
 	MeanStress         float32 `json:"mean_stress"`
+	MeanSize           float32 `json:"mean_size"`
+	Fused              int32   `json:"fused"`
+	Fissioned          int32   `json:"fissioned"`
 	Recycled           int32   `json:"recycled"`
 	Spawned            int32   `json:"spawned"`
 }
@@ -109,6 +113,7 @@ type Cargo struct {
 	Motor    MotorKind
 	Timer    float32
 	Attached uint8
+	Size     float32
 }
 
 // Snapshot is a deep copy of state plus the RNG bytes.
@@ -138,6 +143,9 @@ type Telemetry struct {
 	MotorATP           float64  `json:"motor_atp"`
 	AttachedFraction   float64  `json:"attached_fraction"`
 	MeanStress         float64  `json:"mean_stress"`
+	MeanSize           float64  `json:"mean_size"`
+	Fused              int      `json:"fused"`
+	Fissioned          int      `json:"fissioned"`
 	MitoCount          int      `json:"mito_count"`
 	Recycled           int      `json:"recycled"`
 	Spawned            int      `json:"spawned"`

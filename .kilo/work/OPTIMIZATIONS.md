@@ -74,3 +74,10 @@
 - [OBSERVED] 5x5x10 sweep 250 runs in 14.0 s with four workers.
 - [DONE] Stress diffusion uses the preallocated `StressTemp`; no per-tick allocation.
 - [NOTE] The step remains allocation-free; the stress passes are O(bins).
+
+## 2026-12-07 Fission and Fusion
+
+- [OBSERVED] 5x5x10 sweep 250 runs in 15.0 s with four workers.
+- [DONE] Fusion partner search is a bounded same-lane scan; the state is preallocated for twice the
+  initial population.
+- [NOTE] The cargo state is allocated at 2x the initial count, so fission does not reallocate.

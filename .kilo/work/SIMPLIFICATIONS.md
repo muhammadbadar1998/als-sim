@@ -57,3 +57,9 @@
 - [DONE] One per-bin scalar, one temp buffer, and one mean observable; no separate calcium and ROS
   fields.
 - [DONE] Track and mitochondrial damage reuse the existing `updateTracks` and cargo loop.
+
+## 2026-12-07 Fission and Fusion
+
+- [DONE] One `Size` field and one pass handle fission and fusion; no separate mitochondrial
+  subpopulation structure.
+- [DONE] The merge uses swap-and-pop and the split appends within the preallocated capacity.

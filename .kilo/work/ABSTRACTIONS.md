@@ -62,3 +62,8 @@
 
 - [ADDED] `FieldSoA.Stress` and `MeanStress` as the stress contract.
 - [ADDED] Five stress parameters as live calibration targets.
+
+## 2026-12-07 Fission and Fusion
+
+- [ADDED] `CargoSoA.Size`, `MeanSize`, `Fused`, and `Fissioned` as the fission and fusion contract.
+- [ADDED] Six fission and fusion parameters as live calibration targets.

@@ -25,6 +25,7 @@ func NewState(g Geometry, capacity int) *State {
 			Motor:    make([]uint8, 0, capacity),
 			Timer:    make([]float32, 0, capacity),
 			Attached: make([]uint8, 0, capacity),
+			Size:     make([]float32, 0, capacity),
 		},
 		Tracks: TrackSoA{
 			Integrity: make([]float32, cells),
@@ -107,6 +108,7 @@ func (s *State) AddCargo(c Cargo) int {
 	s.Cargo.Motor = append(s.Cargo.Motor, uint8(c.Motor))
 	s.Cargo.Timer = append(s.Cargo.Timer, c.Timer)
 	s.Cargo.Attached = append(s.Cargo.Attached, c.Attached)
+	s.Cargo.Size = append(s.Cargo.Size, c.Size)
 	return len(s.Cargo.X) - 1
 }
 
@@ -126,6 +128,7 @@ func (s *State) RemoveCargo(i int) {
 		s.Cargo.Motor[i] = s.Cargo.Motor[last]
 		s.Cargo.Timer[i] = s.Cargo.Timer[last]
 		s.Cargo.Attached[i] = s.Cargo.Attached[last]
+		s.Cargo.Size[i] = s.Cargo.Size[last]
 	}
 	s.Cargo.X = s.Cargo.X[:last]
 	s.Cargo.Lane = s.Cargo.Lane[:last]
@@ -136,6 +139,7 @@ func (s *State) RemoveCargo(i int) {
 	s.Cargo.Motor = s.Cargo.Motor[:last]
 	s.Cargo.Timer = s.Cargo.Timer[:last]
 	s.Cargo.Attached = s.Cargo.Attached[:last]
+	s.Cargo.Size = s.Cargo.Size[:last]
 }
 
 // Clone deep-copies the state. Snapshots are plain struct copies plus slice
@@ -157,6 +161,7 @@ func (s *State) Clone() *State {
 			Motor:    append([]uint8(nil), s.Cargo.Motor...),
 			Timer:    append([]float32(nil), s.Cargo.Timer...),
 			Attached: append([]uint8(nil), s.Cargo.Attached...),
+			Size:     append([]float32(nil), s.Cargo.Size...),
 		},
 		Tracks: TrackSoA{
 			Integrity: append([]float32(nil), s.Tracks.Integrity...),
@@ -201,6 +206,7 @@ func (s *State) Signature() [32]byte {
 		u64(uint64(s.Cargo.Motor[i]))
 		f32(s.Cargo.Timer[i])
 		u64(uint64(s.Cargo.Attached[i]))
+		f32(s.Cargo.Size[i])
 	}
 	for i := range s.Tracks.Integrity {
 		f32(s.Tracks.Integrity[i])
@@ -222,6 +228,9 @@ func (s *State) Signature() [32]byte {
 	f32(s.Obs.MotorATP)
 	f32(s.Obs.AttachedFraction)
 	f32(s.Obs.MeanStress)
+	f32(s.Obs.MeanSize)
+	i64(int64(s.Obs.Fused))
+	i64(int64(s.Obs.Fissioned))
 	i64(int64(s.Obs.Recycled))
 	i64(int64(s.Obs.Spawned))
 	var out [32]byte

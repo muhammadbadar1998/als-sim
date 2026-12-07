@@ -26,7 +26,7 @@ curl -fsS "$BASE/api/calibration" >"$TMP/calibration.json"
 grep -q '"entries"' "$TMP/calibration.json"
 grep -q '"stmn2"' "$TMP/calibration.json"
 grep -q '"source"' "$TMP/calibration.json"
-test "$(grep -o '"key":' "$TMP/calibration.json" | wc -l)" -eq 29
+test "$(grep -o '"key":' "$TMP/calibration.json" | wc -l)" -eq 35
 
 echo "runs"
 curl -fsS "$BASE/api/runs" >"$TMP/runs.json"

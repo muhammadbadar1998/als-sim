@@ -56,11 +56,21 @@ func ObserveState(s *State) Telemetry {
 		meanStress = stressSum / float32(len(s.Fields.Stress))
 	}
 
+	var sizeSum float32
+	for _, v := range s.Cargo.Size {
+		sizeSum += v
+	}
+	meanSize := float32(0)
+	if len(s.Cargo.Size) > 0 {
+		meanSize = sizeSum / float32(len(s.Cargo.Size))
+	}
+
 	s.Obs.MeanTrackIntegrity = meanTrack
 	s.Obs.MeanMitoHealth = meanHealth
 	s.Obs.JamDensity = jamDensity
 	s.Obs.AttachedFraction = attachFraction
 	s.Obs.MeanStress = meanStress
+	s.Obs.MeanSize = meanSize
 
 	tel := Telemetry{
 		Time:               s.Time,
@@ -74,6 +84,9 @@ func ObserveState(s *State) Telemetry {
 		MotorATP:           float64(s.Obs.MotorATP),
 		AttachedFraction:   float64(attachFraction),
 		MeanStress:         float64(meanStress),
+		MeanSize:           float64(meanSize),
+		Fused:              int(s.Obs.Fused),
+		Fissioned:          int(s.Obs.Fissioned),
 		MitoCount:          len(s.Cargo.X),
 		Recycled:           int(s.Obs.Recycled),
 		Spawned:            int(s.Obs.Spawned),
@@ -88,6 +101,9 @@ func ObserveState(s *State) Telemetry {
 		{Key: "motor_atp", Label: "Motor ATP use", Unit: "ATP", Value: tel.MotorATP},
 		{Key: "motor_attach", Label: "Motor attachment", Unit: "fraction", Value: tel.AttachedFraction},
 		{Key: "mean_stress", Label: "Mean stress", Unit: "a.u.", Value: tel.MeanStress},
+		{Key: "mean_size", Label: "Mean mitochondrial size", Unit: "relative", Value: tel.MeanSize},
+		{Key: "fused", Label: "Fusion events", Unit: "count", Value: float64(tel.Fused)},
+		{Key: "fissioned", Label: "Fission events", Unit: "count", Value: float64(tel.Fissioned)},
 		{Key: "mito_count", Label: "Mitochondria", Unit: "count", Value: float64(tel.MitoCount)},
 		{Key: "recycled", Label: "Recycled at soma", Unit: "count", Value: float64(tel.Recycled)},
 	}

@@ -113,3 +113,11 @@
 - [2026-12-07] [OPEN] No commit or Draft PR yet for the stress branch.
 - [2026-12-07] [DONE] Commit `a976a3e`; Draft PR
   https://github.com/muhammadbadar1998/als-sim/pull/6.
+
+## 2026-12-07 Phase 12c Notes
+
+- [2026-12-07] [NOTE] Fusion dominates the defaults: about 430 to 485 fusion events and 35 to 52
+  fission events per 120 s run.
+- [2026-12-07] [NOTE] The three mechanisms interact. Larger mitochondria raise stress, and the
+  paired release interval crosses zero again with fission and fusion on.
+- [2026-12-07] [OPEN] No commit or Draft PR yet for the fission and fusion branch.

@@ -265,3 +265,10 @@ Verification ledger:
 - [OBSERVED] 5x5x10 sweep 250 runs in 14.0 s; UAT pass.
 - [2026-12-07] [DONE] Commit `a976a3e`; Draft PR
   https://github.com/muhammadbadar1998/als-sim/pull/6.
+
+## Fission and Fusion Done 2026-12-07
+
+- [DONE] Size-dependent ATP output, fission, fusion, population cap, observables, and dashboard.
+- [OBSERVED] 10-seed: Healthy 1.770, ALS-like 1.060, Release 1.409, Dual rescue 2.846.
+- [OBSERVED] Paired release +0.3485 ATP (95% CI -0.124 to +0.821, 80% positive).
+- [OBSERVED] 5x5x10 sweep 250 runs in 15.0 s; UAT pass. The main program plan is complete.

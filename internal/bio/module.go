@@ -47,7 +47,7 @@ func (m *Module) NewState() *engine.State {
 		Bins:     bins,
 		BinUM:    binUM,
 	}
-	return engine.NewState(g, m.p.MitoCount)
+	return engine.NewState(g, 2*m.p.MitoCount)
 }
 
 // Init seeds tracks, ATP, and a spatially distributed mitochondrial population.
@@ -102,6 +102,7 @@ func (m *Module) Init(s *engine.State, rng *engine.RNG) {
 			Motor:    motor,
 			Timer:    timer,
 			Attached: attached,
+			Size:     1,
 		})
 	}
 	s.Obs.DistalATP = s.Fields.ATP[s.Geometry.Bins-1]
@@ -110,6 +111,9 @@ func (m *Module) Init(s *engine.State, rng *engine.RNG) {
 	s.Obs.MotorATP = 0
 	s.Obs.AttachedFraction = 0.9
 	s.Obs.MeanStress = 0
+	s.Obs.MeanSize = 1
+	s.Obs.Fused = 0
+	s.Obs.Fissioned = 0
 }
 
 // Snapshot returns a deep state copy.

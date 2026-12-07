@@ -289,3 +289,21 @@ Tier: T2 execution on the existing T3 design.
 - [NOTE] No commit or Draft PR yet for this branch.
 - [2026-12-07] [DONE] Commit `a976a3e` pushed to `feat/stress-field`. Draft PR:
   https://github.com/muhammadbadar1998/als-sim/pull/6.
+
+## 2026-12-07 Phase 12c Mitochondrial Fission and Fusion
+
+- [TIER] T3 design, T2 implementation.
+- [DONE] Added per-cargo `Size`; ATP output scales with size.
+- [DONE] Added `fission_rate` 0.02 1/s, `fusion_rate` 0.02 1/s, `fission_health` 0.5,
+  `fusion_distance` 5 um, `mito_size_max` 2.0, and `fusion_rescue` 0.1.
+- [DONE] Fission splits damaged cargo; fusion merges same-lane cargo within the fusion distance;
+  the population is capped at twice the initial count.
+- [DONE] Added `MeanSize`, `Fused`, and `Fissioned` observables, metrics, stats, CSV, store, and
+  dashboard columns and stat cards.
+- [OBSERVED] 10-seed comparison: Healthy 1.770 (6/10), ALS-like 1.060 (2/10), Release 1.409
+  (5/10), Dual rescue 2.846 (7/10).
+- [OBSERVED] Paired release +0.3485 ATP, 95% CI -0.124 to +0.821, 80% positive.
+- [OBSERVED] 5x5x10 sweep 250 runs in 15.0 s; about 430 to 485 fusion and 35 to 52 fission events
+  per 120 s run; mean size about 1.4 to 1.5.
+- [OBSERVED] `go test ./...` pass; UAT pass; fission, fusion, and size tests pass; zero allocations.
+- [NOTE] No commit or Draft PR yet for this branch.
