@@ -9,9 +9,12 @@ It is not a clinical model and it does not claim to reproduce a human disease. I
 hypothesis-testing instrument. One Go binary runs the simulation and serves a local dashboard at
 `http://127.0.0.1:8080`.
 
-**Selected project goal:** combination beats single intervention. The instrument tests whether
-restoring STMN2 track integrity and releasing the SNPH brake together outperform either change
-alone for distal NMJ ATP survival. The goal is a model question, not a clinical claim.
+**Selected project goal (amended 2026-12-08 after confirmation v4):** the SNPH stationary pool
+dominates distal NMJ ATP survival. Mid-axon docking is the mechanism: disabling it in the
+ALS-like state raises distal ATP by 9.7 ATP and lowers jam density from 0.787 to 0.094. Releasing
+the SNPH brake is the dominant rescue; STMN2 rescue alone with the brake engaged does not rescue.
+The original combination goal is unresolved, because dual rescue does not beat release alone by a
+detectable margin (v4 MDE 1.19 ATP). The goal is a model question, not a clinical claim.
 
 ## Why this question
 
@@ -478,6 +481,13 @@ go build ./...
 go run ./cmd/als-sim
 ```
 
+Or build the stamped binary and print its identity:
+
+```bash
+make build
+./bin/als-sim -version
+```
+
 Open `http://127.0.0.1:8080`.
 
 Useful flags:
@@ -513,7 +523,8 @@ observations are model outputs, not validated biology.
 ## Performance and scale
 
 Benchmarks run with Go 1.26.8 on the development machine (AMD Ryzen 5 8645HS). The table is
-the Phase 17 refresh with motor, stress, and fission/fusion all enabled.
+the Phase 27 refresh with the motor, stress, fission/fusion, activity, and mid-axon docking
+mechanisms enabled.
 
 ```bash
 go test ./internal/bio -bench 'BenchmarkStep800|BenchmarkObserve800' -benchmem -run '^$' -count=3
@@ -523,21 +534,21 @@ go test ./internal/dashboard -bench 'BenchmarkKymoFrameJSON|BenchmarkTelemetryJS
 
 | Benchmark | Median result | Allocations |
 |---|---|---|
-| `Step800` | 20.2 us/op | 0 allocs |
-| `Observe800` | 5.63 us/op | 1 alloc, 896 B |
-| `RunCell120s` | 198.8 ms/op | 120 allocs, 136 KB |
-| `KymoFrameJSON` | 5.58 us/op | 2 allocs, 9544 B |
-| `TelemetryJSON` | 1.91 us/op | 2 allocs, 1184 B |
+| `Step800` | 19.6 us/op | 0 allocs |
+| `Observe800` | 8.09 us/op | 1 alloc, 1280 B |
+| `RunCell120s` | 212.2 ms/op | 156 allocs, 165 KB |
+| `KymoFrameJSON` | 5.67 us/op | 2 allocs, 9545 B |
+| `TelemetryJSON` | 2.22 us/op | 2 allocs, 1376 B |
 
 The earlier optimization removed a duplicate telemetry pass. `bio.Step` used to recompute mean
 track integrity, mean mitochondrial health, and jam density on every tick. `engine.ObserveState`
 now computes them at telemetry boundaries, and the sweep observes once at the end of each run.
 The per-sample jam-density scratch allocation is also gone.
 
-A Phase 17 9 by 9 grid with 10 replicates (810 runs, 120 s, 800 mitochondria) completed in
-48.0 s with four workers, under the 60 s scale budget. This is slower than the pre-mechanism
-40.0 s record, as expected: every tick now runs the motor, stress, and fission/fusion models.
-The sweep exposes progress, an ETA, and cancel for larger runs.
+A Phase 27 9 by 9 grid with 10 replicates (810 runs, 120 s, 800 mitochondria) completed in
+54.0 s with four workers, under the 60 s scale budget. The docking mechanism adds one RNG draw
+per motile cargo in the shaft but no allocation; `Step800` stays at zero allocations. The sweep
+exposes progress, an ETA, and cancel for larger runs.
 
 Older records: the pre-mechanism benchmark table and the 40.0 s sweep were recorded before
 Phase 12a, 12b, and 12c. The Phase 12c 5 by 5 by 10 validation sweep (250 runs) completed in
@@ -567,10 +578,21 @@ The project is being delivered in phases:
     decisions.
 11. **Goal-aligned demo v2** (done): guided demo copy and takeaway state the combination goal
     with server-computed paired-effect evidence.
+12. **Method hardening** (done): confirmation v3, golden determinism gate, behavioral suite,
+    full-Sobol mechanism ranking, evidence-class lint, and the stationary-pool gap surfaced.
+13. **Stationary-pool closure** (done): mid-axon SNPH docking, the `snph_dock_rate` live
+    parameter, the `stationary_fraction` observable across the dashboard and CSVs, run schema v2,
+    a five-scenario calibration gate, and a deliberate golden rebase. The defaults reproduce
+    velocity, motile fraction, and the ~62% stationary pool.
+14. **Confirmation v4 and goal decision** (done): 310-seed F1 block on the docked model; H1
+    unresolved (release alone equals dual within the MDE), H5 supported (docking off raises
+    ALS-like ATP by 9.7), H2 supported, H3 supported as exploratory. The primary goal moved to
+    the H5 mechanism; the original combination claim is recorded as unresolved.
+15. **Hardening and release** (done): benchmark refresh with docking enabled, `internal/version`
+    with a stamped `-version` flag, a GitHub Actions CI gate, and the final docs.
 
-The remaining program work is bootstrap phase-boundary intervals, stronger global sensitivity,
-a benchmark refresh with all mechanisms enabled, and one new literature-grounded biology
-hypothesis. The program plan is in `.kilo/plans/1796615968069-scientific-program-plan.md`.
+The program plan is in
+`.kilo/plans/1796759880593-stationary-pool-confirmation-hardening.md`.
 The Phase 12a plan is in `.kilo/plans/1796615968070-motor-kinetics-plan.md`. The Phase 12b and
 12c plans are in the program plan.
 
@@ -637,6 +659,10 @@ download, sweep cancel, engineering docs, playback, and responsive layouts. It f
 console errors and writes screenshots to `output/uat/`.
 
 Benchmarks are not part of the default gate. Run them with the commands in the performance section.
+`.github/workflows/ci.yml` runs the same verify script plus the probe behavioral suite on push and
+pull request. It ran green on PR #30: both `verify` jobs passed (2m26s and 2m35s), and the
+GitGuardian check passed. The follow-up docs commit `7f8e9fa` also passed both `verify` jobs
+(2m34s and 2m1s).
 
 ## Architecture
 
@@ -661,9 +687,9 @@ capability is not complete until it appears there.
 - The four scenarios are preset points, not a continuous clinical population.
 - Sensitivity rankings are within-model screening results, not causal effects. Output-unit and
   model-proxy parameters must not be treated as measured biology.
-- The next phases add bootstrap boundary intervals, stronger global sensitivity, a benchmark
-  refresh, and one new literature-grounded biology mechanism. None changes the existing
-  calibration without a recorded validation run.
+- The stationary-pool mechanism and confirmation v4 changed the model and the primary goal; both
+  changes are recorded in CALIBRATION.md and RESULTS.md. Future mechanisms must keep the dashboard
+  parity, golden, and pre-registration gates.
 
 ## Scientific references
 

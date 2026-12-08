@@ -486,3 +486,39 @@ Verification ledger:
 - [DONE] Full Sobol group + corrected variance estimator + recorded mechanism ranking.
 - [DONE] Evidence-class enforcement lint.
 - [OPEN] Gates and Draft PR pending.
+
+## Phase 25 Stationary Pool Done 2026-12-08
+
+- [DONE] Mid-axon SNPH docking closes the Phase 24 stationary-pool gap: 61.6% anchored, 38.3%
+  motile, velocity 0.565 um/s, deletion perturbation 90.3% motile.
+- [DONE] `snph_dock_rate` 0.27 1/s live model proxy; `stationary_fraction` observable with full
+  dashboard, CSV, and run-store parity; schema v2 with legacy `n/a`.
+- [DONE] Five-scenario gate recorded (Baseline 4.504/9/10, ALS-like 0.843/0/10, Release
+  15.669/10/10, STMN2 rescue + brake 0.765/0/10, Dual 17.178/10/10).
+- [DONE] Golden rebase and mutation proof; verify, smoke, and UAT pass.
+- [OPEN] Phase 26 v4 pre-registration and held-out confirmation; Phase 27 benchmarks, version, CI.
+
+## Phase 26 Confirmation v4 Done 2026-12-08
+
+- [DONE] Power check selects a 310-seed F1 block (pre-registered MDE target 1.0; realized 1.186).
+- [DONE] HYPOTHESES v4 committed before the run (`42c6c75`); F1 now includes both single
+  interventions; F5 docking ablation added.
+- [OBSERVED] H1 unresolved (dual minus release +0.309, CI [-0.363, +0.981]); H5 supported
+  (docking off raises ALS-like ATP by 9.712 and lowers jam density 0.787 -> 0.094); H2 supported;
+  H3 supported as exploratory.
+- [DONE] Goal decision applied: primary goal is the H5 stationary-pool mechanism; the combination
+  claim is kept on record as unresolved. README and BIO_CONTEXT amended.
+- [FIXED] Demo cap raised to 2500 and Sobol budget decoupled; seed-paired effects fixed.
+- [OPEN] Phase 26 gates and Draft PR; Phase 27 benchmarks, version, CI.
+
+## Phase 27 Hardening Done 2026-12-08
+
+- [DONE] Benchmark refresh with docking enabled: Step800 19.6 us and zero allocations;
+  RunCell120s 212.2 ms; 9 x 9 x 10 sweep in 54.0 s, under the 60 s budget.
+- [DONE] `internal/version`, `-version`, and ldflags stamping in `make build`.
+- [DONE] GitHub Actions CI workflow (verify plus probe); un-runnable here, local gates green.
+- [DONE] README, OPTIMIZATIONS, and work trackers updated.
+- [OPEN] Phase 27 commit, push, and Draft PR; merge order #28, #29, #30.
+- [CORRECTED 2026-12-08] CI is green on PR #30; the earlier un-runnable note is superseded.
+- [DONE] Phase 27 committed `9d6f7f5` and `7f8e9fa`, pushed, Draft PR #30; CI green on both
+  commits. Merge order #28, #29, #30; PR #25 remains open.

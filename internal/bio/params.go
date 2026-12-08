@@ -7,6 +7,7 @@ const (
 	KeySTMN2               = "stmn2"
 	KeySNPHAnchor          = "snph_anchor"
 	KeySNPHRelease         = "snph_release"
+	KeySNPHDockRate        = "snph_dock_rate"
 	KeyKinesinFast         = "kinesin_fast"
 	KeyKinesinSlow         = "kinesin_slow"
 	KeyDyneinFast          = "dynein_fast"
@@ -62,6 +63,7 @@ type BioParams struct {
 	STMN2               float64
 	SNPHAnchor          float64
 	SNPHRelease         float64
+	SNPHDockRate        float64
 	KinesinFast         float64
 	KinesinSlow         float64
 	DyneinFast          float64
@@ -137,6 +139,7 @@ func (m *Module) ParamSpecs() []engine.ParamSpec {
 		floatSpec(KeyActivityStopProb, "Activity docking probability", "Activity", "Distal synapse", "fraction", 0.05, 0, 1, 0.01, engine.ApplyLive),
 		floatSpec(KeyActivityAnchorBonus, "Activity SNPH hold", "Activity", "Distal synapse", "fraction", 0.30, 0, 1, 0.01, engine.ApplyLive),
 		floatSpec(KeySNPHAnchor, "SNPH anchoring propensity", "Anchoring", "Syntaphilin", "fraction", 0.62, 0, 1, 0.01, engine.ApplyLive),
+		floatSpec(KeySNPHDockRate, "SNPH mid-axon docking rate", "Anchoring", "Syntaphilin", "1/s", 0.27, 0, 2, 0.01, engine.ApplyLive),
 		floatSpec(KeySNPHRelease, "SNPH release rate", "Anchoring", "Syntaphilin", "1/s", 0.15, 0, 1, 0.01, engine.ApplyLive),
 		floatSpec(KeyRecycleThreshold, "Retrograde clearance threshold", "Anchoring", "Syntaphilin", "fraction", 0.25, 0, 1, 0.01, engine.ApplyLive),
 		floatSpec(KeyDemandStopProb, "Demand-site stopping probability", "Delivery", "Demand site", "fraction", 0.30, 0, 1, 0.01, engine.ApplyLive),
@@ -199,6 +202,7 @@ func (m *Module) SetParams(p engine.Params) error {
 		STMN2:               p[KeySTMN2],
 		SNPHAnchor:          p[KeySNPHAnchor],
 		SNPHRelease:         p[KeySNPHRelease],
+		SNPHDockRate:        p[KeySNPHDockRate],
 		KinesinFast:         p[KeyKinesinFast],
 		KinesinSlow:         p[KeyKinesinSlow],
 		DyneinFast:          p[KeyDyneinFast],

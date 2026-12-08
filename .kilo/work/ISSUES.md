@@ -218,3 +218,15 @@
   hybrid and produced negative totals; corrected to Saltelli 2010 / Jansen 1999.
 - [2026-12-08] [OPEN] **Stationary-pool gap.** The model reproduces velocity but not the ~62%
   stationary pool; a mid-axon SNPH docking mechanism is a future biology phase.
+- [2026-12-08] [DONE] **Stationary-pool gap closed (Phase 25).** Mid-axon docking reproduces
+  61.6% stationary and the snph-deletion response (90.3% motile). See CALIBRATION.md.
+- [2026-12-08] [NOTE] The Phase 25 docking mechanism changes the golden fingerprints and the run
+  schema (v2). Old v1 runs render `stationary_fraction` as `n/a`.
+- [2026-12-08] [DONE] **Confirmation v4 capacity.** The first v4 run was truncated at the demo
+  800-step cap; raised to 2500 and decoupled the Sobol budget at 800. The truncated run is not a
+  result. A cap-cover test now guards the 1680-step v4 request.
+- [2026-12-08] [DONE] **Seed-paired effects.** F5 mixes 310-seed and 10-seed arms; pairing now
+  matches by seed, not index. Regression test added.
+- [2026-12-08] [RESULT] **H1 unresolved, H5 supported.** Dual rescue does not beat release alone
+  by a detectable margin; disabling docking raises ALS-like ATP by 9.7. The primary goal moves to
+  H5 per the pre-registered goal-decision table.

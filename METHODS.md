@@ -160,3 +160,33 @@ set. Treat this as a screening ordering, not calibrated variance shares.
 - Activity does not feed the stress field; stress sources are unchanged.
 - The Phase 23 gate (VALIDATION.md) shows the defaults act as a mild distal modulator: all four
   scenarios sustain, ALS-like stays lowest with the highest docked count.
+
+## Mid-axon SNPH docking (Phase 25)
+
+- The mechanism is a two-state Markov pool. Motile cargo in the axon shaft dock with hazard
+  `snph_dock_rate * snph_anchor * dt`; anchored cargo release with the existing
+  `snph_release * (1 - 0.5 * snph_anchor) * dt`. The equilibrium stationary fraction is about
+  `d/(d+r)`, so the measured ~62% stationary pool calibrates `snph_dock_rate` to 0.27 1/s at the
+  other defaults.
+- This is the most identifiable choice at the measured level. Kang 2008 reports a population
+  fraction, not per-organelle docking rates, so a per-cargo SNPH distribution is not identifiable
+  from the available data. The aggregate two-state model is falsifiable through its perturbation
+  response: lowering `snph_anchor` to 0.05 with default release must raise the motile fraction
+  into the published snph-deletion band (76 +/- 20%).
+- Docking is restricted to `0 < x < L - demand_zone_um`; the distal demand zone keeps its
+  activity-dependent docking. Anchored cargo never move through fusion or fission: a fusion
+  involving an anchored cargo keeps the merged cargo at the anchored position and anchored.
+- New observable: `stationary_fraction` = anchored / total cargo. It is distinct from
+  `jam_density`, which measures occupied bins. Both are exposed in the live telemetry, sweep and
+  comparison CSVs, saved runs, and the dashboard.
+- Behavioral gates: velocity 0.565 um/s (published 0.5 +/- 0.4), motile 38.3% (published
+  38 +/- 16), stationary 61.6% (published ~62), deletion perturbation 90.3% (published 76 +/- 20).
+  Commands: `go test -tags probe ./internal/bio -run TestBehavior -v` and
+  `go test -tags probe ./internal/sim -run TestStationaryPoolCalibrationGate -v`.
+- Golden fingerprints changed by design. The baseline seed-1 signature moved from `d6782c70...` to
+  `919f8360...`; the golden file was rebased once with `GOLDEN_UPDATE=1 go test ./internal/golden
+  -run TestGoldenUpdate`. The mutation proof (docking disabled) drops the stationary gate to 0.001
+  and fails, then passes after restore.
+- Run schema v2: old v1 records load with a `legacy` marker and the dashboard renders their
+  `stationary_fraction` as `n/a`. No value is invented for records that predate the observable.
+

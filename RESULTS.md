@@ -277,3 +277,72 @@ What v3 shows:
    numerically constant) are excluded from their Holm family and reported not applicable, per the
    analysis-v2 rule.
 
+
+## Confirmation v4 on the docked model (current claims)
+
+Run 2026-12-08 on the Phase 25 docked model (engine commit `5b5f12f`, pre-registration `42c6c75`).
+F1 uses held-out seeds 401-710 (310 per cell); F2, F3, and F5 use 401-410 (10 per cell). Primary
+endpoint: mean distal NMJ ATP at 120 s. Analysis-v2 rules; Holm within family; zero-variance
+contrasts excluded and reported not applicable.
+
+Means:
+
+| Scenario | n | Mean distal ATP | Survival | Stationary fraction |
+|---|---:|---:|---:|---:|
+| Healthy | 310 | 4.909 | 285/310 | 0.615 |
+| ALS-like | 310 | 0.884 | 19/310 | 0.953 |
+| Release the brake | 310 | 15.551 | 308/310 | 0.017 |
+| STMN2 rescue with brake | 310 | 0.883 | 20/310 | 0.953 |
+| Dual rescue | 310 | 15.861 | 310/310 | 0.129 |
+| ALS-like docking off | 10 | 10.741 | 10/10 | 0.072 |
+
+Decisions:
+
+| ID | Claim | Outcome |
+|---|---|---|
+| H1 | Combination beats either single intervention | unresolved |
+| H2 | Finite PCr rescues long axons | supported |
+| H3 | Shuttle rate helps impaired transport (exploratory) | supported |
+| H5 | Mid-axon docking raises jam density and changes distal ATP in ALS-like | supported |
+
+Effects:
+
+| Family | Contrast | n | Mean diff | d | Adjusted 95% CI | p adjusted |
+|---|---|---|---:|---:|---|---:|
+| F1 | Release minus ALS-like | 310 | +14.668 | 3.607 | [+14.112, +15.224] | 0.0000 |
+| F1 | Dual rescue minus ALS-like | 310 | +14.977 | 3.681 | [+14.378, +15.576] | 0.0000 |
+| F1 | Dual rescue minus Release | 310 | +0.309 | 0.059 | [-0.363, +0.981] | 0.6010 |
+| F1 | STMN2 rescue minus ALS-like | 310 | -0.001 | -0.003 | [-0.019, +0.018] | 0.9526 |
+| F1 | Dual rescue minus STMN2 rescue | 310 | +14.978 | 3.669 | [+14.395, +15.560] | 0.0000 |
+| F2 | Finite PCr minus ATP only at 1000 um | 10 | -0.597 | n/a | n/a | n/a |
+| F2 | Finite PCr minus ATP only at 2000 um | 10 | +0.585 | 0.917 | [+0.129, +1.042] | 0.0176 |
+| F2 | Finite PCr minus ATP only at 3000 um | 10 | +1.604 | 16.892 | [+1.523, +1.684] | 0.0000 |
+| F3 | Shuttle 0.5 minus 0.2, Healthy | 10 | 0.000 | n/a | n/a | n/a |
+| F3 | Shuttle 0.5 minus 0.2, ALS-like | 10 | +0.067 | 1.676 | [+0.039, +0.096] | 0.0005 |
+| F3 | Shuttle 0.5 minus 0.2, Dual rescue | 10 | 0.000 | n/a | n/a | n/a |
+| F5 | Docking on minus off, ALS-like | 10 | -9.712 | -3.409 | [-11.750, -7.674] | 0.0000 |
+
+MDE: F1 1.186 (max SD 5.253), F2 0.898 (0.639), F3 0.056 (0.040), F5 4.008 (2.849). The
+pre-registered power check estimated 0.990 at n = 310 from the Phase 25 SD of 4.384; the observed
+dual-minus-release SD was 5.253, so the realized F1 MDE is 1.186. The block size was fixed before
+the run and is not changed after seeing it.
+
+What v4 shows:
+
+1. H1 is unresolved. Dual rescue and release alone are statistically indistinguishable: +0.309
+   ATP, adjusted interval [-0.363, +0.981], inside the 1.186 MDE. Both rescue the ALS-like state;
+   STMN2 rescue with the brake engaged does not (-0.001, interval [-0.019, +0.018]). The
+   combination beats STMN2 rescue alone, but not release alone.
+2. H5 is supported. Turning mid-axon docking off in the ALS-like state raises distal ATP by 9.712
+   ATP and lowers jam density from 0.787 to 0.094. The persistent stationary pool, not track
+   repair, is the dominant distal-ATP mechanism at these defaults.
+3. H2 replicates on the docked model at 2000 and 3000 um. H3 is supported in the ALS-like grid
+   (exploratory; Healthy and Dual are zero-variance and excluded).
+4. Goal decision per the pre-registered table: H1 is unresolved and H5 is supported, so the
+   primary goal moves to the H5 mechanism. The original combination claim is kept on record as
+   unresolved, not deleted. The goal text in README and BIO_CONTEXT is amended accordingly. No
+   further H1 confirmation block is run in this phase.
+
+Capacity incident: the first v4 launch was truncated at the demo job's 800-step cap. The cap was
+raised to 2500, the Sobol budget was decoupled at 800, and the run was repeated. The truncated job
+is not used as a result.

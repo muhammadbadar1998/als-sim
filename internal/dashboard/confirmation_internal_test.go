@@ -102,3 +102,22 @@ func TestConfirmationDecisionLog(t *testing.T) {
 		}
 	}
 }
+
+func TestPairedEffectPairsBySeed(t *testing.T) {
+	a := []DemoResult{{Seed: 1, DistalATP: 2}, {Seed: 2, DistalATP: 4}, {Seed: 3, DistalATP: 6}}
+	b := []DemoResult{{Seed: 2, DistalATP: 1}, {Seed: 1, DistalATP: 1}}
+	got := pairedEffect("unequal", a, b)
+	if got.N != 2 || got.MeanDiff != 2 {
+		t.Fatalf("paired effect: %+v", got)
+	}
+}
+
+func TestDemoCapCoversConfirmationV4(t *testing.T) {
+	req := ConfirmationRequest(310, 401, 120)
+	if len(req.Steps) > demoMaxSteps {
+		t.Fatalf("v4 confirmation has %d steps, over demo cap %d", len(req.Steps), demoMaxSteps)
+	}
+	if len(req.Steps) != 1680 {
+		t.Fatalf("v4 step count: got %d want 1680", len(req.Steps))
+	}
+}

@@ -624,3 +624,39 @@ Tier: T2 execution on the existing T3 design.
 - [OBSERVED] Confirmation v3: Healthy 13.625, ALS-like 10.365, Release 14.984, Dual 12.892 (10/10); H1 unresolved, H2 supported, H3 zero-variance unresolved.
 - [OBSERVED] Mechanism ranking: snph_anchor dominant (total 1.625); energy/activity/stress within noise.
 - [OPEN] Verify/smoke/UAT gates and Draft PR.
+
+## Phase 25 Stationary Pool 2026-12-08
+
+- [DONE] `snph_dock_rate` live parameter (0.27 1/s, model_proxy); calibration entry and evidence class.
+- [DONE] Mid-axon docking `snph_dock_rate * snph_anchor * dt` in `0 < x < L - demand_zone`; anchored cargo preserved through fission/fusion.
+- [DONE] `stationary_fraction` observable through engine telemetry, samples, cell stats, demo, EDA, sweep and run CSVs, run schema v2, dashboard card and tables.
+- [OBSERVED] Behavior: velocity 0.565 um/s, motile 0.383, stationary 0.616, deletion perturbation 0.383 -> 0.903.
+- [OBSERVED] Five-scenario gate: Baseline 4.504 (9/10), ALS-like 0.843 (0/10), Release 15.669 (10/10), STMN2 rescue + brake 0.765 (0/10), Dual 17.178 (10/10). Stationary 0.616, 0.953, 0.019, 0.952, 0.126.
+- [DONE] Golden rebased once: baseline seed-1 d6782c70 -> 919f8360; mutation proof fails at 0.001 stationary, then passes after restore.
+- [DONE] `verify.sh` ok, smoke ok, UAT ok.
+- [OPEN] Phase 25 docs commit and Draft PR; then Phase 26 v4 pre-registration and confirmation; Phase 27 hardening.
+
+## Phase 26 Confirmation v4 2026-12-08
+
+- [DONE] Power check on Phase 25 model: max F1 paired SD 4.384; MDE 6.167 at n=10, 1.006 at n=300, 0.990 at n=310; pre-declared rule selects 310 seeds.
+- [DONE] Pre-registration commit `42c6c75` before the run; F1 5 contrasts including both single interventions; H5 docking ablation; goal-decision table.
+- [FIXED] First run truncated at the 800-step demo cap; raised to 2500 and decoupled the Sobol budget at 800. Truncated run not used.
+- [DONE] F5 pairing bug fixed: effects pair by seed, so 310-seed and 10-seed arms combine. Test added.
+- [OBSERVED] v4 means: Healthy 4.909 (285/310), ALS-like 0.884 (19/310), Release 15.551 (308/310), STMN2 rescue + brake 0.883 (20/310), Dual 15.861 (310/310), docking off 10.741 (10/10).
+- [OBSERVED] H1 unresolved: dual minus release +0.309, adjusted CI [-0.363, +0.981], inside MDE 1.186. H5 supported: docking on minus off -9.712 ATP, adjusted CI [-11.750, -7.674]. H2 supported; H3 supported (exploratory).
+- [DONE] Goal decision: adopt H5 mechanism as primary; combination claim recorded unresolved. README and BIO_CONTEXT amended.
+- [OPEN] verify/smoke/UAT after the cap and pairing fixes; Phase 26 commit, push, Draft PR stacked on #28; Phase 27.
+
+## Phase 27 Hardening 2026-12-08
+
+- [OBSERVED] Benchmarks: Step800 19.6 us/0 allocs; Observe800 8.09 us/1 alloc; RunCell120s
+  212.2 ms; Kymo 5.67 us; Telemetry 2.22 us.
+- [OBSERVED] 9 x 9 x 10 sweep 54.0 s with four workers.
+- [DONE] `internal/version`, `-version`, `make build` ldflags; version test.
+- [DONE] CI workflow; YAML validated. GitHub Actions is un-runnable here.
+- [DONE] README performance/build/verify sections and work trackers updated.
+- [OPEN] Phase 27 commit, push, Draft PR.
+- [CORRECTED 2026-12-08] CI is green on PR #30 (verify 2m26s and 2m35s, GitGuardian pass). The
+  earlier un-runnable note is superseded.
+- [DONE] Phase 27 committed `9d6f7f5` and `7f8e9fa`, pushed, Draft PR #30. CI green on both
+  commits (latest verify 2m34s and 2m1s). Merge order #28, #29, #30; PR #25 remains open.

@@ -67,3 +67,17 @@
 
 - [ADDED] `CargoSoA.Size`, `MeanSize`, `Fused`, and `Fissioned` as the fission and fusion contract.
 - [ADDED] Six fission and fusion parameters as live calibration targets.
+
+## 2026-12-08 Mid-axon Docking
+
+- [ADDED] `snph_dock_rate` as a live `model_proxy` parameter and the mid-axon docking hazard.
+- [ADDED] `stationary_fraction` as the per-cargo stationary-pool observable, distinct from the
+  per-bin `jam_density`.
+- [ADDED] The F5 docking-ablation family and the seed-matched paired-effect contract; F1 now
+  covers both single interventions.
+
+## 2026-12-08 Phase 27 Hardening
+
+- [ADDED] `internal/version` as the single build identity contract; the dashboard version reads it.
+- [ADDED] `.github/workflows/ci.yml` as the remote gate mirroring `scripts/verify.sh` plus the
+  probe suite.

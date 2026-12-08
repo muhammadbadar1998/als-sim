@@ -12,14 +12,21 @@ import (
 
 // The behavioral suite compares corrected-model phenotypes to published
 // measurements (Kang et al. 2008 Cell 132:762-773). Velocity is a hard gate.
-// The motile/stationary balance and the per-lane density are recorded as
-// deviations: the model reproduces transport velocity but not the stationary
-// pool at the defaults, which is a surfaced assumption gap, not a hidden one.
+// The stationary pool is a gate after the Phase 25 mid-axon docking mechanism,
+// and the deletion perturbation checks that lowering SNPH raises the motile
+// fraction the way snph deletion does in the published data.
 
 func behaviorPhenotypes(t *testing.T, seeds int) (motileFrac, anchoredFrac, meanVel float64) {
+	return behaviorPhenotypesWith(t, seeds, nil)
+}
+
+func behaviorPhenotypesWith(t *testing.T, seeds int, overrides map[string]float64) (motileFrac, anchoredFrac, meanVel float64) {
 	t.Helper()
 	m := bio.New()
 	p := m.DefaultParams()
+	for k, v := range overrides {
+		p[k] = v
+	}
 	if err := m.SetParams(p); err != nil {
 		t.Fatalf("params: %v", err)
 	}
@@ -78,7 +85,7 @@ func TestBehaviorMotileFraction(t *testing.T) {
 	// Kang 2008: 38 +/- 16% of axonal mitochondria are motile.
 	low, high := 0.22, 0.54
 	if motileFrac < low || motileFrac > high {
-		t.Fatalf("recorded deviation: motile fraction %.3f outside published 38 +/- 16%% (%0.2f-%0.2f); the model has no persistent stationary pool at the defaults", motileFrac, low, high)
+		t.Fatalf("motile fraction %.3f outside published 38 +/- 16%% (%0.2f-%0.2f)", motileFrac, low, high)
 	}
 	t.Logf("motile fraction gate: %.3f in [%.2f, %.2f]", motileFrac, low, high)
 }
@@ -88,9 +95,26 @@ func TestBehaviorStationaryPool(t *testing.T) {
 	// Kang 2008: the SNPH stationary pool is about 62% of axonal mitochondria.
 	low, high := 0.46, 0.78
 	if anchoredFrac < low || anchoredFrac > high {
-		t.Fatalf("recorded deviation: stationary pool %.3f outside published ~62%% (%0.2f-%0.2f); anchoring applies at init and the axon end only, so the pool does not persist", anchoredFrac, low, high)
+		t.Fatalf("stationary pool %.3f outside published ~62%% (%0.2f-%0.2f); mid-axon docking must keep a persistent pool", anchoredFrac, low, high)
 	}
 	t.Logf("stationary pool gate: %.3f in [%.2f, %.2f]", anchoredFrac, low, high)
+}
+
+// TestBehaviorDeletionPerturbation checks the mechanism response, not only the
+// default point. Kang 2008: snph deletion raises the motile fraction to
+// 76 +/- 20%. Lowering snph_anchor alone (release kinetics held at default)
+// must move the motile fraction into that band and above the default.
+func TestBehaviorDeletionPerturbation(t *testing.T) {
+	defaultMotile, _, _ := behaviorPhenotypes(t, 10)
+	lowMotile, _, _ := behaviorPhenotypesWith(t, 10, map[string]float64{bio.KeySNPHAnchor: 0.05})
+	low, high := 0.56, 0.96
+	if lowMotile < low || lowMotile > high {
+		t.Fatalf("snph-deletion motile fraction %.3f outside published 76 +/- 20%% (%.2f-%.2f)", lowMotile, low, high)
+	}
+	if lowMotile <= defaultMotile {
+		t.Fatalf("snph deletion did not raise motile fraction: default %.3f, deletion %.3f", defaultMotile, lowMotile)
+	}
+	t.Logf("deletion perturbation: motile %.3f -> %.3f, published band [%.2f, %.2f]", defaultMotile, lowMotile, low, high)
 }
 
 func TestBehaviorDensityDeviation(t *testing.T) {

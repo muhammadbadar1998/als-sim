@@ -73,6 +73,17 @@ func ObserveState(s *State) Telemetry {
 		attachFraction = float32(attached) / float32(len(s.Cargo.Attached))
 	}
 
+	anchored := 0
+	for _, st := range s.Cargo.State {
+		if CargoState(st) == CargoAnchored {
+			anchored++
+		}
+	}
+	stationaryFraction := 0.0
+	if len(s.Cargo.State) > 0 {
+		stationaryFraction = float64(anchored) / float64(len(s.Cargo.State))
+	}
+
 	var stressSum float32
 	for _, v := range s.Fields.Stress {
 		stressSum += v
@@ -109,6 +120,7 @@ func ObserveState(s *State) Telemetry {
 		MeanTrackIntegrity: float64(meanTrack),
 		BreakFraction:      float64(breakFraction),
 		JamDensity:         float64(jamDensity),
+		StationaryFraction: stationaryFraction,
 		MeanMitoHealth:     float64(meanHealth),
 		MotorATP:           float64(s.Obs.MotorATP),
 		AttachedFraction:   float64(attachFraction),
@@ -136,6 +148,7 @@ func ObserveState(s *State) Telemetry {
 		{Key: "activity_state", Label: "Distal activity", Unit: "fraction", Value: tel.ActivityState},
 		{Key: "docked_count", Label: "Docked mitochondria", Unit: "count", Value: float64(tel.DockedCount)},
 		{Key: "jam_density", Label: "Jam density", Unit: "fraction", Value: tel.JamDensity},
+		{Key: "stationary_fraction", Label: "Stationary fraction", Unit: "fraction", Value: tel.StationaryFraction},
 		{Key: "mito_health", Label: "Mean mitochondrial health", Unit: "fraction", Value: tel.MeanMitoHealth},
 		{Key: "motor_atp", Label: "Motor ATP use", Unit: "ATP", Value: tel.MotorATP},
 		{Key: "motor_attach", Label: "Motor attachment", Unit: "fraction", Value: tel.AttachedFraction},

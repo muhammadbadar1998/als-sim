@@ -53,6 +53,7 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     check(/\d/.test((await page.locator('#stat-breaks').textContent()) || ''), 'track breaks stat empty');
     check(/\d/.test((await page.locator('#stat-activity').textContent()) || ''), 'distal activity stat empty');
     check(/\d/.test((await page.locator('#stat-docked').textContent()) || ''), 'docked mitochondria stat empty');
+    check(/\d/.test((await page.locator('#stat-stationary').textContent()) || ''), 'stationary fraction stat empty');
     const clock0 = (await page.locator('#clock').textContent()) || '';
     check(/step\s+\d+/.test(clock0), 'clock missing step');
     check(((await page.locator('#compare-body').textContent()) || '').includes('No runs yet'), 'comparison empty state');
@@ -286,7 +287,7 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     check((await page.locator('#eda-ablation-body tr').count()) === 20, 'explore group rows');
     check((await page.locator('#eda-delta-body tr').count()) === 16, 'explore delta rows');
     check((await page.locator('#eda-ttt-body tr').count()) === 20, 'explore time rows');
-    check((await page.locator('#eda-correlation-body tr').count()) === 9, 'explore correlation rows');
+    check((await page.locator('#eda-correlation-body tr').count()) === 10, 'explore correlation rows');
     check((await page.locator('#eda-scenario option').count()) === 4, 'explore scenario options');
     let edaNonBlank = false;
     for (let i = 0; i < 25 && !edaNonBlank; i++) {
@@ -325,11 +326,11 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     await page.locator('#conf-form').evaluate((f) => f.requestSubmit());
     await page.waitForFunction(() => document.getElementById('conf-state')?.textContent?.includes('Confirmation complete'), null, { timeout: 120000 }).catch(() => {});
     check(((await page.locator('#conf-state').textContent()) || '').includes('Confirmation complete'), 'confirmation did not complete');
-    check((await page.locator('#conf-decision-body tr').count()) === 3, 'confirmation decisions');
+    check((await page.locator('#conf-decision-body tr').count()) === 4, 'confirmation decisions');
     const decisionLog = (await page.locator('#conf-decision-log').textContent()) || '';
     check(decisionLog.includes('Decision log (pre-registered)') && decisionLog.includes('Seed block'), 'confirmation decision log missing');
-    check((await page.locator('#conf-effect-body tr').count()) === 9, 'confirmation effects');
-    check((await page.locator('#conf-mde-body tr').count()) === 3, 'confirmation MDE rows');
+    check((await page.locator('#conf-effect-body tr').count()) === 12, 'confirmation effects');
+    check((await page.locator('#conf-mde-body tr').count()) === 4, 'confirmation MDE rows');
     check(await page.locator('#conf-csv').isVisible(), 'confirmation csv link hidden');
     const linkStatus = async (sel) =>
       page.evaluate(async (s) => {

@@ -42,6 +42,7 @@ grep -q '"break_fraction"' "$TMP/state.json"
 grep -q '"break_events"' "$TMP/state.json"
 grep -q '"activity_state"' "$TMP/state.json"
 grep -q '"docked_count"' "$TMP/state.json"
+grep -q '"stationary_fraction"' "$TMP/state.json"
 
 echo "history"
 curl -fsS "$BASE/api/history?limit=5" >"$TMP/history.json"
@@ -97,10 +98,12 @@ grep -q '"boundary"' "$TMP/sweep-status.json"
 curl -fsS "$BASE/api/sweep/$ID/export.csv" >"$TMP/sweep.csv"
 head -n 1 "$TMP/sweep.csv" | grep -q 'stmn2,snph,n,distal_atp'
 head -n 1 "$TMP/sweep.csv" | grep -q 'survival_fraction'
+head -n 1 "$TMP/sweep.csv" | grep -q 'stationary_fraction'
 test "$(wc -l <"$TMP/sweep.csv")" -ge 10
 
 curl -fsS "$BASE/api/sweep/$ID/runs.csv" >"$TMP/sweep-runs.csv"
 head -n 1 "$TMP/sweep-runs.csv" | grep -q 'cell,rep,seed'
+head -n 1 "$TMP/sweep-runs.csv" | grep -q 'stationary_fraction'
 test "$(wc -l <"$TMP/sweep-runs.csv")" -eq 10
 
 echo "saved run"

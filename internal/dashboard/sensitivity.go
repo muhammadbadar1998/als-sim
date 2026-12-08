@@ -10,6 +10,8 @@ import (
 	"github.com/muhammadbadar1998/als-sim/internal/sim"
 )
 
+const sobolMaxSteps = 800
+
 const (
 	sensitivityMaxSeeds    = 4
 	sensitivityMinSeeds    = 1
@@ -608,7 +610,7 @@ func SobolRequestRepeats(baseSamples int, baseSeed int64, durationS float64, rep
 	if p == 0 {
 		return DemoRequest{Label: "sensitivity-sobol"}
 	}
-	if maxN := demoMaxSteps / (repeats * (p + 2)); baseSamples > maxN {
+	if maxN := sobolMaxSteps / (repeats * (p + 2)); baseSamples > maxN {
 		baseSamples = maxN
 	}
 	if baseSamples < 8 {

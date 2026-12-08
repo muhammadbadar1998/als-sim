@@ -14,11 +14,12 @@ import (
 )
 
 const (
-	confirmationLabel   = "confirmation"
-	confirmationSeeds   = 10
-	confirmationBase    = 101
-	confirmationMaxSeed = 10
-	confirmationDurMax  = 600.0
+	confirmationLabel      = "confirmation"
+	confirmationSeeds      = 10
+	confirmationBase       = 101
+	confirmationMaxSeed    = 400
+	confirmationOtherSeeds = 10
+	confirmationDurMax     = 600.0
 	// degenerateSD marks a contrast too close to zero variance to estimate a
 	// difference, an effect size, or a p-value (ATP values are order 1-15).
 	degenerateSD = 1e-4
@@ -28,6 +29,7 @@ var confirmationScenarios = []GridScenario{
 	{Key: "baseline", Label: "Healthy"},
 	{Key: "stmn2-loss-snph-brake", Label: "ALS-like"},
 	{Key: "stmn2-loss-snph-release", Label: "Release the brake"},
+	{Key: "stmn2-rescue-snph-brake", Label: "STMN2 rescue with brake"},
 	{Key: "dual-rescue", Label: "Dual rescue"},
 }
 
@@ -90,7 +92,11 @@ func ConfirmationRequest(seeds int, baseSeed int64, durationS float64) DemoReque
 	if durationS > confirmationDurMax {
 		durationS = durationDur(durationS)
 	}
-	steps := make([]DemoStep, 0, len(confirmationScenarios)*seeds+len(horizonLengths)*len(horizonBuffers)*seeds+len(confirmationScenarios)*len(confirmationRates)*seeds)
+	otherSeeds := seeds
+	if otherSeeds > confirmationOtherSeeds {
+		otherSeeds = confirmationOtherSeeds
+	}
+	steps := make([]DemoStep, 0, len(confirmationScenarios)*seeds+len(horizonLengths)*len(horizonBuffers)*otherSeeds+len(confirmationScenarios)*len(confirmationRates)*otherSeeds+otherSeeds)
 	for _, sc := range confirmationScenarios {
 		for k := 0; k < seeds; k++ {
 			steps = append(steps, DemoStep{
@@ -101,7 +107,7 @@ func ConfirmationRequest(seeds int, baseSeed int64, durationS float64) DemoReque
 	}
 	for _, length := range horizonLengths {
 		for _, buffer := range horizonBuffers {
-			for k := 0; k < seeds; k++ {
+			for k := 0; k < otherSeeds; k++ {
 				steps = append(steps, DemoStep{
 					Label: "Parking desert " + buffer.Label, Preset: "baseline", Seed: baseSeed + int64(k), DurationS: durationS, Pace: 0,
 					Config: fmt.Sprintf("conf:horizon:len=%g:buffer=%s", length, buffer.Key),
@@ -119,7 +125,7 @@ func ConfirmationRequest(seeds int, baseSeed int64, durationS float64) DemoReque
 	}
 	for _, sc := range pcrGridScenarios {
 		for _, rate := range confirmationRates {
-			for k := 0; k < seeds; k++ {
+			for k := 0; k < otherSeeds; k++ {
 				steps = append(steps, DemoStep{
 					Label: sc.Label, Preset: sc.Key, Seed: baseSeed + int64(k), DurationS: durationS, Pace: 0,
 					Config: fmt.Sprintf("conf:grid:cap=30:rate=%g:scenario=%s", rate, sc.Key),
@@ -130,6 +136,13 @@ func ConfirmationRequest(seeds int, baseSeed int64, durationS float64) DemoReque
 				})
 			}
 		}
+	}
+	for k := 0; k < otherSeeds; k++ {
+		steps = append(steps, DemoStep{
+			Label: "ALS-like docking off", Preset: "stmn2-loss-snph-brake", Seed: baseSeed + int64(k), DurationS: durationS, Pace: 0,
+			Config:    "conf:ablation:dock-off",
+			Overrides: engine.Params{bio.KeySNPHDockRate: 0},
+		})
 	}
 	return DemoRequest{Label: confirmationLabel, Steps: steps}
 }
@@ -224,10 +237,18 @@ func SummarizeConfirmation(steps []DemoStep, results []DemoResult) ConfirmationR
 		}
 	}
 
+	ablationGroups := groupByConfig(steps, results, "conf:ablation:")
+	ablation := ablationGroups["conf:ablation:dock-off"]
+	if len(ablation) > 0 {
+		stats, atp := confirmationStats(ablation, threshold)
+		out.Groups = append(out.Groups, ConfirmationGroup{Key: "stmn2-loss-snph-brake-dock-off", Label: "ALS-like docking off", Stats: stats, ATP: atp, Verdict: confirmationVerdict(stats, threshold)})
+	}
+
 	// F1 scenario effects.
-	f1 := make([]PairedEffect, 0, 3)
+	f1 := make([]PairedEffect, 0, 5)
 	als := groups["conf:scenario:stmn2-loss-snph-brake"]
 	release := groups["conf:scenario:stmn2-loss-snph-release"]
+	rescue := groups["conf:scenario:stmn2-rescue-snph-brake"]
 	dual := groups["conf:scenario:dual-rescue"]
 	addEffect := func(label string, a, b []DemoResult) {
 		if len(a) == 0 || len(b) == 0 {
@@ -238,6 +259,8 @@ func SummarizeConfirmation(steps []DemoStep, results []DemoResult) ConfirmationR
 	addEffect("Release minus ALS-like", release, als)
 	addEffect("Dual rescue minus ALS-like", dual, als)
 	addEffect("Dual rescue minus Release", dual, release)
+	addEffect("STMN2 rescue minus ALS-like", rescue, als)
+	addEffect("Dual rescue minus STMN2 rescue", dual, rescue)
 	out.Effects = append(out.Effects, applyHolm("F1 scenario effects", f1)...)
 
 	// F2 horizon supply effects, paired by seed.
@@ -257,6 +280,10 @@ func SummarizeConfirmation(steps []DemoStep, results []DemoResult) ConfirmationR
 		addEffectPair(&f3, "Shuttle 0.5 minus 0.2, "+sc.Label, hi, lo)
 	}
 	out.Effects = append(out.Effects, applyHolm("F3 grid shuttle", f3)...)
+
+	f5 := make([]PairedEffect, 0, 1)
+	addEffectPair(&f5, "Docking on minus off, ALS-like", als, ablation)
+	out.Effects = append(out.Effects, applyHolm("F5 docking ablation", f5)...)
 
 	out.Decisions = confirmationDecisions(out.Effects, out.Groups, out.Horizon, threshold)
 	out.MDE = confirmationMDE(out.Effects)
@@ -313,13 +340,23 @@ func addEffectPair(dst *[]PairedEffect, label string, a, b []DemoResult) {
 // pairedEffect builds the paired effect with Cohen's d and a seeded bootstrap
 // 95% CI (corroborative; never a decision input).
 func pairedEffect(label string, a, b []DemoResult) PairedEffect {
-	as := make([]sim.Sample, len(a))
-	bs := make([]sim.Sample, len(b))
-	diffs := make([]float64, len(a))
-	for i := range a {
-		as[i] = demoResultSample(a[i])
-		bs[i] = demoResultSample(b[i])
-		diffs[i] = a[i].DistalATP - b[i].DistalATP
+	bySeed := make(map[int64]DemoResult, len(b))
+	for _, r := range b {
+		bySeed[r.Seed] = r
+	}
+	pairs := make([][2]DemoResult, 0, len(a))
+	for _, ra := range a {
+		if rb, ok := bySeed[ra.Seed]; ok {
+			pairs = append(pairs, [2]DemoResult{ra, rb})
+		}
+	}
+	as := make([]sim.Sample, len(pairs))
+	bs := make([]sim.Sample, len(pairs))
+	diffs := make([]float64, len(pairs))
+	for i, pair := range pairs {
+		as[i] = demoResultSample(pair[0])
+		bs[i] = demoResultSample(pair[1])
+		diffs[i] = pair[0].DistalATP - pair[1].DistalATP
 	}
 	st := sim.PairedDiff(as, bs)
 	low, high := sim.SeededBootstrapCI(diffs, 0x9e3779b97f4a7c15, 10000)
@@ -384,12 +421,13 @@ func confirmationDecisions(effects []PairedEffect, groups []ConfirmationGroup, h
 		}
 		return false, fmt.Sprintf("diff %+.3f, adjusted p %.4f, adjusted interval [%.3f, %.3f]", e.MeanDiff, e.PAdjusted, e.CI95LowAdj, e.CI95HighAdj)
 	}
-	h1a, reasonA := positive("Dual rescue minus ALS-like")
+	_, reasonA := positive("Dual rescue minus ALS-like")
 	h1b, reasonB := positive("Dual rescue minus Release")
-	if h1a && h1b {
-		out = append(out, ConfirmationDecision{ID: "H1", Claim: "Combination beats either single intervention", Outcome: "supported", Reason: reasonA + "; " + reasonB})
+	h1c, reasonC := positive("Dual rescue minus STMN2 rescue")
+	if h1b && h1c {
+		out = append(out, ConfirmationDecision{ID: "H1", Claim: "Combination beats either single intervention", Outcome: "supported", Reason: reasonA + "; " + reasonB + "; " + reasonC})
 	} else {
-		out = append(out, ConfirmationDecision{ID: "H1", Claim: "Combination beats either single intervention", Outcome: "unresolved", Reason: reasonA + "; " + reasonB})
+		out = append(out, ConfirmationDecision{ID: "H1", Claim: "Combination beats either single intervention", Outcome: "unresolved", Reason: reasonA + "; " + reasonB + "; " + reasonC})
 	}
 
 	h2ok := true
@@ -422,7 +460,32 @@ func confirmationDecisions(effects []PairedEffect, groups []ConfirmationGroup, h
 	} else {
 		out = append(out, ConfirmationDecision{ID: "H3", Claim: "Shuttle rate helps impaired transport", Outcome: "unresolved", Reason: h3reason})
 	}
+
+	onGroup, onOK := findGroup(groups, "stmn2-loss-snph-brake")
+	offGroup, offOK := findGroup(groups, "stmn2-loss-snph-brake-dock-off")
+	atpEffect, atpOK := findEffect(effects, "Docking on minus off, ALS-like")
+	if onOK && offOK && atpOK {
+		jamOn := onGroup.Stats.JamDensityMean
+		jamOff := offGroup.Stats.JamDensityMean
+		h5a := jamOn > jamOff
+		h5b := atpEffect.SD >= degenerateSD && atpEffect.PAdjusted < 0.05 && (atpEffect.CI95LowAdj > 0 || atpEffect.CI95HighAdj < 0)
+		outcome := "unresolved"
+		if h5a && h5b {
+			outcome = "supported"
+		}
+		reason := fmt.Sprintf("jam density on %.3f vs off %.3f (H5a %v); ATP on minus off %+.3f, adjusted p %.4f, adjusted interval [%.3f, %.3f] (H5b %v)", jamOn, jamOff, h5a, atpEffect.MeanDiff, atpEffect.PAdjusted, atpEffect.CI95LowAdj, atpEffect.CI95HighAdj, h5b)
+		out = append(out, ConfirmationDecision{ID: "H5", Claim: "Mid-axon docking raises jam density and changes distal ATP in ALS-like", Outcome: outcome, Reason: reason})
+	}
 	return out
+}
+
+func findGroup(groups []ConfirmationGroup, key string) (ConfirmationGroup, bool) {
+	for _, g := range groups {
+		if g.Key == key {
+			return g, true
+		}
+	}
+	return ConfirmationGroup{}, false
 }
 
 func confirmationMDE(effects []PairedEffect) []FamilyMDE {

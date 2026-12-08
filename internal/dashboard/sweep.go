@@ -304,7 +304,7 @@ func (j *SweepJob) WriteCSV(w io.Writer) error {
 	header := []string{
 		"stmn2", "snph", "n", "distal_atp", "distal_atp_sd", "distal_atp_ci95_low",
 		"distal_atp_ci95_high", "survival_count", "survival_fraction", "survival_ci95_low",
-		"survival_ci95_high", "track_integrity", "jam_density", "nmj_health", "dying_back",
+		"survival_ci95_high", "track_integrity", "jam_density", "stationary_fraction", "nmj_health", "dying_back",
 		"motor_atp", "attached_fraction", "mean_stress", "mean_size", "fused", "fissioned", "replicates",
 	}
 	if err := cw.Write(header); err != nil {
@@ -325,6 +325,7 @@ func (j *SweepJob) WriteCSV(w io.Writer) error {
 			csvFloat(c.Stats.SurvivalCI95High),
 			csvFloat(c.TrackIntegrity),
 			csvFloat(c.JamDensity),
+			csvFloat(c.StationaryFraction),
 			csvFloat(c.NMJHealth),
 			csvFloat(c.DyingBack),
 			csvFloat(c.MotorATP),
@@ -353,7 +354,7 @@ func (j *SweepJob) WriteRunsCSV(w io.Writer) error {
 	defer cw.Flush()
 	header := []string{
 		"cell", "rep", "seed", "stmn2", "snph", "distal_atp", "track_integrity",
-		"jam_density", "nmj_health", "dying_back", "motor_atp", "attached_fraction", "mean_stress", "mean_size", "fused", "fissioned",
+		"jam_density", "stationary_fraction", "nmj_health", "dying_back", "motor_atp", "attached_fraction", "mean_stress", "mean_size", "fused", "fissioned",
 	}
 	if err := cw.Write(header); err != nil {
 		return err
@@ -368,6 +369,7 @@ func (j *SweepJob) WriteRunsCSV(w io.Writer) error {
 			csvFloat(r.DistalATP),
 			csvFloat(r.TrackIntegrity),
 			csvFloat(r.JamDensity),
+			csvFloat(r.StationaryFraction),
 			csvFloat(r.NMJHealth),
 			csvFloat(r.DyingBack),
 			csvFloat(r.MotorATP),

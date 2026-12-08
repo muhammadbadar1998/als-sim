@@ -7,57 +7,59 @@ import (
 
 // Sample is one simulation run used for uncertainty summaries.
 type Sample struct {
-	DistalATP        float64
-	TrackIntegrity   float64
-	BreakFraction    float64
-	ActivityState    float64
-	DockedCount      float64
-	JamDensity       float64
-	NMJHealth        float64
-	DyingBack        float64
-	MotorATP         float64
-	AttachedFraction float64
-	MeanStress       float64
-	MeanSize         float64
-	DemandStopped    float64
-	Fused            float64
-	Fissioned        float64
+	DistalATP          float64
+	TrackIntegrity     float64
+	BreakFraction      float64
+	ActivityState      float64
+	DockedCount        float64
+	JamDensity         float64
+	StationaryFraction float64
+	NMJHealth          float64
+	DyingBack          float64
+	MotorATP           float64
+	AttachedFraction   float64
+	MeanStress         float64
+	MeanSize           float64
+	DemandStopped      float64
+	Fused              float64
+	Fissioned          float64
 }
 
 // CellStats is the uncertainty summary for one grid cell or scenario.
 type CellStats struct {
-	N                    int     `json:"n"`
-	DistalATPMean        float64 `json:"distal_atp_mean"`
-	DistalATPSD          float64 `json:"distal_atp_sd"`
-	DistalATPSE          float64 `json:"distal_atp_se"`
-	DistalATPCI95Low     float64 `json:"distal_atp_ci95_low"`
-	DistalATPCI95High    float64 `json:"distal_atp_ci95_high"`
-	TrackIntegrityMean   float64 `json:"track_integrity_mean"`
-	TrackIntegritySD     float64 `json:"track_integrity_sd"`
-	BreakFractionMean    float64 `json:"break_fraction_mean"`
-	ActivityStateMean    float64 `json:"activity_state_mean"`
-	DockedCountMean      float64 `json:"docked_count_mean"`
-	JamDensityMean       float64 `json:"jam_density_mean"`
-	JamDensitySD         float64 `json:"jam_density_sd"`
-	NMJHealthMean        float64 `json:"nmj_health_mean"`
-	NMJHealthSD          float64 `json:"nmj_health_sd"`
-	DyingBackMean        float64 `json:"dying_back_mean"`
-	DyingBackSD          float64 `json:"dying_back_sd"`
-	MotorATPMean         float64 `json:"motor_atp_mean"`
-	MotorATPSD           float64 `json:"motor_atp_sd"`
-	AttachedFractionMean float64 `json:"attached_fraction_mean"`
-	AttachedFractionSD   float64 `json:"attached_fraction_sd"`
-	MeanStressMean       float64 `json:"mean_stress_mean"`
-	MeanStressSD         float64 `json:"mean_stress_sd"`
-	MeanSizeMean         float64 `json:"mean_size_mean"`
-	DemandStoppedMean    float64 `json:"demand_stopped_mean"`
-	MeanSizeSD           float64 `json:"mean_size_sd"`
-	FusedMean            float64 `json:"fused_mean"`
-	FissionedMean        float64 `json:"fissioned_mean"`
-	SurvivalCount        int     `json:"survival_count"`
-	SurvivalFraction     float64 `json:"survival_fraction"`
-	SurvivalCI95Low      float64 `json:"survival_ci95_low"`
-	SurvivalCI95High     float64 `json:"survival_ci95_high"`
+	N                      int     `json:"n"`
+	DistalATPMean          float64 `json:"distal_atp_mean"`
+	DistalATPSD            float64 `json:"distal_atp_sd"`
+	DistalATPSE            float64 `json:"distal_atp_se"`
+	DistalATPCI95Low       float64 `json:"distal_atp_ci95_low"`
+	DistalATPCI95High      float64 `json:"distal_atp_ci95_high"`
+	TrackIntegrityMean     float64 `json:"track_integrity_mean"`
+	TrackIntegritySD       float64 `json:"track_integrity_sd"`
+	BreakFractionMean      float64 `json:"break_fraction_mean"`
+	ActivityStateMean      float64 `json:"activity_state_mean"`
+	DockedCountMean        float64 `json:"docked_count_mean"`
+	JamDensityMean         float64 `json:"jam_density_mean"`
+	StationaryFractionMean float64 `json:"stationary_fraction_mean"`
+	JamDensitySD           float64 `json:"jam_density_sd"`
+	NMJHealthMean          float64 `json:"nmj_health_mean"`
+	NMJHealthSD            float64 `json:"nmj_health_sd"`
+	DyingBackMean          float64 `json:"dying_back_mean"`
+	DyingBackSD            float64 `json:"dying_back_sd"`
+	MotorATPMean           float64 `json:"motor_atp_mean"`
+	MotorATPSD             float64 `json:"motor_atp_sd"`
+	AttachedFractionMean   float64 `json:"attached_fraction_mean"`
+	AttachedFractionSD     float64 `json:"attached_fraction_sd"`
+	MeanStressMean         float64 `json:"mean_stress_mean"`
+	MeanStressSD           float64 `json:"mean_stress_sd"`
+	MeanSizeMean           float64 `json:"mean_size_mean"`
+	DemandStoppedMean      float64 `json:"demand_stopped_mean"`
+	MeanSizeSD             float64 `json:"mean_size_sd"`
+	FusedMean              float64 `json:"fused_mean"`
+	FissionedMean          float64 `json:"fissioned_mean"`
+	SurvivalCount          int     `json:"survival_count"`
+	SurvivalFraction       float64 `json:"survival_fraction"`
+	SurvivalCI95Low        float64 `json:"survival_ci95_low"`
+	SurvivalCI95High       float64 `json:"survival_ci95_high"`
 }
 
 // PairedStats is the paired difference between two aligned sample sets.
@@ -99,6 +101,7 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 		out.ActivityStateMean += s.ActivityState
 		out.DockedCountMean += s.DockedCount
 		out.JamDensityMean += s.JamDensity
+		out.StationaryFractionMean += s.StationaryFraction
 		out.NMJHealthMean += s.NMJHealth
 		out.DyingBackMean += s.DyingBack
 		out.MotorATPMean += s.MotorATP
@@ -118,6 +121,7 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 	out.ActivityStateMean /= n
 	out.DockedCountMean /= n
 	out.JamDensityMean /= n
+	out.StationaryFractionMean /= n
 	out.NMJHealthMean /= n
 	out.DyingBackMean /= n
 	out.MotorATPMean /= n

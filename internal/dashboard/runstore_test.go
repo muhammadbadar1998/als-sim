@@ -224,6 +224,9 @@ func TestRunStoreMigration(t *testing.T) {
 	if rec.SchemaVersion != dashboard.RunSchemaVersion || rec.ContentHash == "" {
 		t.Fatalf("migrated record: %+v", rec)
 	}
+	if !rec.Legacy {
+		t.Fatal("migrated v1 record must be marked legacy so the stationary-fraction column renders n/a")
+	}
 	if !strings.Contains(buf.String(), `"event":"run_migrated"`) {
 		t.Fatalf("missing migration log: %q", buf.String())
 	}

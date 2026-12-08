@@ -228,6 +228,7 @@ function applyTelemetry(t) {
   setText($('stat-db'), fix(t.dying_back, 3));
   setText($('stat-int'), fix(t.mean_track_integrity, 3));
   setText($('stat-jam'), fix(t.jam_density, 3));
+  setText($('stat-stationary'), fix(t.stationary_fraction, 3));
   setText($('stat-mh'), fix(t.mean_mito_health, 3));
   setText($('stat-attach'), fix((Number(t.attached_fraction) || 0) * 100, 0) + '%');
   setText($('stat-motoratp'), fix(t.motor_atp, 3));
@@ -1459,6 +1460,7 @@ function meanResults(results) {
     dying_back: mean('dying_back'),
     mean_track_integrity: mean('mean_track_integrity'),
     jam_density: mean('jam_density'),
+    stationary_fraction: mean('stationary_fraction'),
     motor_atp: mean('motor_atp'),
     attached_fraction: mean('attached_fraction'),
     mean_stress: mean('mean_stress'),
@@ -1478,7 +1480,7 @@ function renderCompareTable() {
   if (state.compareRows.length === 0) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 14;
+    td.colSpan = 15;
     td.className = 'hint';
     td.textContent = 'No runs yet. Start with Healthy.';
     tr.appendChild(td);
@@ -1524,10 +1526,11 @@ function renderCompareTable() {
     size.className = 'num';
     size.textContent = fix(row.mean_size, 2);
     tr.appendChild(size);
-    for (const key of ['nmj_health', 'dying_back', 'mean_track_integrity', 'jam_density']) {
+    for (const key of ['nmj_health', 'dying_back', 'mean_track_integrity', 'jam_density', 'stationary_fraction']) {
       const td = document.createElement('td');
       td.className = 'num';
-      td.textContent = fix(row[key], 2);
+      const v = Number(row[key]);
+      td.textContent = Number.isFinite(v) ? fix(v, 2) : 'n/a';
       tr.appendChild(td);
     }
     const verdict = document.createElement('td');
@@ -1697,6 +1700,7 @@ function applyDemoResults(st) {
       activity_state: s.stats.activity_state_mean,
       docked_count: s.stats.docked_count_mean,
       jam_density: s.stats.jam_density_mean,
+      stationary_fraction: s.stats.stationary_fraction_mean,
       verdict: s.verdict,
     }));
     state.pairedEffects = Array.isArray(st.paired) ? st.paired : [];
@@ -1933,7 +1937,7 @@ function downloadCompareCSV() {
     return;
   }
   const num = (v) => (Number.isFinite(Number(v)) ? Number(v).toFixed(4) : '');
-  const lines = ['scenario,n,distal_atp,ci_low,ci_high,survival_count,survival_fraction,survival_ci_low,survival_ci_high,motor_atp,attached_fraction,mean_stress,mean_size,fused,fissioned,nmj_health,dying_back,track_integrity,break_fraction,activity_state,docked_count,jam_density,verdict'];
+  const lines = ['scenario,n,distal_atp,ci_low,ci_high,survival_count,survival_fraction,survival_ci_low,survival_ci_high,motor_atp,attached_fraction,mean_stress,mean_size,fused,fissioned,nmj_health,dying_back,track_integrity,break_fraction,activity_state,docked_count,jam_density,stationary_fraction,verdict'];
   for (const r of state.compareRows) {
     lines.push([
       JSON.stringify(r.label),
@@ -1958,6 +1962,7 @@ function downloadCompareCSV() {
       num(r.activity_state),
       r.docked_count == null ? '' : r.docked_count,
       num(r.jam_density),
+      num(r.stationary_fraction),
       r.verdict,
     ].join(','));
   }
@@ -3681,7 +3686,7 @@ async function loadConfirmation() {
 }
 
 function startConfirmation(ev) {
-  const seeds = Math.min(10, Math.max(1, parseInt($('conf-seeds').value, 10) || 10));
+  const seeds = Math.min(400, Math.max(1, parseInt($('conf-seeds').value, 10) || 310));
   const duration = Math.min(600, Math.max(1, parseFloat($('conf-duration').value) || 120));
   const seed = Math.max(101, parseInt($('conf-seed').value, 10) || 201);
   return startPanelJob(ev, 'conf', '/api/eda/confirmation', state.conf, { seeds: seeds, base_seed: seed, duration_s: duration }, 'Running held-out confirmation on seeds ' + seed + ' to ' + (seed + seeds - 1) + '...');
@@ -3910,7 +3915,7 @@ function renderRunDetail() {
   }
   setText($('run-detail-extra'), '');
   if (rec.kind === RUN_KIND_SWEEP && rec.sweep) {
-    setTableHead('run-detail-head', ['STMN2', 'SNPH', 'n', 'Mean ATP', '95% CI', 'Survival', 'Motor ATP', 'Attach', 'Stress', 'Size', 'Verdict']);
+    setTableHead('run-detail-head', ['STMN2', 'SNPH', 'n', 'Mean ATP', '95% CI', 'Survival', 'Stationary', 'Motor ATP', 'Attach', 'Stress', 'Size', 'Verdict']);
     const cells = (rec.sweep.cells || []).slice().sort((a, b) => (a.stmn2 - b.stmn2) || (a.snph - b.snph));
     for (const c of cells) {
       const st = c.stats || {};
@@ -3923,6 +3928,7 @@ function renderRunDetail() {
         fix(c.distal_atp, 2),
         n > 1 ? '[' + fix(st.distal_atp_ci95_low, 2) + ', ' + fix(st.distal_atp_ci95_high, 2) + ']' : '-',
         n > 0 ? (Number(st.survival_count) || 0) + '/' + n + ' (' + fix((Number(st.survival_fraction) || 0) * 100, 0) + '%)' : '-',
+        Number.isFinite(Number(c.stationary_fraction)) ? fix(c.stationary_fraction, 2) : 'n/a',
         fix(c.motor_atp, 2),
         fix((Number(c.attached_fraction) || 0) * 100, 0) + '%',
         fix(c.mean_stress, 4),
@@ -3947,7 +3953,7 @@ function renderRunDetail() {
       : 'Boundary: ' + boundary.map((p) => 'SNPH ' + fix(p.snph, 2) + ' -> STMN2 ' + (p.found ? fix(p.stmn2, 2) : 'not crossed') + ' (' + (p.found ? p.method : 'grid-limited') + ')').join('; ');
     setText($('run-detail-extra'), extra);
   } else if (rec.kind === RUN_KIND_COMPARISON && rec.comparison) {
-    setTableHead('run-detail-head', ['Scenario', 'n', 'Mean ATP', '95% CI', 'Survival', 'Motor ATP', 'Attach', 'Stress', 'Size', 'Verdict']);
+    setTableHead('run-detail-head', ['Scenario', 'n', 'Mean ATP', '95% CI', 'Survival', 'Stationary', 'Motor ATP', 'Attach', 'Stress', 'Size', 'Verdict']);
     for (const s of rec.comparison.summaries || []) {
       const st = s.stats || {};
       const tr = document.createElement('tr');
@@ -3957,6 +3963,7 @@ function renderRunDetail() {
         fix(st.distal_atp_mean, 2),
         Number(st.n) > 1 ? '[' + fix(st.distal_atp_ci95_low, 2) + ', ' + fix(st.distal_atp_ci95_high, 2) + ']' : '-',
         (Number(st.survival_count) || 0) + '/' + (st.n || 0),
+        rec.legacy ? 'n/a' : fix(st.stationary_fraction_mean, 2),
         fix(st.motor_atp_mean, 2),
         fix((Number(st.attached_fraction_mean) || 0) * 100, 0) + '%',
         fix(st.mean_stress_mean, 4),
@@ -4082,6 +4089,7 @@ function useRunInValidation(rec) {
       dying_back: s.stats.dying_back_mean,
       mean_track_integrity: s.stats.track_integrity_mean,
       jam_density: s.stats.jam_density_mean,
+      stationary_fraction: rec.legacy ? NaN : s.stats.stationary_fraction_mean,
       verdict: s.verdict,
     }));
     state.pairedEffects = rec.comparison.paired || [];

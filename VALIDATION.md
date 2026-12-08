@@ -618,6 +618,26 @@ H1 unresolved (dual minus ALS-like +2.527, inside MDE 7.716; adjusted interval c
 H2 supported (2000/3000 um); H3 unresolved (shuttle contrasts zero-variance). Full table in
 RESULTS.md; this block is the only current-claims confirmation.
 
+## Confirmation v4 on the docked model (2026-12-08)
+
+The Phase 25 model adds mid-axon SNPH docking. F1 uses held-out seeds 401-710 (310 per cell);
+F2, F3, and F5 use 401-410. Means:
+
+| Scenario | n | Distal ATP | SD | Survival | Stationary |
+|---|---:|---:|---:|---:|---:|
+| Healthy | 310 | 4.909 | - | 285/310 | 0.615 |
+| ALS-like | 310 | 0.884 | - | 19/310 | 0.953 |
+| Release | 310 | 15.551 | - | 308/310 | 0.017 |
+| STMN2 rescue with brake | 310 | 0.883 | - | 20/310 | 0.953 |
+| Dual rescue | 310 | 15.861 | - | 310/310 | 0.129 |
+| ALS-like docking off | 10 | 10.741 | - | 10/10 | 0.072 |
+
+H1 unresolved: dual minus release +0.309, adjusted interval [-0.363, +0.981], inside the realized
+F1 MDE of 1.186; dual minus STMN2 rescue +14.978. H2 supported (2000/3000 um). H3 supported in the
+ALS-like grid as exploratory. H5 supported: docking on minus off -9.712 ATP, adjusted interval
+[-11.750, -7.674], jam density 0.787 vs 0.094. Goal decision: adopt H5 as the primary goal; keep
+the combination claim on record as unresolved. Full table in RESULTS.md.
+
 ## Limitations
 
 - The model is not clinically validated.

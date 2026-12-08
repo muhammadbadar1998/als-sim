@@ -88,3 +88,29 @@ only; mid-axon docking happens only through the demand zone and activity, so an 
 released (0.15 1/s) and recycled rather than forming a persistent stationary pool. Reproducing
 the stationary/motile balance needs a mid-axon SNPH docking mechanism, which is a new biology
 phase, not a calibration target. Until then the deviation is recorded, not hidden.
+
+## Stationary-pool closure (2026-12-08, Phase 25)
+
+The mid-axon docking mechanism adds `snph_dock_rate` 0.27 1/s (`model_proxy`) and a proportional
+docking hazard `snph_dock_rate * snph_anchor * dt` in the axon shaft. The defaults now reproduce the
+measured pool rather than recording a deviation:
+
+| Phenotype | Published (Kang 2008) | Model (10 seeds, 120 s) | Status |
+|---|---|---|---|
+| Motile velocity | 0.5 +/- 0.4 um/s | 0.565 um/s | gate passes |
+| Motile fraction | 38 +/- 16% | 38.3% | gate passes |
+| SNPH stationary pool | ~62% | 61.6% | gate passes |
+| snph-deletion motile (anchor 0.05) | 76 +/- 20% | 90.3% | perturbation gate passes |
+| Density (per lane, per 10 um) | 1.7 +/- 0.4 | 0.50 (0.29x) | recorded deviation |
+
+The deletion perturbation holds release kinetics at the default and lowers only `snph_anchor`, so
+it tests the mechanism response rather than only the baseline point. The five-scenario gate (five
+scenarios x 10 seeds x 120 s, common seeds) records Baseline 4.504 ATP and 9/10 survival, ALS-like
+0.843 and 0/10, Release 15.669 and 10/10, STMN2 rescue with brake 0.765 and 0/10, and Dual rescue
+17.178 and 10/10. The gate requires the Healthy baseline to stay viable (at least 7/10) and does
+not require a scenario ordering.
+
+Golden fingerprints were deliberately rebased once for the mechanism change; the old baseline
+seed-1 signature was `d6782c70...` and the new one is `919f8360...`. The run schema moved to v2 and
+old v1 records render `stationary_fraction` as `n/a`, never as zero. The density deviation remains
+open.
