@@ -190,3 +190,6 @@
 - [2026-12-08] [NOTE] **H1 flip under analysis v2.** On seeds 201 to 210 the dual-rescue-minus-
   ALS-like adjusted interval crosses zero, so H1 is unresolved under the amended rule; v1 stays
   on record as supported. Only H2 is currently supported for presentation.
+- [2026-12-08] [RESOLVED] **Phase 22 planning.** Plan written at
+  `.kilo/plans/1796800000000-phase22-breakage-plan.md` (load-threshold breakage, `break_threshold`
+  gate, break observables, calibration gate). Awaiting approval before engine work.

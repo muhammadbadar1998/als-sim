@@ -434,3 +434,12 @@ Verification ledger:
 - [DONE] UAT flake fixed: stable runs row count before Runs detail View.
 - [DONE] Docs debt: merge records appended here and in PROGRESS and ISSUES.
 - [OPEN] Next: Phase 22 discrete microtubule breakage, or review of the v2 H1 flip.
+
+## Phase 22 Discrete Breakage Planned 2026-12-08 (awaiting approval)
+
+- [DONE] Plan written at `.kilo/plans/1796800000000-phase22-breakage-plan.md`: discrete
+  load-threshold breakage grounded in `cytosim_MT_breaking`; occupancy is the load proxy,
+  `break_threshold` gates the existing STMN2-scaled catastrophe rate; `break_events` and
+  `break_fraction` observables; dashboard parity; calibration gate on the four-scenario
+  10-seed comparison.
+- [OPEN] Awaiting user approval before any engine change.
