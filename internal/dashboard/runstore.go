@@ -24,7 +24,7 @@ import (
 )
 
 // RunSchemaVersion is the on-disk run record schema.
-const RunSchemaVersion = 1
+const RunSchemaVersion = 2
 
 // RunKind identifies a saved experiment.
 type RunKind string
@@ -79,6 +79,7 @@ type SavedRun struct {
 	RawRows            int                 `json:"raw_rows,omitempty"`
 	RawHash            string              `json:"raw_hash,omitempty"`
 	ContentHash        string              `json:"content_hash"`
+	Legacy             bool                `json:"legacy,omitempty"`
 }
 
 // RunSummary is the list row for a saved run.
@@ -459,6 +460,7 @@ func (s *RunStore) loadMetaLocked(id string, verifyRaw bool) (SavedRun, error) {
 		return SavedRun{}, fmt.Errorf("unsupported run schema %d", rec.SchemaVersion)
 	}
 	if rec.SchemaVersion < RunSchemaVersion {
+		rec.Legacy = true
 		rec.SchemaVersion = RunSchemaVersion
 		rec.ContentHash = contentHash(rec)
 		s.log.Warn("run record migrated",
@@ -639,7 +641,7 @@ func sweepRunsCSV(runs []sim.SweepRun) ([]byte, error) {
 	w := csv.NewWriter(&buf)
 	if err := w.Write([]string{
 		"cell", "rep", "seed", "stmn2", "snph", "distal_atp", "track_integrity",
-		"jam_density", "nmj_health", "dying_back", "motor_atp", "attached_fraction", "mean_stress", "mean_size", "demand_stopped", "fused", "fissioned",
+		"jam_density", "stationary_fraction", "nmj_health", "dying_back", "motor_atp", "attached_fraction", "mean_stress", "mean_size", "demand_stopped", "fused", "fissioned",
 	}); err != nil {
 		return nil, err
 	}
@@ -653,6 +655,7 @@ func sweepRunsCSV(runs []sim.SweepRun) ([]byte, error) {
 			csvFloat(r.DistalATP),
 			csvFloat(r.TrackIntegrity),
 			csvFloat(r.JamDensity),
+			csvFloat(r.StationaryFraction),
 			csvFloat(r.NMJHealth),
 			csvFloat(r.DyingBack),
 			csvFloat(r.MotorATP),
@@ -676,7 +679,7 @@ func demoRunsCSV(results []DemoResult) ([]byte, error) {
 	w := csv.NewWriter(&buf)
 	header := []string{
 		"scenario", "preset", "config", "seed", "duration_s", "distal_atp", "nmj_health", "dying_back",
-		"track_integrity", "jam_density", "mean_mito_health", "mito_count", "threshold",
+		"track_integrity", "jam_density", "stationary_fraction", "mean_mito_health", "mito_count", "threshold",
 		"time_to_threshold", "crossed_threshold", "verdict",
 		"motor_atp", "attached_fraction", "mean_stress", "mean_size", "demand_stopped", "fused", "fissioned",
 	}
@@ -695,6 +698,7 @@ func demoRunsCSV(results []DemoResult) ([]byte, error) {
 			csvFloat(r.DyingBack),
 			csvFloat(r.MeanTrackIntegrity),
 			csvFloat(r.JamDensity),
+			csvFloat(r.StationaryFraction),
 			csvFloat(r.MeanMitoHealth),
 			strconv.Itoa(r.MitoCount),
 			csvFloat(r.Threshold),

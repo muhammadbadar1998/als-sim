@@ -486,3 +486,14 @@ Verification ledger:
 - [DONE] Full Sobol group + corrected variance estimator + recorded mechanism ranking.
 - [DONE] Evidence-class enforcement lint.
 - [OPEN] Gates and Draft PR pending.
+
+## Phase 25 Stationary Pool Done 2026-12-08
+
+- [DONE] Mid-axon SNPH docking closes the Phase 24 stationary-pool gap: 61.6% anchored, 38.3%
+  motile, velocity 0.565 um/s, deletion perturbation 90.3% motile.
+- [DONE] `snph_dock_rate` 0.27 1/s live model proxy; `stationary_fraction` observable with full
+  dashboard, CSV, and run-store parity; schema v2 with legacy `n/a`.
+- [DONE] Five-scenario gate recorded (Baseline 4.504/9/10, ALS-like 0.843/0/10, Release
+  15.669/10/10, STMN2 rescue + brake 0.765/0/10, Dual 17.178/10/10).
+- [DONE] Golden rebase and mutation proof; verify, smoke, and UAT pass.
+- [OPEN] Phase 26 v4 pre-registration and held-out confirmation; Phase 27 benchmarks, version, CI.

@@ -63,3 +63,9 @@
 - [DONE] One `Size` field and one pass handle fission and fusion; no separate mitochondrial
   subpopulation structure.
 - [DONE] The merge uses swap-and-pop and the split appends within the preallocated capacity.
+
+## 2026-12-08 Mid-axon Docking
+
+- [DONE] One two-state hazard reuses `Cargo.State` and `Cargo.Timer`; no new per-cargo field and
+  no separate docking queue.
+- [DONE] The observable is derived in `ObserveState`; no stored duplicate in `Observables`.

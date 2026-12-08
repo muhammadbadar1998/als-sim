@@ -130,6 +130,7 @@ its source in `.kilo/work/PROGRESS.md` or `.kilo/work/ISSUES.md`.
 | `stmn2` | STMN2 expression | 0.35 | fraction | live |
 | `snph_anchor` | SNPH anchoring propensity | 0.62 | fraction | live |
 | `snph_release` | SNPH release rate | 0.15 | 1/s | live |
+| `snph_dock_rate` | Mid-axon SNPH docking rate | 0.27 | 1/s | live |
 | `kinesin_fast` | Kinesin fast run speed | 0.77 | um/s | live |
 | `kinesin_slow` | Kinesin slow run speed | 0.36 | um/s | live |
 | `dynein_fast` | Dynein fast run speed | 0.77 | um/s | live |
@@ -206,6 +207,13 @@ recorded as unmeasurable in their model units (`a.u.` stress, ATP bookkeeping, `
 Phase 22 load-threshold breakage, and the motor velocity de-compounding fix is pending those three
 changes landing on one branch; until then the numbers above remain the current calibration.
 
+Calibration note (2026-12-08, Phase 25): the mid-axon SNPH docking mechanism adds
+`snph_dock_rate` 0.27 1/s as a `model_proxy`. The rate is not measured; the target is the
+population fraction. The two-state equilibrium `d/(d+r)` with default `snph_anchor` 0.62 and
+`snph_release` 0.15 gives about 62% stationary. The 10-seed probe records 0.616 stationary and
+0.383 motile, and lowering `snph_anchor` to 0.05 raises the motile fraction to 0.903 (published
+snph-deletion band 76 +/- 20%). The five-scenario gate is in `CALIBRATION.md`.
+
 ## Parameter Evidence Classes
 
 Every parameter in the calibration table carries one evidence class. The class is data, not a
@@ -215,7 +223,7 @@ claim of validation:
 |---|---|---|
 | `literature_range` | A published value or range with a recorded source. | `stmn2` (about 50-85% depletion range, Klim 2019 / Melamed 2019), `snph_anchor` (about 0.5-0.8 stationary fraction, Kang 2008), `kinesin_fast`, `kinesin_slow`, `dynein_fast`, `dynein_slow` (motile pool 0.1-2.0 um/s, Ebbing 2008 / EMBO J 2022 / Kang 2008) |
 | `reference_informed` | Informed by a named reference mechanism, but the numeric value is not measured. | `track_catastrophe`, `track_repair`, `motor_atp_cost`, `fission_rate`, `fusion_rate`, `fusion_rescue`, `health_decay`, `atp_diffusion`, `pcr_diffusion` |
-| `model_proxy` | An authored proxy for a process that is not measured in these units. | `snph_release`, `recycle_threshold`, `demand_stop_prob`, `demand_restart`, `demand_zone_um`, `break_threshold`, `activity_rate`, `activity_decay`, `activity_stop_prob`, `activity_anchor_bonus`, `motor_attach`, `motor_detach`, all `stress_*`, `fission_health`, `fusion_distance`, `mito_size_max`, `dying_back_rate`, `spawn_rate` |
+| `model_proxy` | An authored proxy for a process that is not measured in these units. | `snph_release`, `snph_dock_rate`, `recycle_threshold`, `demand_stop_prob`, `demand_restart`, `demand_zone_um`, `break_threshold`, `activity_rate`, `activity_decay`, `activity_stop_prob`, `activity_anchor_bonus`, `motor_attach`, `motor_detach`, all `stress_*`, `fission_health`, `fusion_distance`, `mito_size_max`, `dying_back_rate`, `spawn_rate` |
 | `output_unit` | Part of the model's ATP bookkeeping and survival definition. | `atp_production`, `atp_decay`, `nmj_demand`, `nmj_survival_threshold` |
 | `configuration_range` | A setup range for geometry or population size, not a biological measurement. | `axon_length`, `lanes`, `mito_count` |
 
@@ -234,6 +242,9 @@ Starting functional forms:
 - Repair: `kRep = track_repair * stmn2`.
 - Mitochondrial ATP output: `atp_production * health`.
 - SNPH release probability: `snph_release * (1 - 0.5 * snph_anchor) * dt`.
+- Mid-axon SNPH docking probability: `snph_dock_rate * snph_anchor * dt` for motile cargo in the
+  axon shaft (`0 < x < L - demand_zone_um`). Docking excludes the distal demand zone, and anchored
+  cargo keep their position and anchored state through fission and fusion.
 - Motor attachment: detached cargo rejoins at `motor_attach`; attached moving cargo pays
   `motor_atp_cost * dt` from its local ATP bin. A broken track detaches it at `motor_detach`.
 - Stress source: `stress_production * ATP produced` per bin plus `stress_production * NMJ demand` at

@@ -218,3 +218,7 @@
   hybrid and produced negative totals; corrected to Saltelli 2010 / Jansen 1999.
 - [2026-12-08] [OPEN] **Stationary-pool gap.** The model reproduces velocity but not the ~62%
   stationary pool; a mid-axon SNPH docking mechanism is a future biology phase.
+- [2026-12-08] [DONE] **Stationary-pool gap closed (Phase 25).** Mid-axon docking reproduces
+  61.6% stationary and the snph-deletion response (90.3% motile). See CALIBRATION.md.
+- [2026-12-08] [NOTE] The Phase 25 docking mechanism changes the golden fingerprints and the run
+  schema (v2). Old v1 runs render `stationary_fraction` as `n/a`.

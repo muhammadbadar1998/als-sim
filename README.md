@@ -567,10 +567,17 @@ The project is being delivered in phases:
     decisions.
 11. **Goal-aligned demo v2** (done): guided demo copy and takeaway state the combination goal
     with server-computed paired-effect evidence.
+12. **Method hardening** (done): confirmation v3, golden determinism gate, behavioral suite,
+    full-Sobol mechanism ranking, evidence-class lint, and the stationary-pool gap surfaced.
+13. **Stationary-pool closure** (done): mid-axon SNPH docking, the `snph_dock_rate` live
+    parameter, the `stationary_fraction` observable across the dashboard and CSVs, run schema v2,
+    a five-scenario calibration gate, and a deliberate golden rebase. The defaults reproduce
+    velocity, motile fraction, and the ~62% stationary pool.
 
-The remaining program work is bootstrap phase-boundary intervals, stronger global sensitivity,
-a benchmark refresh with all mechanisms enabled, and one new literature-grounded biology
-hypothesis. The program plan is in `.kilo/plans/1796615968069-scientific-program-plan.md`.
+The remaining program work is the fresh confirmation v4 on the docked model (including the
+STMN2-rescue-alone and docking-off arms), the goal decision, benchmarks, release versioning, and
+CI. The program plan is in
+`.kilo/plans/1796759880593-stationary-pool-confirmation-hardening.md`.
 The Phase 12a plan is in `.kilo/plans/1796615968070-motor-kinetics-plan.md`. The Phase 12b and
 12c plans are in the program plan.
 

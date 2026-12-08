@@ -102,24 +102,25 @@ func (c SweepConfig) Normalize() SweepConfig {
 
 // SweepCell is one point in the phase diagram with its uncertainty summary.
 type SweepCell struct {
-	STMN2            float64   `json:"stmn2"`
-	SNPH             float64   `json:"snph"`
-	DistalATP        float64   `json:"distal_atp"`
-	TrackIntegrity   float64   `json:"track_integrity"`
-	BreakFraction    float64   `json:"break_fraction"`
-	ActivityState    float64   `json:"activity_state"`
-	DockedCount      float64   `json:"docked_count"`
-	JamDensity       float64   `json:"jam_density"`
-	NMJHealth        float64   `json:"nmj_health"`
-	DyingBack        float64   `json:"dying_back"`
-	MotorATP         float64   `json:"motor_atp"`
-	AttachedFraction float64   `json:"attached_fraction"`
-	MeanStress       float64   `json:"mean_stress"`
-	MeanSize         float64   `json:"mean_size"`
-	Fused            float64   `json:"fused"`
-	Fissioned        float64   `json:"fissioned"`
-	Replicates       int       `json:"replicates"`
-	Stats            CellStats `json:"stats"`
+	STMN2              float64   `json:"stmn2"`
+	SNPH               float64   `json:"snph"`
+	DistalATP          float64   `json:"distal_atp"`
+	TrackIntegrity     float64   `json:"track_integrity"`
+	BreakFraction      float64   `json:"break_fraction"`
+	ActivityState      float64   `json:"activity_state"`
+	DockedCount        float64   `json:"docked_count"`
+	JamDensity         float64   `json:"jam_density"`
+	StationaryFraction float64   `json:"stationary_fraction"`
+	NMJHealth          float64   `json:"nmj_health"`
+	DyingBack          float64   `json:"dying_back"`
+	MotorATP           float64   `json:"motor_atp"`
+	AttachedFraction   float64   `json:"attached_fraction"`
+	MeanStress         float64   `json:"mean_stress"`
+	MeanSize           float64   `json:"mean_size"`
+	Fused              float64   `json:"fused"`
+	Fissioned          float64   `json:"fissioned"`
+	Replicates         int       `json:"replicates"`
+	Stats              CellStats `json:"stats"`
 }
 
 // SweepRun is one raw simulation run. Raw runs are excluded from status JSON
@@ -260,6 +261,7 @@ func summarizeCell(runs []SweepRun, cfg SweepConfig) SweepCell {
 	out.ActivityState = out.Stats.ActivityStateMean
 	out.DockedCount = out.Stats.DockedCountMean
 	out.JamDensity = out.Stats.JamDensityMean
+	out.StationaryFraction = out.Stats.StationaryFractionMean
 	out.NMJHealth = out.Stats.NMJHealthMean
 	out.DyingBack = out.Stats.DyingBackMean
 	out.MotorATP = out.Stats.MotorATPMean
@@ -328,20 +330,21 @@ func runCell(cfg SweepConfig, j sweepJob) SweepRun {
 	}
 	tel := m.Observe(state)
 	out.Sample = Sample{
-		DistalATP:        tel.DistalATP,
-		TrackIntegrity:   tel.MeanTrackIntegrity,
-		BreakFraction:    tel.BreakFraction,
-		ActivityState:    tel.ActivityState,
-		DockedCount:      float64(tel.DockedCount),
-		JamDensity:       tel.JamDensity,
-		NMJHealth:        tel.NMJHealth,
-		DyingBack:        tel.DyingBack,
-		MotorATP:         tel.MotorATP,
-		AttachedFraction: tel.AttachedFraction,
-		MeanStress:       tel.MeanStress,
-		MeanSize:         tel.MeanSize,
-		Fused:            float64(tel.Fused),
-		Fissioned:        float64(tel.Fissioned),
+		DistalATP:          tel.DistalATP,
+		TrackIntegrity:     tel.MeanTrackIntegrity,
+		BreakFraction:      tel.BreakFraction,
+		ActivityState:      tel.ActivityState,
+		DockedCount:        float64(tel.DockedCount),
+		JamDensity:         tel.JamDensity,
+		StationaryFraction: tel.StationaryFraction,
+		NMJHealth:          tel.NMJHealth,
+		DyingBack:          tel.DyingBack,
+		MotorATP:           tel.MotorATP,
+		AttachedFraction:   tel.AttachedFraction,
+		MeanStress:         tel.MeanStress,
+		MeanSize:           tel.MeanSize,
+		Fused:              float64(tel.Fused),
+		Fissioned:          float64(tel.Fissioned),
 	}
 	return out
 }

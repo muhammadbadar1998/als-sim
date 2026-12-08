@@ -624,3 +624,14 @@ Tier: T2 execution on the existing T3 design.
 - [OBSERVED] Confirmation v3: Healthy 13.625, ALS-like 10.365, Release 14.984, Dual 12.892 (10/10); H1 unresolved, H2 supported, H3 zero-variance unresolved.
 - [OBSERVED] Mechanism ranking: snph_anchor dominant (total 1.625); energy/activity/stress within noise.
 - [OPEN] Verify/smoke/UAT gates and Draft PR.
+
+## Phase 25 Stationary Pool 2026-12-08
+
+- [DONE] `snph_dock_rate` live parameter (0.27 1/s, model_proxy); calibration entry and evidence class.
+- [DONE] Mid-axon docking `snph_dock_rate * snph_anchor * dt` in `0 < x < L - demand_zone`; anchored cargo preserved through fission/fusion.
+- [DONE] `stationary_fraction` observable through engine telemetry, samples, cell stats, demo, EDA, sweep and run CSVs, run schema v2, dashboard card and tables.
+- [OBSERVED] Behavior: velocity 0.565 um/s, motile 0.383, stationary 0.616, deletion perturbation 0.383 -> 0.903.
+- [OBSERVED] Five-scenario gate: Baseline 4.504 (9/10), ALS-like 0.843 (0/10), Release 15.669 (10/10), STMN2 rescue + brake 0.765 (0/10), Dual 17.178 (10/10). Stationary 0.616, 0.953, 0.019, 0.952, 0.126.
+- [DONE] Golden rebased once: baseline seed-1 d6782c70 -> 919f8360; mutation proof fails at 0.001 stationary, then passes after restore.
+- [DONE] `verify.sh` ok, smoke ok, UAT ok.
+- [OPEN] Phase 25 docs commit and Draft PR; then Phase 26 v4 pre-registration and confirmation; Phase 27 hardening.

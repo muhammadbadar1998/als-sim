@@ -155,6 +155,18 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 					continue
 				}
 			}
+			if p.SNPHDockRate > 0 && x > 0 && x < zone {
+				dockP := p.SNPHDockRate * p.SNPHAnchor * dt
+				if rng.Float64() < dockP {
+					s.Cargo.State[i] = uint8(engine.CargoAnchored)
+					s.Cargo.Motor[i] = uint8(engine.MotorNone)
+					s.Cargo.Vel[i] = 0
+					s.Cargo.Timer[i] = 0
+					s.Cargo.Attached[i] = 0
+					i++
+					continue
+				}
+			}
 			if s.Cargo.Attached[i] == 0 {
 				if s.Cargo.Timer[i] > 0 {
 					s.Cargo.Timer[i] -= dtf
@@ -374,7 +386,22 @@ func (m *Module) stepFissionFusion(s *engine.State, rng *engine.RNG, dt float64)
 						merged = 1
 					}
 					s.Cargo.Health[i] = merged
-					s.Cargo.X[i] = (x*sA + s.Cargo.X[partner]*sB) / total
+					iAnchored := engine.CargoState(s.Cargo.State[i]) == engine.CargoAnchored
+					jAnchored := engine.CargoState(s.Cargo.State[partner]) == engine.CargoAnchored
+					if iAnchored || jAnchored {
+						// Anchored cargo are the stationary pool: a fusion keeps the
+						// merged mitochondrion at the anchored position and anchored.
+						if !iAnchored {
+							s.Cargo.X[i] = s.Cargo.X[partner]
+							s.Cargo.State[i] = uint8(engine.CargoAnchored)
+							s.Cargo.Motor[i] = uint8(engine.MotorNone)
+							s.Cargo.Vel[i] = 0
+							s.Cargo.Attached[i] = 0
+							s.Cargo.Timer[i] = s.Cargo.Timer[partner]
+						}
+					} else {
+						s.Cargo.X[i] = (x*sA + s.Cargo.X[partner]*sB) / total
+					}
 				}
 				newSize := total
 				if newSize > maxSize {

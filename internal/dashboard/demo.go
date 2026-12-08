@@ -108,6 +108,7 @@ type DemoResult struct {
 	ActivityState      float64 `json:"activity_state"`
 	DockedCount        int     `json:"docked_count"`
 	JamDensity         float64 `json:"jam_density"`
+	StationaryFraction float64 `json:"stationary_fraction"`
 	MeanMitoHealth     float64 `json:"mean_mito_health"`
 	MitoCount          int     `json:"mito_count"`
 	MotorATP           float64 `json:"motor_atp"`
@@ -499,6 +500,7 @@ func (j *DemoJob) run(ctx context.Context, runner *engine.Runner, log *slog.Logg
 			ActivityState:      tel.ActivityState,
 			DockedCount:        tel.DockedCount,
 			JamDensity:         tel.JamDensity,
+			StationaryFraction: tel.StationaryFraction,
 			MeanMitoHealth:     tel.MeanMitoHealth,
 			MitoCount:          tel.MitoCount,
 			MotorATP:           tel.MotorATP,
@@ -536,18 +538,19 @@ func timeToThreshold(runner *engine.Runner, threshold, duration float64) (float6
 
 func demoResultSample(r DemoResult) sim.Sample {
 	return sim.Sample{
-		DistalATP:        r.DistalATP,
-		TrackIntegrity:   r.MeanTrackIntegrity,
-		JamDensity:       r.JamDensity,
-		NMJHealth:        r.NMJHealth,
-		DyingBack:        r.DyingBack,
-		MotorATP:         r.MotorATP,
-		AttachedFraction: r.AttachedFraction,
-		MeanStress:       r.MeanStress,
-		MeanSize:         r.MeanSize,
-		DemandStopped:    float64(r.DemandStopped),
-		Fused:            float64(r.Fused),
-		Fissioned:        float64(r.Fissioned),
+		DistalATP:          r.DistalATP,
+		TrackIntegrity:     r.MeanTrackIntegrity,
+		JamDensity:         r.JamDensity,
+		StationaryFraction: r.StationaryFraction,
+		NMJHealth:          r.NMJHealth,
+		DyingBack:          r.DyingBack,
+		MotorATP:           r.MotorATP,
+		AttachedFraction:   r.AttachedFraction,
+		MeanStress:         r.MeanStress,
+		MeanSize:           r.MeanSize,
+		DemandStopped:      float64(r.DemandStopped),
+		Fused:              float64(r.Fused),
+		Fissioned:          float64(r.Fissioned),
 	}
 }
 

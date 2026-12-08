@@ -150,6 +150,7 @@ type Telemetry struct {
 	MeanTrackIntegrity float64  `json:"mean_track_integrity"`
 	BreakFraction      float64  `json:"break_fraction"`
 	JamDensity         float64  `json:"jam_density"`
+	StationaryFraction float64  `json:"stationary_fraction"`
 	MeanMitoHealth     float64  `json:"mean_mito_health"`
 	MotorATP           float64  `json:"motor_atp"`
 	AttachedFraction   float64  `json:"attached_fraction"`

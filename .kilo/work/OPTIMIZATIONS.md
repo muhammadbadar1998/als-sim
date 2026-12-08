@@ -81,3 +81,8 @@
 - [DONE] Fusion partner search is a bounded same-lane scan; the state is preallocated for twice the
   initial population.
 - [NOTE] The cargo state is allocated at 2x the initial count, so fission does not reallocate.
+
+## 2026-12-08 Mid-axon Docking
+
+- [NOTE] Docking adds one deterministic RNG draw per motile cargo in the shaft; no allocation and
+  no new slice. Benchmarks are deferred to Phase 27.
