@@ -1,21 +1,19 @@
-# Phase 28-29: Record Truth-Up, Docked-Model Rebaseline, Release, and H5 Scope
+# Phase 28 to 32: Truth-Up, Rebaseline, Demo, and Scientific Validation Program
 
 ## Status and baseline
 
-- **Update 2026-12-08T23:07Z:** PR #31 merged as `a78b396`. Phase 28 docs are on main. No tag or
-  release exists yet. The demo-readiness section at the end now sits between the merge and the
-  `v0.2.0` tag.
+- **Reading order:** Phase 28 and Phase 28.9 are complete history. The active work is the
+  "Scientific validation program: Phases 29 to 32" section above the target files.
+- **Update 2026-12-08T23:36Z:** `v0.2.0` is tagged and released. Demo readiness merged as PR #32
+  (`a750b75`). The scientific program below is the next work.
+- **Update 2026-12-08T23:07Z:** PR #31 merged as `a78b396`. Phase 28 docs are on main.
 - PR #30 merged on GitHub at 2026-12-08T22:05Z. It contains the Phase 25, 26, and 27 commits.
   PR #28 and PR #29 were closed because their commits shipped inside #30.
-- Local `main` is stale at `8363a6d` (PR #27). Local branch `feat/phase27-hardening` is clean at
-  `9ea8c79` and already pushed.
-- PR #25 (`docs/phase22-closeout`) is OPEN, `CONFLICTING`, and behind main. Its Phase 22 closeout
-  edits are not on main, but main has advanced through Phases 24 to 27.
-- No tags and no GitHub release exist. `internal/version/version.go` and the Makefile both say
-  `0.2.0`.
-- 33 saved runs exist under `data/runs/`. `data/` is gitignored.
-- The user selected all options: closeout, docs truth-up, full current-model rebaseline, release
-  tag, and the next H5 science program.
+- Local `main` is synced to `a750b75`; PR #25 is closed. `v0.2.0` is tagged and released.
+- 33 or more saved runs exist under `data/runs/`. `data/` is gitignored.
+- The user selected all options: closeout, docs truth-up, current-model rebaseline, demo readiness,
+  release, and the full scientific validation program across H5 scope, falsification, H1 threshold,
+  and replication.
 
 ## Current facts to write down, not re-derive
 
@@ -57,8 +55,9 @@ Key v4 effects:
    rebase or merge the branch.
 5. **Release version.** Tag `v0.2.0` to match `internal/version`. Do not invent a new version
    number for a docs and evidence release. Phase 29 bumps to `0.3.0`.
-6. **Phase 29 design.** Full factorial docking x STMN2 x energy x length grid on the frozen model,
-   pre-registered before any run. Details below.
+6. **Scientific program.** Phases 29 to 32 are staged: H5 core scope, falsification battery, H1
+   threshold discovery and confirmation, then replication and calibration. Each phase has its own
+   pre-registration and seed block. Details below.
 
 ## Phase 28: Closeout, current-model rebaseline, docs truth-up, release
 
@@ -222,108 +221,322 @@ gh repo edit --description "Deterministic Go simulator of axonal transport and d
 Done when: `gh release view v0.2.0` shows the release and `gh repo view --json description,repositoryTopics`
 shows the updated fields.
 
-## Phase 29: H5 scope and robustness program
+## Scientific validation program: Phases 29 to 32
 
-Start only after Phase 28 merges and `v0.2.0` is tagged. Branch: `feat/phase29-h5-scope`. Tier: T3
-for the pre-registration and statistics, T2 for the job and dashboard, T1 for docs. No model
-change.
+Phase 29 starts after `v0.2.0` and after the demo. Phases 30 to 32 are gated: each one starts only
+after the prior phase's decision log is committed, and each gets its own pre-registration commit
+before any run. Phase 31 has two: discovery and confirmation. This program replaces the earlier
+single 54-cell Phase 29 design.
 
-### 29.1 Scientific question
+Tier: T3 for the pre-registration, power, and decision rules; T2 for the scope-grid, dashboard,
+and saved-run work; T1 for docs and trackers. No model change.
 
-v4 established H5 at one point: ALS-like brake, STMN2 0.10, 2000 um, ATP-only energy transport,
-120 s. Phase 29 asks whether the docking-off rescue is robust or conditional:
+Why the design changed:
 
-1. Does the docking-off rescue persist across track integrity (STMN2 0.10, 0.35, 0.80)?
-2. Is the rescue modified by energy supply (ATP-only, finite PCr, glycolysis on)?
-3. Is the rescue modified by axon length (1000, 2000, 3000 um)?
+- Energy arms at the default 15 um demand zone are likely inert. PCr only matters in the 100 um
+  parking desert, so energy must be tested in that context.
+- The interaction MDE is about twice the main-effect MDE. A 64-seed block is needed for a roughly
+  2.0 ATP interaction target; 32 seeds only supports a main-effect target.
+- Confirmatory families must stay separate from exploratory surfaces. A staged program avoids
+  mixing discovery and confirmation in one run.
 
-Primary endpoint: mean distal ATP at 120 s. Secondary: jam density, stationary fraction, survival.
+Shared contract:
 
-### 29.2 Pre-registration first
-
-Commit a v5 amendment to `HYPOTHESES.md` alone before any run.
-
-- Held-out seeds 801 to 832, 32 seeds per cell, selected by a power check from the Phase 28 pilot
-  SDs. Pre-declared rule: smallest n at least 10 whose scope-family MDE is at most 2.0 ATP,
-  capped so the job stays at or below 2500 steps. With the v4 F5 SD of 2.849, n = 32 gives an MDE
-  near 2.0.
-- Grid: docking on/off (`snph_dock_rate` 0.27 vs 0) x STMN2 0.10/0.35/0.80 x energy ATP-only /
-  finite PCr (capacity 30, shuttle 1, decay 0.01) / glycolysis (`glycolysis_rate` 1.5) x length
-  1000/2000/3000 um. ALS-like brake (`snph_anchor` 0.95, `snph_release` 0.02) in every cell.
-  54 cells x 32 seeds = 1728 runs.
-- Families:
-  - F6 STMN2 scope: docking off minus on at the three STMN2 levels, ATP-only, 2000 um (3).
-  - F7 energy interaction: docking effect under PCr minus docking effect under ATP-only, and the
-    same for glycolysis, at STMN2 0.10 and 2000 um (2).
-  - F8 length interaction: docking effect at 1000 and 3000 um minus the 2000 um effect, at
-    STMN2 0.10 and ATP-only (2).
-  - Exploratory dose response: `snph_dock_rate` 0.135 and 0.54 versus 0.27 at the reference cell,
-    10 seeds, not confirmatory.
-- Decision rules: analysis v2, Holm within family, adjusted intervals, zero-variance exclusion,
+- Primary endpoint: mean distal ATP at the run duration.
+- Docking on/off means mid-axon SNPH docking (`snph_dock_rate` 0.27 versus 0). Distal activity
+  docking is unchanged unless a stage names it as an ablation.
+- Secondary: jam density, stationary fraction, survival, and the ablation-specific observables.
+- Analysis v2: Holm within a pre-declared family, adjusted intervals, zero-variance exclusion,
   MDE reported. A contrast inside its MDE is unresolved, not evidence of absence.
-- Scope decision table:
-  - F6 supported at all three STMN2 levels and no energy or length interaction: H5 is robust.
-  - An interaction is supported: H5 is conditional. Name the condition and narrow the README
-    claim.
-  - F6 fails at high STMN2: record that track repair substitutes for brake release.
-  - F6 fails at 1000 um: record the length boundary.
-  - F6 fails at 3000 um with both ATP-only and PCr: record a floor effect and do not claim a
-    length interaction.
-- Do not re-test H1. Do not change the model after the pre-registration commit.
+- Seed ledger: Phase 29 801-864; Phase 30 865-960; Phase 31 discovery 961-992 and confirmation
+  993-1120; Phase 32 replication 1121-1312. No block overlaps v4 (401-710).
+- Step cap: every job stays at or below `demoMaxSteps` 2500. If a builder would exceed it, split
+  the job by stage; do not truncate.
+- Evidence storage: saved runs live under `data/runs/` (gitignored); CSV and Markdown exports go to
+  `output/phase29/` to `output/phase32/`; docs record the run id, wall time, seed block, and MDE.
+- No model change after a stage's pre-registration commit. If a bug is found, stop and return to a
+  model phase.
 
-Done when: the v5 amendment is committed before the first run, with the power check and the exact
-seed block.
+Program outcomes:
 
-### 29.3 Experiment job and dashboard parity
+- H5 is either robust across the tested STMN2, length, energy, density, and duration conditions,
+  or conditional with a named boundary.
+- The falsification battery names any mechanism or context that removes the docking effect.
+- H1 is either conditionally supported below a STMN2 threshold, or remains unresolved or
+  falsified in the tested range.
+- The replication phase either reproduces the H5 effect and H1 boundary on new seeds or reports a
+  non-replication.
 
-Clone the `pcrgrid.go` pattern into `internal/dashboard/dockgrid.go`:
+What would falsify H5:
 
-- `DockGridRequest(seeds, baseSeed, durationS)`: 54 cells, label `dock-grid`, `DemoStep.Config`
-  encodes dock, STMN2, energy, and length; `Overrides` sets the exact parameters.
-- `DockGridResult`: axes, seeds, runs, threshold, cells, effects, decisions, MDE.
-- `DockGridCell`: dock rate, STMN2, energy key and label, axon length, `sim.CellStats`,
-  `EDAQuantiles`, verdict.
-- Summarizer groups by config, computes seed-paired docking effects within each cell, and applies
-  the F6/F7/F8 families.
+- A docking-off minus on interval that includes zero in a condition and is above its MDE.
+- An energy, density, duration, or ablation interaction that removes the effect.
+- A replication that reverses the sign or misses the original interval by more than its MDE.
+- A model bug or parameter change introduced after the pre-registration.
+
+### Phase 29: H5 core scope (confirmatory)
+
+Question: does the docking-off rescue persist across track integrity and axon length at the v4
+reference condition?
+
+Design:
+
+- Docking `snph_dock_rate` 0 versus 0.27.
+- STMN2 0.10, 0.35, 0.80.
+- Length 1000, 2000, 3000 um.
+- ALS-like brake (`snph_anchor` 0.95, `snph_release` 0.02) in every cell.
+- ATP-only (PCr and glycolysis off), default 15 um demand zone, 800 mitochondria, 120 s.
+- 18 cells x 64 seeds = 1152 runs, seeds 801-864.
+
+Families:
+
+- F6 STMN2 scope: docking off minus on at each STMN2 level, 2000 um (3 contrasts).
+- F7 length interaction: docking effect at 1000 and 3000 um minus the 2000 um effect, STMN2 0.10
+  (2 contrasts).
+- F8 STMN2 interaction: docking effect at STMN2 0.10 and 0.80 minus the 0.35 effect, 2000 um
+  (2 contrasts).
+
+F6, F7, and F8 are separate families. Shared cells are intentional, and no cross-family pooled p
+value or meta-claim is allowed.
+
+Power and MDE:
+
+- Main effect at n=64: about 1.4 ATP using the v4 F5 SD of 2.849.
+- Interaction at n=64: about 2.0 ATP under the conservative independent-difference assumption.
+- Pre-declare both targets. If the realized SD is larger, report the larger MDE and do not claim a
+  sub-MDE interaction.
+
+Decision table:
+
+- F6 supported at all three STMN2 levels and F7/F8 not supported: H5 is robust in this scope.
+- An interaction is supported: H5 is conditional. Name the condition and narrow the README claim.
+- F6 fails at STMN2 0.80: track repair substitutes for brake release at high STMN2.
+- F6 fails at 1000 or 3000 um: record the length boundary.
+- F6 fails at 3000 um in ATP-only but recovers under PCr: hand the question to Phase 30A rather than
+  calling it a length failure.
+
+Run and record:
+
+- Commit `HYPOTHESES.md` v5 alone before the run, with the seed block, family definitions, MDE
+  targets, and decision table.
+- Start the server and post the stage:
+  `POST /api/eda/scope-grid` with
+  `{"stage":"h5-core","seeds":64,"base_seed":801,"duration_s":120}`.
+- Run golden, then the 1152-run job. Record run id, wall time, and step count.
+- Append `RESULTS.md`, `VALIDATION.md`, `METHODS.md`, all six trackers, and update README/BIO_CONTEXT
+  if the claim narrows.
+- Bump to `0.3.0`, tag, and release after merge.
+
+### Phase 30: Falsification battery
+
+Pre-registration: commit a v6 amendment to `HYPOTHESES.md` with the four sub-experiments, families
+F9 to F12, seeds 865-960, MDE targets, and fallback rules before any run. Each sub-experiment is a
+separate job and a separate family. 30A, 30B, and 30C use seeds 865-928 (64); 30D uses seeds
+929-960 (32).
+
+30A Energy context:
+
+- STMN2 0.10, ALS-like brake, 3000 um, parking desert (`demand_stop_prob` 0.30,
+  `demand_zone_um` 100), 800 mitochondria, 120 s.
+- Docking on/off x energy ATP-only / finite PCr (capacity 30, shuttle 1, decay 0.01) /
+  glycolysis (`glycolysis_rate` 1.5).
+- 6 cells x 64 = 384 runs.
+- F9 energy interaction: docking effect under PCr minus ATP-only, and under glycolysis minus
+  ATP-only (2). Target MDE 2.0.
+- Decision: if an energy arm removes the docking effect, H5 is energy-conditional. If the effect
+  persists in all three, H5 is robust to the energy context.
+
+30B Density:
+
+- STMN2 0.10, ALS-like brake, 2000 um, ATP-only, 120 s.
+- Docking on/off x `mito_count` 800, 1600, 2720 (density 0.50, 1.00, 1.70 per lane per 10 um).
+- 6 cells x 64 = 384 runs. The 2720 arm is the published-density target.
+- F10 density interaction: docking effect at 1600 and 2720 minus the 800 effect (2). Target MDE
+  2.0. If 2720 exceeds the wall-time budget, use 2400 and record 1.50 as the highest tested level;
+  do not silently lower the claim.
+
+30C Duration:
+
+- Reference ALS-like, STMN2 0.10, 2000 um, ATP-only, 800 mitochondria.
+- Docking on/off x duration 120 and 240 s.
+- 4 cells x 64 = 256 runs.
+- F11 duration interaction: docking effect at 240 minus 120 s (1). Target MDE 2.0.
+- Decision: if the effect shrinks to inside the MDE by 240 s, record a time boundary.
+
+30D Mechanism ablations (exploratory):
+
+- Reference ALS-like, STMN2 0.10, 2000 um, ATP-only, 120 s.
+- Docking on/off x ablation: none, no breakage (`break_threshold` 1000), no activity
+  (`activity_stop_prob` 0), no stress damage (`stress_track_damage` 0, `stress_mito_damage` 0),
+  no fission/fusion (`fission_rate` 0, `fusion_rate` 0).
+- 10 cells x 32 = 320 runs.
+- F12 docking effect in each ablation (4 exploratory contrasts). Report effect sizes and CIs; do
+  not promote to a confirmation claim in this phase.
+- Decision: if H5 disappears under one ablation, name that mechanism as a dependency. Do not
+  remove the feature without a separate model phase.
+
+### Phase 31: H1 threshold discovery and confirmation
+
+Pre-registration v7a: commit the discovery design, the selection rule, and seeds 961-992 before the
+discovery run. Pre-registration v7b: after discovery, commit the selected STMN2 levels, the
+confirmation families, and seeds 993-1120 before the confirmation run. The selection rule must not
+change between the two commits.
+
+Discovery (exploratory, seeds 961-992, 32 each):
+
+- STMN2 0.05, 0.10, 0.20, 0.35, 0.50, 0.65, 0.80, 0.95.
+- Three brake arms at each STMN2: ALS-like (anchor 0.95, release 0.02), Release (anchor 0.05,
+  release 0.80), Dual-like (anchor 0.20, release 0.40). STMN2 is set by the grid level in every arm;
+  the preset's own STMN2 value is overridden.
+- 2000 um, ATP-only, 800 mitochondria, 120 s.
+- 8 x 3 x 32 = 768 runs.
+- Primary discovery statistic: paired Dual-like minus Release at each STMN2, with a 95% interval.
+- Selection rule, frozen before the run: choose the lowest STMN2 where the dual-minus-release
+  interval excludes zero and the mean is at least 1.5 ATP. If no level qualifies, H1 is not
+  supported in this range and the confirmation does not run.
+
+Confirmation (seeds 993-1120, 128 each):
+
+- Take the selected STMN2 and its two neighboring grid levels (3 levels). If the selected level is
+  at 0.05 or 0.95, use the two levels on the available side instead. Run Dual-like and Release at
+  each level, 2,000 um, ATP-only, 800 mitochondria, 120 s.
+- Up to 3 levels x 2 arms x 128 = 768 runs.
+- F13 H1 threshold confirmation: dual minus release at each level (2 or 3 contrasts, depending on
+  the edge). Target MDE 1.0 ATP.
+- Decision: if the selected level has an adjusted interval excluding zero above the MDE, H1 is
+  conditionally supported below a STMN2 boundary. If not, H1 remains unresolved or is falsified
+  in this range. Do not generalize beyond the tested levels.
+
+### Phase 32: Replication and external calibration
+
+Pre-registration: commit a v8 amendment with the replication seeds, the H5 and H1 replication
+rules, and the calibration checks before any run.
+
+Replication:
+
+- Repeat Phase 29 Stage A on seeds 1121-1184 (64): 18 cells x 64 = 1152 runs.
+- Repeat the Phase 31 confirmation on seeds 1185-1312 (128): up to 3 levels x 2 arms x 128 = 768
+  runs.
+- Re-run the 9 x 9 x 10 phase map on seeds 1-10 for calibration, 810 runs.
+- F14 replication: the three Phase 29 STMN2 main effects, 64 seeds. H5 replicates if all three
+  are positive with adjusted intervals excluding zero and the effect is not reversed.
+- H1 boundary replicates if the confirmed level is within one grid step of the Phase 31 result.
+
+External calibration checks:
+
+- Healthy stationary fraction versus the published 0.62; the model records 0.615.
+- ALS-like stationary fraction; docking-off stationary fraction.
+- Motor speed regimes within the published 0.3 to 1.0 um/s band.
+- Density 0.50 versus the published 1.7; Phase 30B is the causal test, this is the audit.
+- If a calibration check fails, record it as a model limitation. Do not adjust parameters after
+  the pre-registration; a parameter change requires a new model phase and a new golden gate.
+
+### Scope-grid implementation
+
+Build one reusable contrast-grid contract in `internal/dashboard/scopegrid.go`:
+
+- `ScopeStage` enum: `h5-core`, `energy`, `density`, `duration`, `ablation`, `threshold-discovery`,
+  `threshold-confirm`, `replication`.
+- `ScopeGridRequest(stage, seeds, baseSeed, durationS) DemoRequest`.
+- `ScopeCell`: stage, label, config, dock rate, STMN2, length, energy key, mito count, demand
+  zone, duration, ablation, `sim.CellStats`, `EDAQuantiles`, verdict.
+- `ScopeEffect`: family, label, A/B config, `PairedEffect` fields.
+- `ScopeResult`: stage, seeds, runs, threshold, cells, effects, decisions, MDE.
+- `SummarizeScope`: group by config, build paired effects between the declared A/B cells within a
+  family, apply Holm, exclude zero-variance contrasts, and compute family MDE.
 - CSV and Markdown writers with the full cell table and the effect table.
 
-Add:
+Run store:
 
-- `GET/POST` routes: `POST /api/eda/dock-grid`, `GET /api/eda/dock-grid/latest`,
-  `GET /api/runs/{id}/dock-grid.csv`, `GET /api/runs/{id}/dock-grid.md`.
-- `RunKindDockGrid`, `SavedRun.DockGrid`, `hashPayload` field, `summaryOf` case, `SaveDockGrid`,
-  and `demo.go` finish and save dispatch.
-- Schema bump to v3 with a migration test: v1 and v2 records load with `DockGrid` nil and remain
-  valid, without fabricated data.
-- Explore tab "Scope" chip and panel: start form (seeds 32, base seed 801, duration 120), progress,
-  cancel, three heatmaps (one per length; x = STMN2, y = energy; cell = docking-off minus on ATP
-  effect), full table, CSV and Markdown links, empty/loading/error states.
-- `scripts/dashboard_smoke.sh` check for the new endpoint and saved run.
-- `scripts/dashboard_uat.cjs` coverage for the Scope panel, heatmap, table, CSV, mobile, and no
-  console errors.
+- Add `RunKindScopeGrid`, `SavedRun.ScopeGrid`, `hashPayload` field, `contentHash` mapping,
+  `summaryOf` case, `SaveScopeGrid`, and the `demo.go` finish and save dispatch.
+- Bump `RunSchemaVersion` to 3 and migrate v1 and v2 records with `ScopeGrid` nil. Test that old
+  records remain valid and no data is fabricated.
 
-Done when: request-shape, job, effect, store, migration, CSV, and API tests pass, and the panel is
-wired with no dead controls.
+API and UI:
 
-### 29.4 Run and record
+- `POST /api/eda/scope-grid` with a stage field; `GET /api/eda/scope-grid/latest`.
+- `GET /api/runs/{id}/scope-grid.csv` and `.md`.
+- Explore "Scope" chip and panel with a stage selector. Only implemented stages are shown; do not
+  ship disabled or coming-soon stages.
+- For `h5-core`, render a heatmap with x = STMN2, y = length, cell = docking-off minus on ATP,
+  plus the cell table and effect table. For later stages, render the stage's primary contrast.
+- Empty, loading, error, completed, saved-run, CSV, and Markdown states.
+- Extend `demoResultSample` to fill `BreakFraction`, `ActivityState`, and `DockedCount` from
+  `DemoResult`; the current function leaves them at zero. Add a test for the mapping.
 
-- Run `bash scripts/golden_check.sh` immediately before the run. If it fails, stop.
-- Run the 1728-run grid on seeds 801 to 832. Record run id, wall time, and step count.
-- Append a `RESULTS.md` "H5 scope" section, a `VALIDATION.md` block, a `METHODS.md` v5 section, and
-  the phase record in all six trackers.
-- Update the README primary claim to the scope result. If H5 is conditional, state the condition
-  in the first paragraph and in the dashboard About tab.
-- Update `.kilo/BIO_CONTEXT.md` if the scope changes the supported claim.
+Tests and mutation:
 
-Done when: the decision table is written with adjusted intervals and MDE, and every claim names
-its seed block and evidence class.
+- Request shape: Stage A is 18 cells x 64 = 1152 steps.
+- Cap: every stage builder stays at or below `demoMaxSteps` 2500; add `TestScopeGridFitsDemoCap`.
+- Job: 18 cells, correct n, correct run label.
+- Effects: F6/F7/F8 values from synthetic seeds; zero-variance exclusion.
+- Store: schema v3 migration, save/load, content hash, summary count.
+- CSV/Markdown headers and decision rows.
+- UI: stage selector, start, progress, cancel, heatmap, table, CSV/MD, empty/loading/error.
+- Mutation proofs: remove the A/B pair and watch the effect test fail; remove the zero-variance
+  guard and watch the degenerate test fail.
 
-### 29.5 Gates and release
+Gates:
 
-- `bash scripts/verify.sh`, smoke, UAT, race, build.
-- Bump `internal/version` and Makefile to `0.3.0`, run `make build && ./bin/als-sim -version`,
-  commit, and open a Draft PR.
-- After merge: tag `v0.3.0` and create the GitHub release with the H5 scope decision.
+- `gofmt -l .`, `go vet ./...`, `go test ./...`, `go test -race ./...`,
+  `CGO_ENABLED=0 go build ./...`.
+- `bash scripts/golden_check.sh` before every evidence run.
+- `bash scripts/verify.sh`, `bash scripts/dashboard_smoke.sh`, `bash scripts/dashboard_uat.sh`.
+- CI must be green before merge.
+
+### Program release order
+
+1. Phase 29 branch `feat/phase29-h5-scope`: scope-grid infrastructure, Stage A, pre-registration,
+   run, docs. Merge, tag `v0.3.0`, release.
+2. Phase 30 branch `feat/phase30-falsification`: Stages B, pre-registration, four jobs, docs. Merge,
+   tag `v0.3.1`, release.
+3. Phase 31 branch `feat/phase31-h1-threshold`: Stage C discovery and confirmation, docs. Merge,
+   tag `v0.4.0`, release.
+4. Phase 32 branch `feat/phase32-replication`: replication and calibration audit. Merge, tag
+   `v0.4.1`, release.
+
+Each phase gets a new pre-registration commit before its first run. A phase that finds a model bug
+stops and returns to a model phase; it does not patch the model inside the analysis branch.
+
+### Program verification ledger
+
+| Deliverable | Command | Expected | Observed |
+|---|---|---|---|
+| Phase 29 pre-registration | `git log -1 --format=%H -- HYPOTHESES.md` | v5 commit before run | TODO |
+| Phase 30 pre-registration | `git log -1 --format=%H -- HYPOTHESES.md` | v6 commit before 30A | TODO |
+| Phase 31 discovery pre-registration | `git log -1 --format=%H -- HYPOTHESES.md` | v7a before discovery | TODO |
+| Phase 31 confirmation pre-registration | `git log -1 --format=%H -- HYPOTHESES.md` | v7b before confirmation | TODO |
+| Phase 32 pre-registration | `git log -1 --format=%H -- HYPOTHESES.md` | v8 before replication | TODO |
+| Scope request shape | `go test ./internal/dashboard -run TestScopeGridRequestShape` | 18 cells x 64 | TODO |
+| Scope job | `go test ./internal/dashboard -run TestScopeGridJob` | 18 cells, n=64 | TODO |
+| Scope effects | `go test ./internal/dashboard -run 'TestScopeGridEffects|TestScopeGridDecisions'` | F6/F7/F8 | TODO |
+| Store migration | `go test ./internal/dashboard -run 'TestRunStoreMigration|TestScopeGridSaved'` | v3 migration | TODO |
+| CSV and report | `go test ./internal/dashboard -run TestScopeGridExport` | headers and rows | TODO |
+| Phase 29 run | 1152-run job | run id, wall time, seed block 801-864 | TODO |
+| Golden | `bash scripts/golden_check.sh` | ok before run | TODO |
+| Full gate | `bash scripts/verify.sh` | `verify: ok` | TODO |
+| Smoke | `bash scripts/dashboard_smoke.sh` | `dashboard smoke: ok` | TODO |
+| UAT | `bash scripts/dashboard_uat.sh` | `dashboard uat: ok` | TODO |
+| Phase 29 release | `gh release view v0.3.0` | release with scope decision | TODO |
+| Phase 30 gates | four jobs plus verify/smoke/UAT | all green; decision log | TODO |
+| Phase 31 gates | discovery and confirmation plus verify/smoke/UAT | all green; boundary decision | TODO |
+| Phase 32 gates | replication and calibration plus verify/smoke/UAT | all green; replication decision | TODO |
+
+### Program risks
+
+- **Multiple testing.** Each family is pre-declared and Holm-corrected. Do not add post hoc
+  contrasts to a family.
+- **Interaction power.** If the realized interaction MDE is larger than the target, report it and
+  do not claim a smaller effect.
+- **Energy arms are inert.** The parking desert is the only context where PCr is expected to
+  matter; a null energy interaction is a result, not a failed run.
+- **Density runtime.** The 2720-mitochondria arm is heavier. If a two-seed pilot exceeds the
+  wall-time budget, use 2400 and record 1.50 as the highest tested density.
+- **H1 discovery HARKing.** Freeze the selection rule before the discovery run. The confirmation
+  uses new seeds and the same rule.
+- **No model changes after pre-registration.** A bug stops the phase.
+- **No clinical claims.** Every result is a model observation with a seed block and an MDE.
 
 ## Target files
 
@@ -331,17 +544,17 @@ its seed block and evidence class.
 |---|---|---|
 | `.kilo/plans/1796800000000-phase22-breakage-plan.md` | 28 | Port the PR #25 observed ledger. |
 | `.kilo/work/PLAN.md`, `PROGRESS.md`, `ISSUES.md`, `OPTIMIZATIONS.md` | 28 | Append closeout, rebaseline, docs, release. |
-| `README.md` | 28, 29 | Current claims, phase map, About-level copy, status, API, limits. |
-| `RESULTS.md`, `VALIDATION.md`, `METHODS.md`, `CALIBRATION.md`, `HYPOTHESES.md` | 28, 29 | Current index, v4 methods, Phase 28 rebaseline, v5 pre-registration and scope. |
-| `.kilo/BIO_CONTEXT.md` | 28, 29 | Seven-view dashboard contract, parameter rows, functional forms, current claim. |
+| `README.md` | 28, 29 to 32 | Current claims, phase map, About-level copy, status, API, limits, program results. |
+| `RESULTS.md`, `VALIDATION.md`, `METHODS.md`, `CALIBRATION.md`, `HYPOTHESES.md` | 28, 29 to 32 | Current index, v4 methods, Phase 28 rebaseline, v5 pre-registration, each phase's decision log. |
+| `.kilo/BIO_CONTEXT.md` | 28, 29 to 32 | Seven-view dashboard contract, parameter rows, functional forms, current claim. |
 | `AGENTS.md` | 28 | Architecture and quality table additions. |
-| `internal/dashboard/web/index.html` | 28, 29 | About truth-up, Scope panel. |
-| `internal/dashboard/web/app.js`, `styles.css` | 29 | Scope panel rendering, heatmap, states. |
-| `internal/dashboard/dockgrid.go`, `dockgrid_test.go` | 29 | New job, summarizer, CSV, Markdown. |
+| `internal/dashboard/web/index.html` | 28, 29 to 32 | About truth-up, Scope panel and stage selector. |
+| `internal/dashboard/web/app.js`, `styles.css` | 29 to 32 | Scope panel rendering, heatmaps, tables, states. |
+| `internal/dashboard/scopegrid.go`, `scopegrid_test.go` | 29 to 32 | Reusable contrast grid, stage builders, effects, CSV, Markdown. |
 | `internal/dashboard/runstore.go`, `runstore_test.go` | 29 | Run kind, schema v3 migration. |
-| `internal/dashboard/demo.go`, `api.go`, `server.go` | 29 | Finish/save dispatch and routes. |
-| `scripts/dashboard_smoke.sh`, `scripts/dashboard_uat.cjs` | 29 | Scope coverage. |
-| `internal/version/version.go`, `Makefile` | 29 | Bump to 0.3.0. |
+| `internal/dashboard/demo.go`, `api.go`, `server.go` | 29 to 32 | Sample mapping, finish/save dispatch, stage routes and exports. |
+| `scripts/dashboard_smoke.sh`, `scripts/dashboard_uat.cjs` | 29 to 32 | Scope coverage for each stage. |
+| `internal/version/version.go`, `Makefile` | 29 to 32 | Version bumps and release tags. |
 
 ## Verification ledger
 
@@ -362,25 +575,13 @@ Rows start as TODO and must hold observed output before the phase is called done
 | Full gate | `bash scripts/verify.sh` | `verify: ok` | `verify: ok` |
 | Smoke | `bash scripts/dashboard_smoke.sh` | `dashboard smoke: ok` | `dashboard smoke: ok` |
 | Browser UAT | `bash scripts/dashboard_uat.sh` | `dashboard uat: ok`, no console errors | `dashboard uat: ok` |
-| Release | `gh release view v0.2.0` | release exists with notes | TODO after merge |
-| Repo About | `gh repo view --json description,repositoryTopics` | updated description and topics | TODO after merge |
+| Release | `gh release view v0.2.0` | release exists with notes | `v0.2.0` published 2026-12-08 |
+| Repo About | `gh repo view --json description,repositoryTopics` | updated description and topics | topics set: als, amyotrophic-lateral-sclerosis, axon-transport, mitochondria, stmn2, snph, computational-biology, go, simulation |
 
-### Phase 29
+### Phase 29 to 32
 
-| Deliverable | Command | Expected | Observed |
-|---|---|---|---|
-| Pre-registration first | `git log -1 --format=%H -- HYPOTHESES.md` | v5 commit before run | TODO |
-| Request shape | `go test ./internal/dashboard -run TestDockGridRequestShape` | 54 cells x seeds steps | TODO |
-| Job | `go test ./internal/dashboard -run TestDockGridJob` | 54 cells, correct n | TODO |
-| Effects and decisions | `go test ./internal/dashboard -run 'TestDockGridEffects|TestDockGridDecisions'` | F6/F7/F8 values | TODO |
-| Store and migration | `go test ./internal/dashboard -run 'TestRunStoreMigration|TestDockGridSaved'` | v3 migration, saved run | TODO |
-| CSV and report | `go test ./internal/dashboard -run TestDockGridExport` | headers and decision rows | TODO |
-| Grid run | 1728-run job | completed; run id and wall time recorded | TODO |
-| Full gate | `bash scripts/verify.sh` | `verify: ok` | TODO |
-| Smoke | `bash scripts/dashboard_smoke.sh` | `dashboard smoke: ok` | TODO |
-| Browser UAT | `bash scripts/dashboard_uat.sh` | `dashboard uat: ok` | TODO |
-| Version | `make build && ./bin/als-sim -version` | `0.3.0 (commit ..., built ...)` | TODO |
-| Release | `gh release view v0.3.0` | release exists with scope decision | TODO |
+Use the program verification ledger above. It is the single ledger for the scientific program. Do
+not keep a second copy here.
 
 ## UAT states to check
 
@@ -390,8 +591,9 @@ Rows start as TODO and must hold observed output before the phase is called done
   glycolysis ATP, and mean lactate cards render and update.
 - Config and sweep: the current 9 x 9 x 10 run completes; heatmap mean and survival modes; boundary
   table with intervals; summary and per-run CSV.
-- Explore Scope panel: empty, loading, error, and completed states; three heatmaps; table; CSV and
-  Markdown; cancel.
+- Explore Scope panel: empty, loading, error, and completed states; stage selector; H5 core
+  heatmap (STMN2 x length, docking effect); cell and effect tables; CSV and Markdown; cancel.
+  Later stages add their own primary contrast, not dead or coming-soon options.
 - Mobile 390 x 844: no overflow or clipped cards.
 - Keyboard: tabs, About toggle, Scope controls reachable by Tab with a visible focus ring.
 - No browser console errors.
@@ -413,29 +615,32 @@ Rows start as TODO and must hold observed output before the phase is called done
 
 ## Out of scope
 
-- Re-testing H1 on new seeds.
-- Per-cargo SNPH heterogeneity and spatial docking gradients. These are Phase 30 candidates.
-- New engine mechanisms, new observables beyond the H5 scope cell, or parameter retuning.
+- Re-testing the frozen v1 to v4 blocks. Phase 31 tests a new threshold hypothesis on new seeds.
+- Per-cargo SNPH heterogeneity and spatial docking gradients. These are later candidates.
+- New engine mechanisms, new observables beyond the scope cells, or parameter retuning.
 - Clinical claims, patient data, cloud deployment, auth, and GPU work.
-- Rewriting or pooling the v1-v4 confirmation blocks.
+- Rewriting or pooling the v1 to v4 confirmation blocks.
 
 ## Open questions with defaults
 
-1. Phase map resolution: 9 x 9 x 10 versus 5 x 5 x 10. Default: 9 x 9 x 10, because the docked
-   model changed the boundary and 810 runs fit the 60 s budget.
-2. Release tag: `v0.2.0`. Default: yes, matching the current code version.
-3. PR #25: close or rebase. Default: port and close, because it conflicts and main has moved four
-   phases past it.
-4. Phase 29 seed block: 801 to 832. Default: yes, 32 seeds, subject to the pre-declared power rule.
-5. Phase 29 energy arms: ATP-only, finite PCr, glycolysis 1.5. Default: yes.
-6. Phase 29 dose response: exploratory only. Default: yes, 10 seeds at the reference cell.
+1. Program staging: four phases, each with its own pre-registration. Default: yes.
+2. Phase 29 seed block: 801 to 864, 64 seeds. Default: yes, for the interaction MDE target.
+3. Phase 30A energy context: parking desert at 3000 um. Default: yes, because PCr is inert at the
+   15 um demand zone.
+4. Phase 30B density levels: 800, 1600, 2720. Default: yes, with a 2400 fallback if the 2720 arm
+   breaks the wall-time budget.
+5. Phase 31 confirmation: 128 seeds per arm and a 1.0 ATP MDE target. Default: yes.
+6. Extend `demoResultSample` to the three missing observables. Default: yes, required for the
+   ablation and calibration tables.
 
 ## Merge order
 
-1. Phase 28 docs and rebaseline PR. Merge to `main`.
-2. Tag and release `v0.2.0`, update repository About.
-3. Phase 29 pre-registration and implementation PR. Merge to `main`.
-4. Tag and release `v0.3.0`.
+1. Phase 28 docs and rebaseline. Merged, `v0.2.0` tagged.
+2. Demo readiness. Merged as PR #32.
+3. Phase 29 H5 core scope. Merge, tag `v0.3.0`.
+4. Phase 30 falsification battery. Merge, tag `v0.3.1`.
+5. Phase 31 H1 threshold. Merge, tag `v0.4.0`.
+6. Phase 32 replication and calibration. Merge, tag `v0.4.1`.
 
 ## Phase 28.9 Demo Readiness 2026-12-08
 
@@ -605,8 +810,8 @@ Done when: `gh release view v0.2.0` shows the release and the demo branch is mer
 | JS syntax | `node --check internal/dashboard/web/app.js` | ok | ok |
 | Rehearsal | two timed click-throughs | under 6 min, screenshots in `output/demo/` | two UAT click-throughs; second 162 s; screenshots copied |
 | CI | `gh pr checks` | verify pass, GitGuardian pass | verify pass 2m6s and 2m36s; GitGuardian pass |
-| Release | `gh release view v0.2.0` | release exists | TODO after merge |
-| Repo About | `gh repo view --json description,repositoryTopics` | updated | TODO after merge |
+| Release | `gh release view v0.2.0` | release exists | `v0.2.0` published 2026-12-08 |
+| Repo About | `gh repo view --json description,repositoryTopics` | updated | topics set |
 
 ### Risks and stop conditions
 
@@ -619,9 +824,10 @@ Done when: `gh release view v0.2.0` shows the release and the demo branch is mer
 - **No browser available for rehearsal.** Mark the rehearsal un-runnable and do not claim a clean
   click-through.
 
-### Out of scope
+### Out of scope (for demo readiness)
 
-- Phase 29 H5 scope grid and its pre-registration.
+- The scientific program was out of scope for demo readiness. It is now the active work in the
+  section above.
 - Engine, biology, or parameter changes.
 - New dashboard features beyond the demo copy and paired effect.
 - Clinical claims and patient data.
