@@ -1,0 +1,70 @@
+# Calibration Audit 2026-12-08
+
+Every ALS parameter is listed below with its model default, its evidence class (as shown in the
+Validation tab), the published anchor found for it, and the gap that keeps it out of a stronger
+class. The audit rule is the one in `.kilo/BIO_CONTEXT.md`: a parameter moves up a class only when
+a specific published value and unit are recorded in the source note.
+
+Class ladder: `literature_range` (published value/range) > `reference_informed` (named mechanism,
+value not measured) > `model_proxy` (authored proxy in model units) > `output_unit` (ATP
+bookkeeping) / `configuration_range` (setup geometry). No entry is validated biology.
+
+## Parameters with a published anchor (literature_range)
+
+| Parameter | Default | Published anchor | Source |
+|---|---|---|---|
+| `stmn2` | 0.35 (about 65% depletion) | STMN2 mRNA reduced about 50-85% after TDP-43 knockdown in human motor neurons; the 0.35 baseline sits inside that range | Klim et al. 2019 Nat Neurosci 22:167-179; Melamed et al. 2019 Nat Neurosci (PMC6348009) |
+| `snph_anchor` | 0.62 | 38 +/- 16% of axonal mitochondria motile, so the stationary pool is about 62%; snph deletion raises motile to 76 +/- 20%. Default moved 0.60 to 0.62 to match | Kang et al. 2008 Cell 132:762-773 |
+| `kinesin_fast` | 0.77 um/s | KIF5A single-motor 0.45 +/- 0.11 um/s; kinesin-1 gliding 0.73-0.88 um/s; processive range 0.1-1.0 um/s | EMBO J 2022 (PMC9346498); Ebbing et al. 2008 Hum Mol Genet; kinesin-1 review 2021 |
+| `kinesin_slow` | 0.36 um/s | Motile mitochondrial pool 0.2-2.0 um/s, average 0.5 +/- 0.4 um/s | Kang 2008 Cell; review PMC7572491 |
+| `dynein_fast` | 0.77 um/s | Shares the kinesin gliding range; dynein drives retrograde mitochondrial transport in the same pool | Ebbing 2008; Kang 2008 |
+| `dynein_slow` | 0.36 um/s | Retrograde velocity in the 0.2-2.0 um/s motile pool | Kang 2008; review PMC7572491 |
+
+## Reference-informed parameters (named mechanism, value not measured)
+
+| Parameter | Default | Reference note |
+|---|---|---|
+| `track_catastrophe` | 0.005 1/s | No measured catastrophe rate in per-bin units; starting target only. |
+| `track_repair` | 0.010 1/s | Track regrowth rate not measured in these units. |
+| `motor_atp_cost` | 0.02 ATP/s | Kinesin hydrolyzes 1 ATP per 8 nm step (standard chemomechanical coupling); at 0.77 um/s that is about 96 ATP/s per active motor. This parameter is the model's aggregate share, not a per-step count. |
+| `fission_rate` / `fusion_rate` | 0.02 1/s | Published per-organelle event rates: 0.023 +/- 0.003 events per mitochondrion per minute (Safiulina and Kaasik 2013 PLoS Biol 11:e1001755), about 0.05 per minute in axons (Yu et al. 2016 Sci Rep 6:18981), about 5 fusion-fission cycles per hour (Twig et al. 2008 BBA 1777:1248). The model rate is a per-tick attempt probability, so observed event counts exceed the per-organelle rates; kept as a calibration target. |
+| `fusion_rescue` | 0.1 | Complementation on fusion is real (Twig 2008); the numeric bonus is a model target. |
+| `health_decay` | 0.002 1/s | kd from the mitofusion reference (lenafabr/mitofusion); not independently measured. |
+| `atp_diffusion` | 5 bin^2/s (125 um^2/s) | Measured intracellular ATP diffusion: 52-83 um^2/s in cardiomyocytes (Vendelin 2008 Am J Physiol 295:C1302), about 120 um^2/s for ATP-Cy3B in A549 cytoplasm (2023), estimated 500 um^2/s for neuronal ATP (de Graaf et al. 2000). The model value sits inside the range. |
+| `pcr_diffusion` | 10 bin^2/s (250 um^2/s) | Published neuronal phosphocreatine diffusion about 640 um^2/s (de Graaf et al. 2000); the model proxy is lower. |
+
+## Model proxies (no measured value exists in these units)
+
+`snph_release` (release kinetics not measured; Kang 2008 shows immobilization, not rates),
+`recycle_threshold`, `demand_stop_prob`, `demand_restart`, `demand_zone_um` (set to one ATP decay
+length, about 16 um), `break_threshold` (cargo per bin; the cytosim_MT_breaking reference uses a
+50 pN force threshold, which is not convertible to cargo counts), `motor_attach`, `motor_detach`,
+all `stress_*` (arbitrary a.u. field), `fission_health`, `fusion_distance` (about 1 in 14
+mitochondrial contacts fuse, Safiulina 2013; 5 um is a contact-reach proxy), `mito_size_max`,
+`dying_back_rate`, `spawn_rate`.
+
+## Output-unit ATP bookkeeping (not convertible to measured flux)
+
+`atp_production` (6.0 ATP/s per mitochondrion; a real organelle produces orders of magnitude more,
+so this is a bookkeeping unit), `atp_decay`, `nmj_demand`, `nmj_survival_threshold` (model survival
+definition, not a clinical threshold).
+
+## Configuration ranges (setup, not measurements)
+
+`axon_length` (1000-5000 um), `lanes` (1-16), `mito_count` (100-5000). Measured axonal
+mitochondrial density is about 1.7 +/- 0.4 per 10 um (Kang 2008), about 340 over 2000 um; the
+model runs 800 (100 per lane across 8 lanes) to keep jamming possible, a documented modeling choice.
+
+## Gaps and pending work
+
+1. No measured values exist for the a.u. stress field, the ATP bookkeeping units, `bin^2/s` beyond
+   the conversions above, or `cargo per bin`; these cannot move out of proxy/output/configuration
+   classes by literature alone.
+2. The fission/fusion attempt rates produce more events than published per-organelle frequencies;
+   matching event rates would change the Phase 12c calibration and is a modeling decision, not a
+   parameter swap.
+3. Defaults were changed only where a clean published central value exists: `snph_anchor` 0.60 to
+   0.62. All other defaults already sit inside published ranges or are documented as unmeasurable.
+4. The four-scenario 10-seed rerun that exercises the `snph_anchor` change, the Phase 22
+   load-threshold breakage, and the motor velocity de-compounding fix must run together; until then
+   the numbers in `VALIDATION.md` remain the current calibration.

@@ -237,6 +237,7 @@ func (s *State) Signature() [32]byte {
 	f32(s.Obs.NMJHealth)
 	f32(s.Obs.DyingBack)
 	f32(s.Obs.MeanTrackIntegrity)
+	f32(s.Obs.BreakFraction)
 	f32(s.Obs.JamDensity)
 	f32(s.Obs.MeanMitoHealth)
 	f32(s.Obs.MotorATP)
@@ -247,6 +248,7 @@ func (s *State) Signature() [32]byte {
 	i64(int64(s.Obs.Fissioned))
 	i64(int64(s.Obs.Recycled))
 	i64(int64(s.Obs.Spawned))
+	i64(int64(s.Obs.BreakEvents))
 	var out [32]byte
 	copy(out[:], h.Sum(nil))
 	return out

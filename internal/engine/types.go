@@ -82,6 +82,7 @@ type Observables struct {
 	NMJHealth          float32 `json:"nmj_health"`
 	DyingBack          float32 `json:"dying_back"`
 	MeanTrackIntegrity float32 `json:"mean_track_integrity"`
+	BreakFraction      float32 `json:"break_fraction"`
 	JamDensity         float32 `json:"jam_density"`
 	MeanMitoHealth     float32 `json:"mean_mito_health"`
 	MotorATP           float32 `json:"motor_atp"`
@@ -92,6 +93,7 @@ type Observables struct {
 	Fissioned          int32   `json:"fissioned"`
 	Recycled           int32   `json:"recycled"`
 	Spawned            int32   `json:"spawned"`
+	BreakEvents        int32   `json:"break_events"`
 }
 
 // State is the complete mutable simulation state.
@@ -143,6 +145,7 @@ type Telemetry struct {
 	NMJHealth          float64  `json:"nmj_health"`
 	DyingBack          float64  `json:"dying_back"`
 	MeanTrackIntegrity float64  `json:"mean_track_integrity"`
+	BreakFraction      float64  `json:"break_fraction"`
 	JamDensity         float64  `json:"jam_density"`
 	MeanMitoHealth     float64  `json:"mean_mito_health"`
 	MotorATP           float64  `json:"motor_atp"`
@@ -157,5 +160,6 @@ type Telemetry struct {
 	MitoCount          int      `json:"mito_count"`
 	Recycled           int      `json:"recycled"`
 	Spawned            int      `json:"spawned"`
+	BreakEvents        int      `json:"break_events"`
 	Metrics            []Metric `json:"metrics,omitempty"`
 }
