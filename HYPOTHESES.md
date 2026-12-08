@@ -172,3 +172,86 @@ families historical; v3 is the only current-claims source.
 - A decision log is recorded before the run: rule, seed block, thresholds, families, and each
   decision with its evidence. The v3 outcomes in RESULTS.md are flagged as the current claims;
   v1 and v2 stay on record as historical and are never merged with v3.
+
+## Amendment 2026-12-08: confirmation v4 on the docked model
+
+Append-only. Written before any v4 run. The Phase 25 model adds mid-axon SNPH docking
+(`snph_dock_rate` 0.27 1/s) and reproduces the measured stationary pool. The engine commit that
+adds this amendment is the frozen v4 model. v1, v2, and v3 stay on record as historical and are
+never merged with v4.
+
+### Held-out design
+
+- Primary endpoint: mean distal NMJ ATP at 120 s. Secondary: survival fraction (mean ATP at least
+  1.50 and mean NMJ health at least 0.50) and mean NMJ health.
+- F1 seed block: 401 to 710, 310 seeds per cell. Horizon F2, grid F3, and docking ablation F5 use
+  seeds 401 to 410 only, to keep the run bounded. Common seeds hold within every comparison.
+- Power check, run on the Phase 25 model before this amendment: the maximum F1 paired-difference
+  SD across the five contrasts is 4.384, so the F1 MDE is 6.167 ATP at n = 10, 3.282 at n = 30,
+  1.006 at n = 300, and 0.990 at n = 310. The pre-declared rule is the smallest block, at least
+  10, whose F1 MDE is at most 1.0 ATP; that rule selects 310. The v4 block is therefore powered to
+  detect a 1.0 ATP dual-versus-single difference.
+- Analysis v2 rules are unchanged: a contrast is supported only when its paired mean difference
+  is positive, its Holm-adjusted p is below 0.05, and its adjusted interval excludes zero;
+  zero-variance contrasts are excluded from their family and reported as not applicable. Cohen's d
+  and the seeded bootstrap interval are corroborative only.
+- A contrast inside its family MDE is recorded as unresolved, not as evidence of absence.
+
+### Declared families
+
+| Family | Contrasts | Size | Seeds |
+|---|---|---|---|
+| F1 scenario effects | Release minus ALS-like; Dual rescue minus ALS-like; Dual rescue minus Release; STMN2 rescue minus ALS-like; Dual rescue minus STMN2 rescue | 5 | 310 |
+| F2 horizon supply | Finite PCr minus ATP-only at 1000, 2000, and 3000 um | 3 | 10 |
+| F3 grid shuttle | Shuttle 0.5 minus 0.2 in the ALS-like grid at capacity 30 | 3 | 10 |
+| F5 docking ablation | Docking on minus docking off under ALS-like | 1 | 10 |
+
+### H1 (primary goal)
+
+Combination outperforms either single intervention. This requires both dual-minus-release and
+dual-minus-STMN2-rescue to be positive with Holm-adjusted intervals excluding zero. The
+dual-minus-ALS-like and single-minus-ALS-like contrasts are reported as context but are not part
+of the support condition. A single intervention beating the combination with an adjusted interval
+excluding zero is a falsification, not an unresolved result.
+
+### H2 (horizon)
+
+Finite PCr supply improves distal ATP in the parking-desert setup relative to ATP-only at the same
+axon length. Family F2, three lengths, Holm within the family.
+
+### H3 (shuttle rate, exploratory)
+
+A higher PCr shuttle rate improves distal ATP in the ALS-like grid. Family F3 is exploratory and
+does not enter the goal decision.
+
+### H5 (docking mechanism)
+
+Mid-axon docking is the mechanism that creates the persistent pool and its roadblocks.
+
+- H5a, one-sided: jam density with docking on is greater than with docking off under ALS-like.
+- H5b, two-sided: distal ATP with docking on differs from docking off under ALS-like. The ATP
+  contrast is family F5, Holm-adjusted with one test, and supported when the adjusted interval
+  excludes zero.
+- H5 is supported only when both H5a and H5b hold. H5a is a directional mean comparison; H5b uses
+  the analysis-v2 interval rule. A failure of either part is reported as unresolved.
+
+### Goal decision table
+
+- H1 supported: keep the combination goal. The primary claim is that dual rescue beats either
+  single intervention.
+- H1 unresolved (inside the MDE or adjusted intervals crossing zero): adopt the strongest
+  supported claim as the primary goal: the H5 docking mechanism if both parts hold, otherwise H2
+  finite PCr. Rewrite the goal in README.md and .kilo/BIO_CONTEXT.md. Do not re-test H1 on the
+  same or additional seeds in this phase.
+- H1 falsified: record the falsification and rewrite the goal to the supported single
+  intervention or mechanism. Do not delete the v4 result.
+- If H1, H5, and H2 are all unresolved, record the goal as unresolved by this instrument and keep
+  the v4 table as the evidence. Do not run another confirmation block in this phase.
+
+### Decision log
+
+The confirmation job records the rule, the seed block, the family MDEs, every contrast with raw
+and adjusted intervals, and each decision with its numerical evidence. The v4 outcomes become the
+current claims only after the run; this amendment and the run are committed separately so the
+pre-registration timestamp is auditable.
+
