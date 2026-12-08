@@ -464,28 +464,6 @@ func qmcMatrix(seed uint64, start, n, dims int, specs []engine.ParamSpec) [][]fl
 	return out
 }
 
-func lhsMatrix(rng *splitmix64, n, dims int, specs []engine.ParamSpec) [][]float64 {
-	out := make([][]float64, n)
-	for i := 0; i < n; i++ {
-		out[i] = make([]float64, dims)
-	}
-	for j := 0; j < dims; j++ {
-		perm := make([]int, n)
-		for i := range perm {
-			perm[i] = i
-		}
-		for i := n - 1; i > 0; i-- {
-			k := int(rng.next() % uint64(i+1))
-			perm[i], perm[k] = perm[k], perm[i]
-		}
-		for i := 0; i < n; i++ {
-			u := (float64(perm[i]) + rng.float()) / float64(n)
-			out[i][j] = specs[j].Min + u*(specs[j].Max-specs[j].Min)
-		}
-	}
-	return out
-}
-
 func sobolIndices(ya, yb []float64, yab [][]float64) (first, total []float64) {
 	n := len(ya)
 	p := len(yab)

@@ -45,7 +45,7 @@ curl -fsS -X POST "$BASE/api/demo" \
   -H 'Content-Type: application/json' \
   -d '{"label":"smoke","steps":[{"label":"Healthy","preset":"baseline","seed":1,"duration_s":1,"pace":0}]}' \
   >"$TMP/demo.json"
-DEMO_ID="$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$TMP/demo.json")"
+DEMO_ID="$(grep -o '"id":"[^"]*"' "$TMP/demo.json" | head -n 1 | sed 's/"id":"//;s/"//')"
 test -n "$DEMO_ID"
 
 demo_done=0
@@ -71,7 +71,7 @@ curl -fsS -X POST "$BASE/api/sweep" \
   -H 'Content-Type: application/json' \
   -d '{"stmn2_min":0.2,"stmn2_max":0.6,"stmn2_steps":3,"snph_min":0.2,"snph_max":0.8,"snph_steps":3,"duration_s":8,"seed":7,"mito_count":200}' \
   >"$TMP/sweep.json"
-ID="$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$TMP/sweep.json")"
+ID="$(grep -o '"id":"[^"]*"' "$TMP/sweep.json" | head -n 1 | sed 's/"id":"//;s/"//')"
 test -n "$ID"
 
 done=0
@@ -117,7 +117,7 @@ curl -fsS -X POST "$BASE/api/eda/ablation" \
   -H 'Content-Type: application/json' \
   -d '{"seeds":1,"base_seed":1,"duration_s":1}' \
   >"$TMP/eda.json"
-EDA_ID="$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$TMP/eda.json")"
+EDA_ID="$(grep -o '"id":"[^"]*"' "$TMP/eda.json" | head -n 1 | sed 's/"id":"//;s/"//')"
 test -n "$EDA_ID"
 
 eda_done=0
@@ -137,7 +137,7 @@ grep -q '"correlations"' "$TMP/eda-status.json"
 eda_run_id=""
 for _ in $(seq 1 40); do
   if curl -fsS "$BASE/api/eda/latest" >"$TMP/eda-latest.json"; then
-    eda_run_id="$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$TMP/eda-latest.json")"
+    eda_run_id="$(grep -o '"id":"[^"]*"' "$TMP/eda-latest.json" | head -n 1 | sed 's/"id":"//;s/"//')"
     if [ -n "$eda_run_id" ]; then
       break
     fi
@@ -157,7 +157,7 @@ echo "pcr grid"
 curl -fsS -X POST "$BASE/api/eda/pcr-grid" \
   -H 'Content-Type: application/json' \
   -d '{"seeds":1,"base_seed":1,"duration_s":1}' >"$TMP/grid.json"
-GRID_ID="$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$TMP/grid.json")"
+GRID_ID="$(grep -o '"id":"[^"]*"' "$TMP/grid.json" | head -n 1 | sed 's/"id":"//;s/"//')"
 test -n "$GRID_ID"
 grid_done=0
 for _ in $(seq 1 120); do
@@ -170,7 +170,7 @@ grep -q '"pcr_grid"' "$TMP/grid-status.json"
 grid_run_id=""
 for _ in $(seq 1 40); do
   if curl -fsS "$BASE/api/eda/pcr-grid/latest" >"$TMP/grid-latest.json"; then
-    grid_run_id="$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$TMP/grid-latest.json")"
+    grid_run_id="$(grep -o '"id":"[^"]*"' "$TMP/grid-latest.json" | head -n 1 | sed 's/"id":"//;s/"//')"
     if [ -n "$grid_run_id" ]; then break; fi
   fi
   sleep 0.5
@@ -184,7 +184,7 @@ echo "horizon"
 curl -fsS -X POST "$BASE/api/eda/horizon" \
   -H 'Content-Type: application/json' \
   -d '{"seeds":1,"base_seed":1,"duration_s":1}' >"$TMP/horizon.json"
-HORIZON_ID="$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$TMP/horizon.json")"
+HORIZON_ID="$(grep -o '"id":"[^"]*"' "$TMP/horizon.json" | head -n 1 | sed 's/"id":"//;s/"//')"
 test -n "$HORIZON_ID"
 horizon_done=0
 for _ in $(seq 1 120); do
@@ -199,7 +199,7 @@ echo "glycolysis"
 curl -fsS -X POST "$BASE/api/eda/glycolysis" \
   -H 'Content-Type: application/json' \
   -d '{"seeds":1,"base_seed":1,"duration_s":1}' >"$TMP/gly.json"
-GLY_ID="$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$TMP/gly.json")"
+GLY_ID="$(grep -o '"id":"[^"]*"' "$TMP/gly.json" | head -n 1 | sed 's/"id":"//;s/"//')"
 test -n "$GLY_ID"
 gly_done=0
 for _ in $(seq 1 120); do
@@ -210,12 +210,25 @@ done
 test "$gly_done" -eq 1
 grep -q '"glycolysis"' "$TMP/gly-status.json"
 grep -q '"cells"' "$TMP/gly-status.json"
+gly_run_id=""
+for _ in $(seq 1 40); do
+  if curl -fsS "$BASE/api/eda/glycolysis/latest" >"$TMP/gly-latest.json"; then
+    gly_run_id="$(grep -o '"id":"[^"]*"' "$TMP/gly-latest.json" | head -n 1 | sed 's/"id":"//;s/"//')"
+    if [ -n "$gly_run_id" ]; then break; fi
+  fi
+  sleep 0.5
+done
+test -n "$gly_run_id"
+curl -fsS "$BASE/api/runs/$gly_run_id/glycolysis.csv" >"$TMP/gly.csv"
+head -n 1 "$TMP/gly.csv" | grep -q 'glycolysis,pcr,scenario'
+curl -fsS "$BASE/api/runs/$gly_run_id/glycolysis.md" >"$TMP/gly.md"
+grep -q 'Glycolysis' "$TMP/gly.md"
 
 echo "confirmation"
 curl -fsS -X POST "$BASE/api/eda/confirmation" \
   -H 'Content-Type: application/json' \
   -d '{"seeds":1,"base_seed":101,"duration_s":1}' >"$TMP/conf.json"
-CONF_ID="$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$TMP/conf.json")"
+CONF_ID="$(grep -o '"id":"[^"]*"' "$TMP/conf.json" | head -n 1 | sed 's/"id":"//;s/"//')"
 test -n "$CONF_ID"
 conf_done=0
 for _ in $(seq 1 120); do

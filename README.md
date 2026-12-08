@@ -136,19 +136,19 @@ release. A cell is one parameter combination, run several times with different s
 
 ## How to read the dashboard
 
-The dashboard has six tabs:
+The dashboard has seven tabs:
 
-1. **Live:** the current axon, kymograph, statistics, and the presenter demo.
+1. **Live simulation:** the current axon, kymograph, statistics, and the four-beat presenter demo
+   with a server-computed evidence line.
 2. **Config and sweep:** parameters, presets, the STMN2 x SNPH sweep, and CSV exports.
-3. **Validation:** calibration, reproducibility, the phase boundary, paired effects, and the
-   report download.
-4. **Explore:** the Phase 13 mechanism ablation. It runs five configurations by four scenarios
-   by up to 20 seeds and reports group means and intervals, seed-paired configuration deltas,
-   distal ATP quantiles, time to threshold, correlations, and CSV and report downloads. The
-   ablation is exploratory and does not change any parameter default.
-5. **Runs:** saved sweeps, comparisons, and ablations, with replay, comparison, delete, and
-   raw CSV.
-6. **Engineering:** the six work trackers.
+3. **Validation:** calibration with evidence classes, reproducibility, the phase boundary with
+   bootstrap intervals, paired effects, and the report download.
+4. **Explore:** mechanism ablation, one-at-a-time sensitivity, global and Sobol sensitivity, the
+   PCr grid, the delivery horizon, the glycolysis 2x2, and the held-out confirmation run.
+5. **Runs:** every saved sweep, comparison, ablation, grid, horizon, glycolysis, and confirmation
+   run, with replay, comparison, delete, and raw CSV.
+6. **About:** what the app shows, in plain language or technical reading level.
+7. **Engineering progress:** the six work trackers.
 
 ### Live simulation
 
@@ -592,6 +592,12 @@ parameter and preset actions, sweeps, and work-doc failures all emit events. The
   `GET /api/demo/{id}/events`, `POST /api/demo/{id}/cancel`
 - `POST /api/eda/ablation`, `GET /api/eda/latest`, `GET /api/runs/{id}/eda.csv`,
   `GET /api/runs/{id}/eda.md`
+- `POST /api/eda/ablation`, `POST /api/eda/pcr-grid`, `POST /api/eda/horizon`,
+  `POST /api/eda/glycolysis`, `POST /api/eda/confirmation`
+- `GET /api/eda/latest`, `GET /api/eda/pcr-grid/latest`, `GET /api/eda/horizon/latest`,
+  `GET /api/eda/glycolysis/latest`, `GET /api/eda/confirmation/latest`
+- `GET /api/runs/{id}/eda.csv`, `/eda.md`, `/pcr-grid.csv`, `/pcr-grid.md`, `/horizon.csv`,
+  `/horizon.md`, `/glycolysis.csv`, `/glycolysis.md`, `/confirmation.csv`, `/confirmation.md`
 - `POST /api/sensitivity`
 - `GET /api/calibration`
 - `GET /api/runs`, `GET /api/runs/{id}`, `GET /api/runs/{id}/runs.csv`,

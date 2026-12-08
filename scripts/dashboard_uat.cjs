@@ -290,6 +290,15 @@ fs.mkdirSync(artifacts, { recursive: true });
     check((await page.locator('#conf-effect-body tr').count()) === 9, 'confirmation effects');
     check((await page.locator('#conf-mde-body tr').count()) === 3, 'confirmation MDE rows');
     check(await page.locator('#conf-csv').isVisible(), 'confirmation csv link hidden');
+    const linkStatus = async (sel) =>
+      page.evaluate(async (s) => {
+        const el = document.querySelector(s);
+        if (!el || !el.href) return 0;
+        const r = await fetch(el.href);
+        return r.status;
+      }, sel);
+    check((await linkStatus('#conf-csv')) === 200, 'confirmation csv link broken');
+    check((await linkStatus('#conf-report')) === 200, 'confirmation report link broken');
     await page.screenshot({ path: path.join(artifacts, 'confirmation.png'), fullPage: true });
 
     await page.fill('#gly-seeds', '1');
@@ -300,6 +309,8 @@ fs.mkdirSync(artifacts, { recursive: true });
     check((await page.locator('#gly-body tr').count()) === 8, 'glycolysis cells');
     check((await page.locator('#gly-effect-body tr').count()) === 8, 'glycolysis effects');
     check(await page.locator('#gly-csv').isVisible(), 'glycolysis csv link hidden');
+    check((await linkStatus('#gly-csv')) === 200, 'glycolysis csv link broken');
+    check((await linkStatus('#gly-report')) === 200, 'glycolysis report link broken');
     await page.screenshot({ path: path.join(artifacts, 'glycolysis.png'), fullPage: true });
 
     await page.getByRole('tab', { name: 'About' }).click();
