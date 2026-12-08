@@ -38,10 +38,12 @@ bookkeeping) / `configuration_range` (setup geometry). No entry is validated bio
 `snph_release` (release kinetics not measured; Kang 2008 shows immobilization, not rates),
 `recycle_threshold`, `demand_stop_prob`, `demand_restart`, `demand_zone_um` (set to one ATP decay
 length, about 16 um), `break_threshold` (cargo per bin; the cytosim_MT_breaking reference uses a
-50 pN force threshold, which is not convertible to cargo counts), `motor_attach`, `motor_detach`,
-all `stress_*` (arbitrary a.u. field), `fission_health`, `fusion_distance` (about 1 in 14
-mitochondrial contacts fuse, Safiulina 2013; 5 um is a contact-reach proxy), `mito_size_max`,
-`dying_back_rate`, `spawn_rate`.
+50 pN force threshold, which is not convertible to cargo counts), `activity_rate`,
+`activity_decay`, `activity_stop_prob`, `activity_anchor_bonus` (activity is a firing proxy from
+Kang 2013 JCB and Chen and Sheng 2013; no measured values exist in these units), `motor_attach`,
+`motor_detach`, all `stress_*` (arbitrary a.u. field), `fission_health`, `fusion_distance` (about
+1 in 14 mitochondrial contacts fuse, Safiulina 2013; 5 um is a contact-reach proxy),
+`mito_size_max`, `dying_back_rate`, `spawn_rate`.
 
 ## Output-unit ATP bookkeeping (not convertible to measured flux)
 

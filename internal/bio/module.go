@@ -77,6 +77,8 @@ func (m *Module) Init(s *engine.State, rng *engine.RNG) {
 	s.Obs.DyingBack = 0
 	s.Obs.Recycled = 0
 	s.Obs.Spawned = int32(m.p.MitoCount)
+	s.Obs.DockedCount = 0
+	s.Activity = 0
 
 	for i := 0; i < m.p.MitoCount; i++ {
 		lane := uint8(rng.IntN(s.Geometry.Lanes))

@@ -14,6 +14,25 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 		m.updateTracks(s, rng, dtf*10)
 	}
 
+	act := s.Activity
+	if p.ActivityRate > 0 {
+		act -= float32(p.ActivityDecay) * dtf
+		if rng.Float64() < p.ActivityRate*dt {
+			act += 1
+		}
+		if act < 0 {
+			act = 0
+		}
+		if act > 1 {
+			act = 1
+		}
+	} else {
+		act = 0
+	}
+	s.Activity = act
+
+	zone := length - float32(p.DemandZoneUM)
+	docked := 0
 	clear(s.Fields.Occupancy)
 	for i := range s.Cargo.X {
 		if engine.CargoState(s.Cargo.State[i]) != engine.CargoAnchored {
@@ -25,7 +44,11 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 		}
 		bin := s.BinOf(s.Cargo.X[i])
 		s.Fields.Occupancy[lane*bins+bin]++
+		if s.Cargo.X[i] >= zone {
+			docked++
+		}
 	}
+	s.Obs.DockedCount = int32(docked)
 
 	target := p.MitoCount
 	for i := 0; i < len(s.Cargo.X); {
@@ -71,6 +94,12 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 				break
 			}
 			release := float32(p.SNPHRelease) * (1 - 0.5*float32(p.SNPHAnchor)) * dtf
+			if x >= zone && s.Activity > 0 {
+				release *= 1 - float32(p.ActivityAnchorBonus)*s.Activity
+				if release < 0 {
+					release = 0
+				}
+			}
 			if rng.Float32() >= release {
 				break
 			}
@@ -108,8 +137,17 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 			}
 
 		case engine.CargoAnterograde, engine.CargoRetrograde:
-			if state == engine.CargoAnterograde && p.DemandStopProb > 0 && x >= length-float32(p.DemandZoneUM) {
-				if rng.Float64() < p.DemandStopProb*dt {
+			if state == engine.CargoAnterograde && x >= length-float32(p.DemandZoneUM) {
+				if s.Activity > 0 && rng.Float64() < p.ActivityStopProb*float64(s.Activity)*dt {
+					s.Cargo.State[i] = uint8(engine.CargoAnchored)
+					s.Cargo.Motor[i] = uint8(engine.MotorNone)
+					s.Cargo.Vel[i] = 0
+					s.Cargo.Timer[i] = float32(0.5 + 4*rng.Float64())
+					s.Cargo.Attached[i] = 0
+					i++
+					continue
+				}
+				if p.DemandStopProb > 0 && rng.Float64() < p.DemandStopProb*dt {
 					s.Cargo.State[i] = uint8(engine.CargoDemand)
 					s.Cargo.Vel[i] = 0
 					s.Cargo.Timer[i] = 0
@@ -121,7 +159,11 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 				if s.Cargo.Timer[i] > 0 {
 					s.Cargo.Timer[i] -= dtf
 				}
-				if s.Cargo.Timer[i] <= 0 && rng.Float64() < p.MotorAttach*dt {
+				attachP := p.MotorAttach
+				if x >= zone && s.Activity > 0 {
+					attachP *= 1 - 0.5*float64(s.Activity)
+				}
+				if s.Cargo.Timer[i] <= 0 && rng.Float64() < attachP*dt {
 					s.Cargo.Attached[i] = 1
 					s.Cargo.Vel[i] = 0
 					s.Cargo.Timer[i] = 0

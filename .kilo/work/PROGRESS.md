@@ -600,3 +600,15 @@ Tier: T2 execution on the existing T3 design.
 - [OPEN] Verify, smoke, UAT gates and Draft PR for the branch.
 - [2026-12-08] [DONE] Gates green (`verify: ok`, `dashboard smoke: ok`, `dashboard uat: ok`);
   merged as PR #24 (`0f3c846`). Phase closed.
+
+## 2026-12-08 Phase 23 Activity-Dependent Transport
+
+- [DONE] `d34253e` Phase 23 plan approved with defaults (distal activity signal, docking and
+  attachment modulation, four live params).
+- [DONE] Implemented: activity state on engine state with determinism coverage, `activity_state`
+  and `docked_count` observables, activity docking in the demand zone, SNPH hold, motor-attach
+  suppression, dashboard parity, sweep stats, smoke and UAT coverage.
+- [OBSERVED] Extended gate (seeds 1-10, 120 s, activity on): Healthy 11.66, ALS-like 10.33,
+  Release 13.64, Dual rescue 15.16, all 10/10; activity is a mild distal modulator; no ALS-like
+  deficit restored (accepted per the plan Q3 default).
+- [OPEN] Gates and Draft PR pending.

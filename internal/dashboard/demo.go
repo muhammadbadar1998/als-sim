@@ -105,6 +105,8 @@ type DemoResult struct {
 	MeanTrackIntegrity float64 `json:"mean_track_integrity"`
 	BreakFraction      float64 `json:"break_fraction"`
 	BreakEvents        int     `json:"break_events"`
+	ActivityState      float64 `json:"activity_state"`
+	DockedCount        int     `json:"docked_count"`
 	JamDensity         float64 `json:"jam_density"`
 	MeanMitoHealth     float64 `json:"mean_mito_health"`
 	MitoCount          int     `json:"mito_count"`
@@ -491,6 +493,8 @@ func (j *DemoJob) run(ctx context.Context, runner *engine.Runner, log *slog.Logg
 			MeanTrackIntegrity: tel.MeanTrackIntegrity,
 			BreakFraction:      tel.BreakFraction,
 			BreakEvents:        tel.BreakEvents,
+			ActivityState:      tel.ActivityState,
+			DockedCount:        tel.DockedCount,
 			JamDensity:         tel.JamDensity,
 			MeanMitoHealth:     tel.MeanMitoHealth,
 			MitoCount:          tel.MitoCount,

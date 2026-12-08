@@ -427,6 +427,100 @@ func TestBreakObservables(t *testing.T) {
 	}
 }
 
+func TestActivityState(t *testing.T) {
+	on := run(newModule(t, map[string]float64{
+		bio.KeyMitoCount:        50,
+		bio.KeySpawnRate:        0,
+		bio.KeyActivityRate:     2,
+		bio.KeyActivityDecay:    0.5,
+		bio.KeyActivityStopProb: 0,
+	}), 1000, 3)
+	if on.Obs.ActivityState <= 0 {
+		t.Fatalf("activity state did not rise with arrivals: %v", on.Obs.ActivityState)
+	}
+	off := run(newModule(t, map[string]float64{
+		bio.KeyMitoCount:        50,
+		bio.KeySpawnRate:        0,
+		bio.KeyActivityRate:     0,
+		bio.KeyActivityStopProb: 0,
+	}), 1000, 3)
+	if off.Obs.ActivityState != 0 {
+		t.Fatalf("activity state nonzero at rate 0: %v", off.Obs.ActivityState)
+	}
+}
+
+func TestActivityDocking(t *testing.T) {
+	// Anchored cargo strictly inside the zone (x in [1985, 1999]) are activity-
+	// docked; cargo that reach x = 2000 are the axon-end pile and are excluded.
+	dockedInZone := func(st *engine.State) int {
+		n := 0
+		for i := range st.Cargo.X {
+			if engine.CargoState(st.Cargo.State[i]) == engine.CargoAnchored && st.Cargo.X[i] >= 1985 && st.Cargo.X[i] < 1999 {
+				n++
+			}
+		}
+		return n
+	}
+	base := map[string]float64{
+		bio.KeyMitoCount:           50,
+		bio.KeySpawnRate:           0,
+		bio.KeyActivityRate:        20,
+		bio.KeyActivityDecay:       0.1,
+		bio.KeyActivityStopProb:    1,
+		bio.KeyDemandStopProb:      0,
+		bio.KeyActivityAnchorBonus: 0,
+	}
+	on := runWithParked(t, base, 5, 2000, 10)
+	offBase := mergeParams(base, bio.KeyActivityRate, 0)
+	off := runWithParked(t, offBase, 5, 2000, 10)
+	nOn, nOff := dockedInZone(on), dockedInZone(off)
+	if nOn <= nOff {
+		t.Fatalf("activity did not raise zone docking: on=%d off=%d", nOn, nOff)
+	}
+	if on.Obs.DockedCount <= 0 {
+		t.Fatalf("docked_count observable zero with activity: %d", on.Obs.DockedCount)
+	}
+}
+
+func TestActivityObservables(t *testing.T) {
+	state := runWithParked(t, map[string]float64{
+		bio.KeyMitoCount:        50,
+		bio.KeySpawnRate:        0,
+		bio.KeyActivityRate:     20,
+		bio.KeyActivityDecay:    0.1,
+		bio.KeyActivityStopProb: 1,
+		bio.KeyDemandStopProb:   0,
+	}, 7, 2000, 10)
+	if state.Obs.ActivityState <= 0 {
+		t.Fatalf("activity_state observable not set: %v", state.Obs.ActivityState)
+	}
+	if state.Obs.DockedCount <= 0 {
+		t.Fatalf("docked_count observable not set: %d", state.Obs.DockedCount)
+	}
+}
+
+// runWithParked builds a module with no initialized cargo and parks `count`
+// motile anterograde cargo just outside the distal zone, then steps `ticks`.
+func runWithParked(t *testing.T, params map[string]float64, seed int64, ticks, count int) *engine.State {
+	t.Helper()
+	m := newModule(t, params)
+	rng := engine.NewRNG(seed)
+	s := m.NewState()
+	s.Seed = seed
+	m.Init(s, rng)
+	s.Cargo = engine.CargoSoA{}
+	for k := 0; k < count; k++ {
+		x := float32(1955 + k*3)
+		if x > 1984 {
+			x = 1984
+		}
+		s.AddCargo(engine.Cargo{X: x, Lane: uint8(k % 8), Health: 1, State: engine.CargoAnterograde, Motor: engine.MotorKinesin, Timer: 0, Attached: 1, Size: 1})
+	}
+	stepDirect(m, s, rng, ticks)
+	m.Observe(s)
+	return s
+}
+
 func TestStressProducedAndCleared(t *testing.T) {
 	m := newModule(t, map[string]float64{
 		bio.KeyMitoCount:        100,

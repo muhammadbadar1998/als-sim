@@ -107,6 +107,8 @@ type SweepCell struct {
 	DistalATP        float64   `json:"distal_atp"`
 	TrackIntegrity   float64   `json:"track_integrity"`
 	BreakFraction    float64   `json:"break_fraction"`
+	ActivityState    float64   `json:"activity_state"`
+	DockedCount      float64   `json:"docked_count"`
 	JamDensity       float64   `json:"jam_density"`
 	NMJHealth        float64   `json:"nmj_health"`
 	DyingBack        float64   `json:"dying_back"`
@@ -255,6 +257,8 @@ func summarizeCell(runs []SweepRun, cfg SweepConfig) SweepCell {
 	out.DistalATP = out.Stats.DistalATPMean
 	out.TrackIntegrity = out.Stats.TrackIntegrityMean
 	out.BreakFraction = out.Stats.BreakFractionMean
+	out.ActivityState = out.Stats.ActivityStateMean
+	out.DockedCount = out.Stats.DockedCountMean
 	out.JamDensity = out.Stats.JamDensityMean
 	out.NMJHealth = out.Stats.NMJHealthMean
 	out.DyingBack = out.Stats.DyingBackMean
@@ -327,6 +331,8 @@ func runCell(cfg SweepConfig, j sweepJob) SweepRun {
 		DistalATP:        tel.DistalATP,
 		TrackIntegrity:   tel.MeanTrackIntegrity,
 		BreakFraction:    tel.BreakFraction,
+		ActivityState:    tel.ActivityState,
+		DockedCount:      float64(tel.DockedCount),
 		JamDensity:       tel.JamDensity,
 		NMJHealth:        tel.NMJHealth,
 		DyingBack:        tel.DyingBack,

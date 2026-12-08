@@ -204,3 +204,10 @@
   VALIDATION.md; confirmation families stay historical.
 - [2026-12-08] [NOTE] **Breakage form.** Load-gated breakage uses `kCat * (load / threshold)^2`
   with a total-cargo load proxy and hard stall on broken bins; `break_threshold` default 3.
+- [2026-12-08] [OPEN] **Phase 23 planning.** Activity-dependent mitochondrial transport per the
+  roadmap. Plan at `.kilo/plans/1796820000000-phase23-activity-transport-plan.md`; awaiting
+  approval before engine work.
+- [2026-12-08] [DONE] **Phase 23.** Approved and implemented (`feat/activity-transport`): distal
+  activity signal, activity docking and SNPH hold, `activity_state`/`docked_count` observables,
+  dashboard parity. Extended gate: all scenarios sustain; activity is a mild distal modulator; no
+  ALS-like deficit restored (accepted per the plan Q3 default).
