@@ -387,3 +387,10 @@ Verification ledger:
 - [NOTE] No commit or Draft PR yet for this branch.
 - [2026-12-08] [DONE] Commit `f8ae72f` pushed to `feat/sobol-stability`. Draft PR:
   https://github.com/muhammadbadar1998/als-sim/pull/16.
+
+## Phase 17 Benchmark Refresh Done 2026-12-08
+
+- [DONE] All benchmarks re-run with every mechanism enabled; 810-run 9x9x10 sweep in 48.0 s.
+- [OBSERVED] `Step800` 20.2 us/op, `RunCell120s` 198.8 ms/op, both within the scale budget.
+- [OPEN] Next: Phase 18, one new literature-grounded biology hypothesis, needs a plan.
+- [NOTE] README refreshed; no code changes in this slice.
