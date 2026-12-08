@@ -238,6 +238,7 @@ function applyTelemetry(t) {
   setText($('stat-lactate'), fix(t.mean_lactate, 3));
   setText($('stat-fused'), String(t.fused || 0));
   setText($('stat-fissioned'), String(t.fissioned || 0));
+  setText($('stat-breaks'), String(t.break_events || 0));
   setText($('stat-count'), String(t.mito_count || 0));
   setSurvival(t);
   pushSeries('atp', t.distal_atp);
@@ -1690,6 +1691,7 @@ function applyDemoResults(st) {
       nmj_health: s.stats.nmj_health_mean,
       dying_back: s.stats.dying_back_mean,
       mean_track_integrity: s.stats.track_integrity_mean,
+      break_fraction: s.stats.break_fraction_mean,
       jam_density: s.stats.jam_density_mean,
       verdict: s.verdict,
     }));
@@ -1927,7 +1929,7 @@ function downloadCompareCSV() {
     return;
   }
   const num = (v) => (Number.isFinite(Number(v)) ? Number(v).toFixed(4) : '');
-  const lines = ['scenario,n,distal_atp,ci_low,ci_high,survival_count,survival_fraction,survival_ci_low,survival_ci_high,motor_atp,attached_fraction,mean_stress,mean_size,fused,fissioned,nmj_health,dying_back,track_integrity,jam_density,verdict'];
+  const lines = ['scenario,n,distal_atp,ci_low,ci_high,survival_count,survival_fraction,survival_ci_low,survival_ci_high,motor_atp,attached_fraction,mean_stress,mean_size,fused,fissioned,nmj_health,dying_back,track_integrity,break_fraction,jam_density,verdict'];
   for (const r of state.compareRows) {
     lines.push([
       JSON.stringify(r.label),
@@ -1948,6 +1950,7 @@ function downloadCompareCSV() {
       num(r.nmj_health),
       num(r.dying_back),
       num(r.mean_track_integrity),
+      num(r.break_fraction),
       num(r.jam_density),
       r.verdict,
     ].join(','));

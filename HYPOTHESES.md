@@ -117,3 +117,36 @@ seed 101 was run. v1 stays on record as historical.
   as historical and is not merged into the v2 table. Common seeds still hold within a comparison.
 - The declared families F1, F2, and F3 are unchanged in their contrasts; only the decision rule
   and the seed block differ between v1 and v2.
+
+## Amendment 2026-12-08: calibration audit and model fixes
+
+Written before the rerun that combines these changes. Append-only; nothing above is rewritten.
+
+- Parameter defaults moved to published central values only where a clean source exists:
+  `snph_anchor` from 0.60 to 0.62 to match the measured stationary pool of axonal mitochondria
+  (Kang et al. 2008 Cell). Every other default stays inside the published range recorded in the
+  Validation tab or is documented as unmeasurable in its model units. See CALIBRATION.md.
+- Track breakage is now load-gated (Phase 22): a bin breaks only when its anchored-cargo load
+  meets `break_threshold` (default 5 cargo per bin), with the break rate scaled by excess load.
+- Motor velocity no longer compounds the track factor: the base run speed is stored and the
+  track integrity factor applies fresh each tick. This removes a geometric slowdown on damaged
+  tracks and broken bins.
+- The four-scenario 10-seed comparison (seeds 1 to 10, 120 s) is re-run once under these three
+  changes; the observed means and the baseline sustaining the 1.50 threshold decide whether any
+  output-unit parameter needs another retune.
+
+## Amendment 2026-12-08: corrected-model baseline
+
+Append-only. Written after the calibration gate, before the branch ships.
+
+- The gate ran the four preset scenarios with seeds 1 to 10 at 120 s under the corrected model
+  (velocity de-compounding, load-gated breakage with `break_threshold` 3 and quadratic load
+  scaling, `snph_anchor` 0.62). All four scenarios sustain distal ATP above 1.50: Healthy 13.48,
+  ALS-like 10.91, Release 13.09, Dual rescue 15.41 (10/10 each).
+- The pre-fix ALS-like collapse was substantially an artifact of the velocity-compounding bug,
+  which multiplied the track factor each tick and froze cargo on damaged stretches. The corrected
+  model removes that amplification, so the four-scenario effect sizes are now small. The
+  confirmation families F1, F2, and F3 and the v1/v2 results in RESULTS.md were run on the
+  pre-fix model and stay on record as historical; they are not used for current claims.
+- The STMN2 x SNPH hypothesis question remains testable through relative sweep differences; this
+  amendment does not change the decision rules from the analysis-v2 amendment.

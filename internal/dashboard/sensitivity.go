@@ -47,6 +47,20 @@ type SensitivityResult struct {
 	Effects   []SensitivityEffect `json:"effects"`
 }
 
+func roundForKind(v float64, s engine.ParamSpec) float64 {
+	if s.Kind != engine.ParamInt {
+		return v
+	}
+	v = math.Round(v)
+	if v < s.Min {
+		v = s.Min
+	}
+	if v > s.Max {
+		v = s.Max
+	}
+	return v
+}
+
 func sensitivityLevels(s engine.ParamSpec, base float64) (low, high float64) {
 	span := s.Max - s.Min
 	if span <= 0 {
@@ -71,7 +85,7 @@ func sensitivityLevels(s engine.ParamSpec, base float64) (low, high float64) {
 		low = math.Max(s.Min, base-step)
 		high = math.Min(s.Max, base+step)
 	}
-	return low, high
+	return roundForKind(low, s), roundForKind(high, s)
 }
 
 // sensitivitySpecs returns live parameters in dashboard order with low/base/high values.
@@ -324,7 +338,7 @@ func GlobalSensitivityRequest(samples int, baseSeed int64, durationS float64) De
 		}
 		for i := 0; i < samples; i++ {
 			u := (float64(perm[i]) + rng.float()) / float64(samples)
-			overrides[i][spec.Key] = spec.Min + u*(spec.Max-spec.Min)
+			overrides[i][spec.Key] = roundForKind(spec.Min+u*(spec.Max-spec.Min), spec)
 		}
 	}
 	steps := make([]DemoStep, samples)

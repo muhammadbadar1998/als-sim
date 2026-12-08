@@ -1,6 +1,7 @@
 package bio_test
 
 import (
+	"sort"
 	"testing"
 
 	"github.com/muhammadbadar1998/als-sim/internal/bio"
@@ -171,12 +172,14 @@ func TestSnapshotRestoreContinues(t *testing.T) {
 
 func TestTrackCatastropheScalesWithSTMN2(t *testing.T) {
 	low := run(newModule(t, map[string]float64{
-		bio.KeySTMN2:     0,
-		bio.KeyMitoCount: 80,
+		bio.KeySTMN2:          0,
+		bio.KeyMitoCount:      80,
+		bio.KeyBreakThreshold: 1,
 	}), 1200, 5)
 	high := run(newModule(t, map[string]float64{
-		bio.KeySTMN2:     1,
-		bio.KeyMitoCount: 80,
+		bio.KeySTMN2:          1,
+		bio.KeyMitoCount:      80,
+		bio.KeyBreakThreshold: 1,
 	}), 1200, 5)
 
 	lowBroken, highBroken := 0, 0
@@ -302,17 +305,125 @@ func TestMotorATPAccumulates(t *testing.T) {
 }
 
 func TestMotorDetachesAtBrokenTracks(t *testing.T) {
-	m := newModule(t, map[string]float64{
-		bio.KeyMitoCount:        50,
+	params := map[string]float64{
+		bio.KeyMitoCount:        100,
 		bio.KeySpawnRate:        0,
 		bio.KeyMotorAttach:      0.1,
 		bio.KeyMotorDetach:      10,
 		bio.KeyTrackCatastrophe: 0.1,
 		bio.KeyTrackRepair:      0,
+	}
+	broken := newModule(t, mergeParams(params, bio.KeyBreakThreshold, 1))
+	state := run(broken, 1000, 7)
+	if state.Obs.BreakEvents == 0 {
+		t.Fatalf("no load-triggered track breaks: %v", state.Obs.BreakEvents)
+	}
+	clean := newModule(t, mergeParams(params, bio.KeyBreakThreshold, 64))
+	cleanState := run(clean, 1000, 7)
+	if cleanState.Obs.BreakEvents != 0 {
+		t.Fatalf("clean run broke tracks: %v", cleanState.Obs.BreakEvents)
+	}
+	if state.Obs.AttachedFraction >= cleanState.Obs.AttachedFraction {
+		t.Fatalf("attachment did not fall after broken tracks: %v vs %v", state.Obs.AttachedFraction, cleanState.Obs.AttachedFraction)
+	}
+}
+
+func mergeParams(base map[string]float64, key string, v float64) map[string]float64 {
+	out := make(map[string]float64, len(base)+1)
+	for k, val := range base {
+		out[k] = val
+	}
+	out[key] = v
+	return out
+}
+
+// runAnchored builds a minimal module, parks anchored cargo per bin, and steps it.
+func runAnchored(t *testing.T, threshold float64, ticks int, seed int64, placements map[int]int) *engine.State {
+	t.Helper()
+	m := newModule(t, map[string]float64{
+		bio.KeyMitoCount:        50,
+		bio.KeySpawnRate:        0,
+		bio.KeyTrackCatastrophe: 0.01,
+		bio.KeyTrackRepair:      0,
+		bio.KeySTMN2:            0,
+		bio.KeySNPHRelease:      0,
+		bio.KeyFissionRate:      0,
+		bio.KeyFusionRate:       0,
+		bio.KeyBreakThreshold:   threshold,
 	})
-	state := run(m, 1000, 7)
-	if state.Obs.AttachedFraction >= 0.5 {
-		t.Fatalf("motor attachment did not fall after broken tracks: %v", state.Obs.AttachedFraction)
+	rng := engine.NewRNG(seed)
+	s := m.NewState()
+	s.Seed = seed
+	m.Init(s, rng)
+	s.Cargo = engine.CargoSoA{}
+	bins := make([]int, 0, len(placements))
+	for bin := range placements {
+		bins = append(bins, bin)
+	}
+	sort.Ints(bins)
+	for _, bin := range bins {
+		x := (float32(bin) + 0.5) * s.Geometry.BinUM
+		for k := 0; k < placements[bin]; k++ {
+			s.AddCargo(engine.Cargo{X: x, Lane: 0, Health: 1, State: engine.CargoAnchored, Size: 1})
+		}
+	}
+	stepDirect(m, s, rng, ticks)
+	m.Observe(s)
+	return s
+}
+
+func TestBreakThresholdGating(t *testing.T) {
+	// Four anchored cargo per bin is below the threshold of 5: nothing ever breaks.
+	low := runAnchored(t, 5, 1200, 4, map[int]int{10: 4, 11: 4, 12: 4})
+	if low.Obs.BreakEvents != 0 {
+		t.Fatalf("breaks below threshold: %d", low.Obs.BreakEvents)
+	}
+	// Eight anchored cargo per bin is above the threshold: breaks must happen.
+	high := runAnchored(t, 5, 1200, 4, map[int]int{10: 8, 11: 8, 12: 8})
+	if high.Obs.BreakEvents == 0 {
+		t.Fatalf("no breaks above threshold: %d", high.Obs.BreakEvents)
+	}
+}
+
+func TestBreakExcessLoadScaling(t *testing.T) {
+	// Same seed, same rate: a bin at occupancy 10 (excess 6) must break far more
+	// often than a bin at occupancy 5 (excess 1).
+	low := runAnchored(t, 5, 1200, 7, binsOf(30, 5))
+	high := runAnchored(t, 5, 1200, 7, binsOf(30, 10))
+	if high.Obs.BreakEvents <= 2*low.Obs.BreakEvents {
+		t.Fatalf("excess load did not scale breaks: low=%d high=%d", low.Obs.BreakEvents, high.Obs.BreakEvents)
+	}
+}
+
+func binsOf(n, count int) map[int]int {
+	out := make(map[int]int, n)
+	for i := 0; i < n; i++ {
+		out[i] = count
+	}
+	return out
+}
+
+func TestBreakDeterminism(t *testing.T) {
+	a := runAnchored(t, 5, 1200, 9, binsOf(20, 8))
+	b := runAnchored(t, 5, 1200, 9, binsOf(20, 8))
+	if a.Obs.BreakEvents != b.Obs.BreakEvents {
+		t.Fatalf("break events differ on same seed: %d vs %d", a.Obs.BreakEvents, b.Obs.BreakEvents)
+	}
+	for i := range a.Tracks.Broken {
+		if a.Tracks.Broken[i] != b.Tracks.Broken[i] {
+			t.Fatalf("broken state diverged at %d", i)
+		}
+	}
+}
+
+func TestBreakObservables(t *testing.T) {
+	loaded := runAnchored(t, 5, 1200, 2, binsOf(10, 8))
+	if loaded.Obs.BreakEvents == 0 || loaded.Obs.BreakFraction <= 0 {
+		t.Fatalf("break observables not set: events=%d fraction=%v", loaded.Obs.BreakEvents, loaded.Obs.BreakFraction)
+	}
+	empty := runAnchored(t, 5, 1200, 2, map[int]int{})
+	if empty.Obs.BreakEvents != 0 || empty.Obs.BreakFraction != 0 {
+		t.Fatalf("break observables on empty tracks: events=%d fraction=%v", empty.Obs.BreakEvents, empty.Obs.BreakFraction)
 	}
 }
 

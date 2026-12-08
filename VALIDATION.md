@@ -557,6 +557,30 @@ resamples of the cell survival outcomes. A fresh 5 x 5 x 10 sweep (250 runs, 14.
 The intervals are wide and remain grid-limited. They are a sampling-uncertainty statement
 for the coarse grid, not a continuous boundary measurement.
 
+## Calibration gate 2026-12-08 (corrected model baseline)
+
+This record supersedes the Phase 12a-12c scenario means as the current calibration baseline. It
+runs the four preset scenarios with seeds 1 to 10 at 120 s under three deliberate changes that
+landed together on `feat/phase22-breakage`: the motor velocity de-compounding fix, load-gated
+discrete track breakage (`break_threshold` 3, quadratic load scaling, total-cargo load proxy,
+hard stall on broken bins), and `snph_anchor` 0.62.
+
+| Scenario | Mean distal ATP | SD | Survival (of 10) |
+|---|---:|---:|---:|
+| Healthy (baseline) | 13.48 | 3.35 | 10/10 |
+| ALS-like (STMN2 loss + SNPH brake) | 10.91 | 3.63 | 10/10 |
+| Release (STMN2 loss + SNPH release) | 13.09 | 4.56 | 10/10 |
+| Dual rescue | 15.41 | 5.12 | 10/10 |
+
+Interpretation: under the corrected model all four scenarios sustain distal ATP above 1.50. The
+ALS-like scenario is the lowest mean and dual rescue the highest, but the differences are small
+relative to the seed spread and the old ALS-like collapse is not reproduced. The pre-fix collapse
+was substantially an artifact of the velocity-compounding bug, which multiplied the track factor
+each tick and froze cargo on damaged stretches; the corrected model removes that amplification.
+The STMN2 x SNPH question remains testable through relative sweep differences with smaller effect
+sizes. The confirmation families in RESULTS.md (seeds 101-110 and 201-210) were run on the
+pre-fix model and stay on record as historical.
+
 ## Limitations
 
 - The model is not clinically validated.
@@ -566,4 +590,4 @@ for the coarse grid, not a continuous boundary measurement.
 - Ten seeds per cell is a small sample; intervals are wide and the boundary is grid-limited.
 - The comparison uses four preset scenarios, not a continuous parameter sweep.
 - Earlier validation records for the pre-12a, pre-12b, and pre-12c models are superseded by this
-  record.
+  record, and the 2026-12-08 gate record supersedes the Phase 12a-12c scenario means.

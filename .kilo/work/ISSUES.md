@@ -190,3 +190,17 @@
 - [2026-12-08] [NOTE] **H1 flip under analysis v2.** On seeds 201 to 210 the dual-rescue-minus-
   ALS-like adjusted interval crosses zero, so H1 is unresolved under the amended rule; v1 stays
   on record as supported. Only H2 is currently supported for presentation.
+- [2026-12-08] [RESOLVED] **Phase 22 planning.** Plan written at
+  `.kilo/plans/1796800000000-phase22-breakage-plan.md` (load-threshold breakage, `break_threshold`
+  gate, break observables, calibration gate). Awaiting approval before engine work.
+- [2026-12-08] [RESOLVED] **Sensitivity 400 after int-kind params.** `ValidateParams` enforces
+  whole numbers for `ParamInt`; the samplers now round via `roundForKind`.
+- [2026-12-08] [RESOLVED] **Velocity compounding.** `Cargo.Vel` stored the track-scaled speed, so
+  the track factor multiplied every tick; it now stores the base run speed.
+- [2026-12-08] [RESOLVED] **Fusion moved parked cargo.** Demand-stopped cargo fused with moving
+  cargo and its position left the demand zone; parked cargo are now skipped in fission/fusion.
+- [2026-12-08] [DONE] **Calibration gate decision.** Under the corrected model all four scenarios
+  sustain; the old ALS-like collapse was largely an artifact of the compounding bug. Recorded in
+  VALIDATION.md; confirmation families stay historical.
+- [2026-12-08] [NOTE] **Breakage form.** Load-gated breakage uses `kCat * (load / threshold)^2`
+  with a total-cargo load proxy and hard stall on broken bins; `break_threshold` default 3.

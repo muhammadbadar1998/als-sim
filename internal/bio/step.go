@@ -173,10 +173,11 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 			}
 
 			speed := s.Cargo.Vel[i]
+			base := speed
 			curBin := bin
 			ti := s.TrackIndex(lane, curBin)
 			if s.Tracks.Broken[ti] != 0 {
-				speed *= 0.2
+				speed = 0
 				if rng.Float64() < p.MotorDetach*dt {
 					s.Cargo.Attached[i] = 0
 					s.Cargo.Vel[i] = 0
@@ -198,7 +199,14 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 				x = targetX
 				s.Cargo.X[i] = x
 			}
-			s.Cargo.Vel[i] = speed
+			// Store the base run speed, not the track-scaled speed, so the track
+			// factor applies fresh each tick instead of compounding multiplicatively.
+			// A block zeroes it so the cargo re-rolls velocity after the pause.
+			if speed == 0 {
+				s.Cargo.Vel[i] = 0
+			} else {
+				s.Cargo.Vel[i] = base
+			}
 
 			if x >= length {
 				s.Cargo.X[i] = length
@@ -264,6 +272,10 @@ func (m *Module) stepFissionFusion(s *engine.State, rng *engine.RNG, dt float64)
 	cap := 2 * p.MitoCount
 	n := len(s.Cargo.X)
 	for i := 0; i < n; {
+		if engine.CargoState(s.Cargo.State[i]) == engine.CargoDemand {
+			i++
+			continue
+		}
 		size := s.Cargo.Size[i]
 		health := s.Cargo.Health[i]
 		u := rng.Float64()
@@ -297,7 +309,7 @@ func (m *Module) stepFissionFusion(s *engine.State, rng *engine.RNG, dt float64)
 			x := s.Cargo.X[i]
 			reach := float32(p.FusionDistance)
 			for j := 0; j < n; j++ {
-				if j == i || s.Cargo.Lane[j] != lane {
+				if j == i || s.Cargo.Lane[j] != lane || engine.CargoState(s.Cargo.State[j]) == engine.CargoDemand {
 					continue
 				}
 				d := s.Cargo.X[j] - x
@@ -340,6 +352,21 @@ func (m *Module) updateTracks(s *engine.State, rng *engine.RNG, elapsed float32)
 	p := m.p
 	kCat := p.TrackCatastrophe * (1 + 2*(1-p.STMN2))
 	kRep := p.TrackRepair * p.STMN2
+	threshold := float32(p.BreakThreshold)
+	lanes := s.Geometry.Lanes
+	bins := s.Geometry.Bins
+	clear(m.load)
+	for i := range s.Cargo.X {
+		lane := int(s.Cargo.Lane[i])
+		if lane >= lanes {
+			lane = lanes - 1
+		}
+		bin := s.BinOf(s.Cargo.X[i])
+		if bin >= bins {
+			bin = bins - 1
+		}
+		m.load[lane*bins+bin]++
+	}
 	for i := range s.Tracks.Integrity {
 		if s.Tracks.Broken[i] != 0 {
 			if rng.Float64() < kRep*float64(elapsed) {
@@ -348,11 +375,20 @@ func (m *Module) updateTracks(s *engine.State, rng *engine.RNG, elapsed float32)
 			} else {
 				s.Tracks.Integrity[i] *= 1 - 0.02*elapsed
 			}
-		} else if rng.Float64() < kCat*float64(elapsed) {
-			s.Tracks.Broken[i] = 1
-			s.Tracks.Integrity[i] = 0.15
 		} else {
-			s.Tracks.Integrity[i] += float32(kRep*float64(elapsed)) * (1 - s.Tracks.Integrity[i])
+			load := float32(m.load[i])
+			if load >= threshold {
+				excess := load / threshold
+				if rng.Float64() < kCat*float64(excess*excess)*float64(elapsed) {
+					s.Tracks.Broken[i] = 1
+					s.Tracks.Integrity[i] = 0.15
+					s.Obs.BreakEvents++
+				} else {
+					s.Tracks.Integrity[i] += float32(kRep*float64(elapsed)) * (1 - s.Tracks.Integrity[i])
+				}
+			} else {
+				s.Tracks.Integrity[i] += float32(kRep*float64(elapsed)) * (1 - s.Tracks.Integrity[i])
+			}
 		}
 		if len(s.Fields.Stress) > 0 {
 			s.Tracks.Integrity[i] -= float32(p.StressTrackDamage) * s.Fields.Stress[i%len(s.Fields.Stress)] * elapsed

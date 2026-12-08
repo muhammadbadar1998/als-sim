@@ -46,6 +46,7 @@ const (
 	KeyDemandZoneUM      = "demand_zone_um"
 	KeyTrackCatastrophe  = "track_catastrophe"
 	KeyTrackRepair       = "track_repair"
+	KeyBreakThreshold    = "break_threshold"
 	KeyAxonLength        = "axon_length"
 	KeyLanes             = "lanes"
 	KeyMitoCount         = "mito_count"
@@ -96,6 +97,7 @@ type BioParams struct {
 	DemandZoneUM      float64
 	TrackCatastrophe  float64
 	TrackRepair       float64
+	BreakThreshold    int
 	AxonLength        float64
 	Lanes             int
 	MitoCount         int
@@ -121,7 +123,8 @@ func (m *Module) ParamSpecs() []engine.ParamSpec {
 		floatSpec(KeySTMN2, "STMN2 expression", "Track integrity", "Microtubules", "fraction", 0.35, 0, 1, 0.01, engine.ApplyLive),
 		floatSpec(KeyTrackCatastrophe, "Track catastrophe rate", "Track integrity", "Microtubules", "1/s", 0.005, 0, 0.1, 0.001, engine.ApplyLive),
 		floatSpec(KeyTrackRepair, "Track repair rate", "Track integrity", "Microtubules", "1/s", 0.010, 0, 0.1, 0.001, engine.ApplyLive),
-		floatSpec(KeySNPHAnchor, "SNPH anchoring propensity", "Anchoring", "Syntaphilin", "fraction", 0.60, 0, 1, 0.01, engine.ApplyLive),
+		intSpec(KeyBreakThreshold, "Track break load threshold", "Track integrity", "Microtubules", "cargo per bin", 3, 1, 64, engine.ApplyLive),
+		floatSpec(KeySNPHAnchor, "SNPH anchoring propensity", "Anchoring", "Syntaphilin", "fraction", 0.62, 0, 1, 0.01, engine.ApplyLive),
 		floatSpec(KeySNPHRelease, "SNPH release rate", "Anchoring", "Syntaphilin", "1/s", 0.15, 0, 1, 0.01, engine.ApplyLive),
 		floatSpec(KeyRecycleThreshold, "Retrograde clearance threshold", "Anchoring", "Syntaphilin", "fraction", 0.25, 0, 1, 0.01, engine.ApplyLive),
 		floatSpec(KeyDemandStopProb, "Demand-site stopping probability", "Delivery", "Demand site", "fraction", 0.30, 0, 1, 0.01, engine.ApplyLive),
@@ -223,6 +226,7 @@ func (m *Module) SetParams(p engine.Params) error {
 		DemandZoneUM:      p[KeyDemandZoneUM],
 		TrackCatastrophe:  p[KeyTrackCatastrophe],
 		TrackRepair:       p[KeyTrackRepair],
+		BreakThreshold:    int(p[KeyBreakThreshold]),
 		AxonLength:        p[KeyAxonLength],
 		Lanes:             int(p[KeyLanes]),
 		MitoCount:         int(p[KeyMitoCount]),

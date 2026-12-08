@@ -36,6 +36,17 @@ func ObserveState(s *State) Telemetry {
 		jamDensity = float32(jam) / float32(s.Geometry.Bins)
 	}
 
+	broken := 0
+	for _, b := range s.Tracks.Broken {
+		if b != 0 {
+			broken++
+		}
+	}
+	breakFraction := float32(0)
+	if total := s.Geometry.Lanes * s.Geometry.Bins; total > 0 {
+		breakFraction = float32(broken) / float32(total)
+	}
+
 	lactate := 0.0
 	for _, v := range s.Fields.Lactate {
 		lactate += float64(v)
@@ -81,6 +92,7 @@ func ObserveState(s *State) Telemetry {
 	}
 
 	s.Obs.MeanTrackIntegrity = meanTrack
+	s.Obs.BreakFraction = breakFraction
 	s.Obs.MeanMitoHealth = meanHealth
 	s.Obs.JamDensity = jamDensity
 	s.Obs.AttachedFraction = attachFraction
@@ -94,6 +106,7 @@ func ObserveState(s *State) Telemetry {
 		NMJHealth:          float64(s.Obs.NMJHealth),
 		DyingBack:          float64(s.Obs.DyingBack),
 		MeanTrackIntegrity: float64(meanTrack),
+		BreakFraction:      float64(breakFraction),
 		JamDensity:         float64(jamDensity),
 		MeanMitoHealth:     float64(meanHealth),
 		MotorATP:           float64(s.Obs.MotorATP),
@@ -108,12 +121,15 @@ func ObserveState(s *State) Telemetry {
 		MitoCount:          len(s.Cargo.X),
 		Recycled:           int(s.Obs.Recycled),
 		Spawned:            int(s.Obs.Spawned),
+		BreakEvents:        int(s.Obs.BreakEvents),
 	}
 	tel.Metrics = []Metric{
 		{Key: "distal_atp", Label: "Distal NMJ ATP", Unit: "ATP", Value: tel.DistalATP},
 		{Key: "nmj_health", Label: "NMJ health", Unit: "fraction", Value: tel.NMJHealth},
 		{Key: "dying_back", Label: "Dying-back", Unit: "fraction", Value: tel.DyingBack},
 		{Key: "track_integrity", Label: "Mean track integrity", Unit: "fraction", Value: tel.MeanTrackIntegrity},
+		{Key: "break_fraction", Label: "Track break fraction", Unit: "fraction", Value: tel.BreakFraction},
+		{Key: "break_events", Label: "Track break events", Unit: "count", Value: float64(tel.BreakEvents)},
 		{Key: "jam_density", Label: "Jam density", Unit: "fraction", Value: tel.JamDensity},
 		{Key: "mito_health", Label: "Mean mitochondrial health", Unit: "fraction", Value: tel.MeanMitoHealth},
 		{Key: "motor_atp", Label: "Motor ATP use", Unit: "ATP", Value: tel.MotorATP},

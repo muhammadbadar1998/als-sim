@@ -38,6 +38,8 @@ grep -q '"runs"' "$TMP/runs.json"
 echo "state"
 curl -fsS "$BASE/api/state" >"$TMP/state.json"
 grep -q '"telemetry"' "$TMP/state.json"
+grep -q '"break_fraction"' "$TMP/state.json"
+grep -q '"break_events"' "$TMP/state.json"
 
 echo "history"
 curl -fsS "$BASE/api/history?limit=5" >"$TMP/history.json"

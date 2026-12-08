@@ -434,3 +434,25 @@ Verification ledger:
 - [DONE] UAT flake fixed: stable runs row count before Runs detail View.
 - [DONE] Docs debt: merge records appended here and in PROGRESS and ISSUES.
 - [OPEN] Next: Phase 22 discrete microtubule breakage, or review of the v2 H1 flip.
+
+## Phase 22 Discrete Breakage Planned 2026-12-08 (awaiting approval)
+
+- [DONE] Plan written at `.kilo/plans/1796800000000-phase22-breakage-plan.md`: discrete
+  load-threshold breakage grounded in `cytosim_MT_breaking`; occupancy is the load proxy,
+  `break_threshold` gates the existing STMN2-scaled catastrophe rate; `break_events` and
+  `break_fraction` observables; dashboard parity; calibration gate on the four-scenario
+  10-seed comparison.
+- [OPEN] Awaiting user approval before any engine change.
+
+## Phase 22 Done 2026-12-08
+
+- [DONE] Plan approved and implemented on `feat/phase22-breakage`: load-gated discrete breakage
+  with the total-cargo load proxy, quadratic load scaling, broken-bin hard stall, and
+  `break_events`/`break_fraction` observables, with dashboard parity.
+- [DONE] Velocity de-compounding fix: `Cargo.Vel` stores the base run speed so the track factor
+  no longer compounds multiplicatively.
+- [DONE] Calibration gate: four scenarios x 10 seeds at 120 s under the corrected model all
+  sustain (Healthy 13.48, ALS-like 10.91, Release 13.09, Dual rescue 15.41); recorded in
+  VALIDATION.md. The old ALS-like collapse was largely an artifact of the compounding bug.
+- [DONE] Empirical calibration audit committed (`66be68e`), report in CALIBRATION.md.
+- [OPEN] Gates and Draft PR pending.

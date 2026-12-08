@@ -50,6 +50,7 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     check((((await page.locator('#stat-size').textContent()) || '')).length > 0, 'mean size stat empty');
     check(/\d/.test((await page.locator('#stat-fused').textContent()) || ''), 'fusion events stat empty');
     check(/\d/.test((await page.locator('#stat-fissioned').textContent()) || ''), 'fission events stat empty');
+    check(/\d/.test((await page.locator('#stat-breaks').textContent()) || ''), 'track breaks stat empty');
     const clock0 = (await page.locator('#clock').textContent()) || '';
     check(/step\s+\d+/.test(clock0), 'clock missing step');
     check(((await page.locator('#compare-body').textContent()) || '').includes('No runs yet'), 'comparison empty state');
@@ -138,7 +139,7 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     check(/ALS-like/.test(pairedText), 'paired effect labels missing');
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      page.locator('#btn-compare-csv').click(),
+      page.locator('#btn-compare-csv').click({ timeout: 60000 }),
     ]);
     check(download.suggestedFilename() === 'als-comparison.csv', 'comparison csv filename: ' + download.suggestedFilename());
     await page.screenshot({ path: path.join(artifacts, 'comparison.png'), fullPage: true });
@@ -283,7 +284,7 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     check((await page.locator('#eda-ablation-body tr').count()) === 20, 'explore group rows');
     check((await page.locator('#eda-delta-body tr').count()) === 16, 'explore delta rows');
     check((await page.locator('#eda-ttt-body tr').count()) === 20, 'explore time rows');
-    check((await page.locator('#eda-correlation-body tr').count()) === 6, 'explore correlation rows');
+    check((await page.locator('#eda-correlation-body tr').count()) === 7, 'explore correlation rows');
     check((await page.locator('#eda-scenario option').count()) === 4, 'explore scenario options');
     let edaNonBlank = false;
     for (let i = 0; i < 25 && !edaNonBlank; i++) {

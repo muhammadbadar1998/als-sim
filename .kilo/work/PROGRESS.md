@@ -582,3 +582,19 @@ Tier: T2 execution on the existing T3 design.
   supported, H3 unresolved; MDE F1 1.990, F2 0.696, F3 0.089.
 - [NOTE] H1 presentation claim downgraded to unresolved under v2; only H2 is currently
   supported.
+
+## 2026-12-08 Phase 22 Discrete Breakage + Calibration Audit
+
+- [DONE] `e7756a5` Phase 22 plan approved with defaults (load-threshold breakage).
+- [DONE] `66be68e` empirical calibration audit: real published sources for all 46 parameters,
+  `CALIBRATION.md` report, `snph_anchor` 0.62.
+- [DONE] `668b724` load-gated breakage (break_threshold, break_events, break_fraction), the
+  velocity de-compounding fix, fusion demand-stop fix, sampler integer rounding, dashboard parity.
+- [DONE] Calibration gate rerun under the corrected model: all four scenarios sustain (Healthy
+  13.48, ALS-like 10.91, Release 13.09, Dual rescue 15.41, 10/10 each). The pre-fix ALS-like
+  collapse was largely an artifact of the velocity-compounding bug.
+- [DONE] Mechanism form after gate: break rate `kCat * (load / break_threshold)^2`, total-cargo
+  load proxy, broken bins hard-stall, default `break_threshold` 3.
+- [NOTE] Confirmation families F1-F3 and v1/v2 results were run on the pre-fix model and stay
+  historical; the corrected-model baseline is in VALIDATION.md.
+- [OPEN] Verify, smoke, UAT gates and Draft PR for the branch.

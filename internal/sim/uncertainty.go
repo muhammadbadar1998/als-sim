@@ -6,6 +6,7 @@ import "math"
 type Sample struct {
 	DistalATP        float64
 	TrackIntegrity   float64
+	BreakFraction    float64
 	JamDensity       float64
 	NMJHealth        float64
 	DyingBack        float64
@@ -28,6 +29,7 @@ type CellStats struct {
 	DistalATPCI95High    float64 `json:"distal_atp_ci95_high"`
 	TrackIntegrityMean   float64 `json:"track_integrity_mean"`
 	TrackIntegritySD     float64 `json:"track_integrity_sd"`
+	BreakFractionMean    float64 `json:"break_fraction_mean"`
 	JamDensityMean       float64 `json:"jam_density_mean"`
 	JamDensitySD         float64 `json:"jam_density_sd"`
 	NMJHealthMean        float64 `json:"nmj_health_mean"`
@@ -85,6 +87,7 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 	for _, s := range samples {
 		out.DistalATPMean += s.DistalATP
 		out.TrackIntegrityMean += s.TrackIntegrity
+		out.BreakFractionMean += s.BreakFraction
 		out.JamDensityMean += s.JamDensity
 		out.NMJHealthMean += s.NMJHealth
 		out.DyingBackMean += s.DyingBack
@@ -101,6 +104,7 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 	}
 	out.DistalATPMean /= n
 	out.TrackIntegrityMean /= n
+	out.BreakFractionMean /= n
 	out.JamDensityMean /= n
 	out.NMJHealthMean /= n
 	out.DyingBackMean /= n
