@@ -13,6 +13,7 @@ type Sample struct {
 	AttachedFraction float64
 	MeanStress       float64
 	MeanSize         float64
+	DemandStopped    float64
 	Fused            float64
 	Fissioned        float64
 }
@@ -40,6 +41,7 @@ type CellStats struct {
 	MeanStressMean       float64 `json:"mean_stress_mean"`
 	MeanStressSD         float64 `json:"mean_stress_sd"`
 	MeanSizeMean         float64 `json:"mean_size_mean"`
+	DemandStoppedMean    float64 `json:"demand_stopped_mean"`
 	MeanSizeSD           float64 `json:"mean_size_sd"`
 	FusedMean            float64 `json:"fused_mean"`
 	FissionedMean        float64 `json:"fissioned_mean"`
@@ -88,6 +90,7 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 		out.AttachedFractionMean += s.AttachedFraction
 		out.MeanStressMean += s.MeanStress
 		out.MeanSizeMean += s.MeanSize
+		out.DemandStoppedMean += s.DemandStopped
 		out.FusedMean += s.Fused
 		out.FissionedMean += s.Fissioned
 		if s.DistalATP >= threshold && s.NMJHealth >= nmjThreshold {
@@ -103,6 +106,7 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 	out.AttachedFractionMean /= n
 	out.MeanStressMean /= n
 	out.MeanSizeMean /= n
+	out.DemandStoppedMean /= n
 	out.FusedMean /= n
 	out.FissionedMean /= n
 

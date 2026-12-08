@@ -369,6 +369,81 @@ fission/fusion pathway: the top four total effects are all `reference_informed` 
 The next rigor iteration should repeat the screen with independent shifts and larger base
 samples before using Sobol totals to rank mechanisms.
 
+## Demand-site delivery horizon (Phase 18 probe)
+
+This probe asks a question the model could not ask before demand-site halting existed:
+does parking mitochondria near the distal demand site raise distal ATP? Five seeds per cell,
+120 s, healthy preset parameters, stopping probability 0.30 and restart 0.05 1/s.
+
+| Distance from synapse | Mean distal ATP |
+|---|---:|
+| No demand halting (ps = 0) | 2.201 |
+| 5 um | 2.201 |
+| 10 um | 2.201 |
+| 20 um | 2.148 |
+| 50 um | 1.060 |
+| 100 um | 0.852 |
+
+The same pattern holds in the ALS-like and dual-rescue presets. Disabling stress production
+at the 100 um zone does not rescue the result (0.848 ATP), so the collapse is not a stress
+artifact.
+
+Mechanism: ATP decays at 0.50 1/s and diffuses at 5 bin^2/s, which gives a decay length of
+sqrt(5 / 0.50) = 3.16 bins, about 16 um on a 5 um grid. Mitochondria parked further than about
+one decay length from the synapse cannot feed it: their ATP decays before it reaches the
+terminal bin. Parking at 5 to 20 um is neutral; parking at 50 to 100 um starves the terminal.
+
+Interpretation, stated as a model prediction and not a biological measurement:
+
+1. Demand-site halting has a distance budget. It is safe within roughly one ATP decay length
+   of the synapse and harmful beyond it.
+2. Halting alone does not increase ATP at any tested distance. It can only avoid a penalty.
+   Raising distal ATP still requires more mitochondria, healthier cargo, or higher production.
+3. The result is a testable interaction for the goal: releasing the SNPH brake while
+   demand-stopping far from the synapse can move mitochondria from one parked pool into
+   another and still fail.
+
+Probe file: `internal/bio/demand_experiment_test.go` (deterministic, 5 seeds, logs the table).
+
+### Is this known, and how much does it count?
+
+Literature check (read, not imported):
+
+- ATP diffusion in long axons is repeatedly described as limited, and mitochondria are
+  described as positioned at high-demand sites. Reviews and primary papers state that local
+  mitochondria are needed because ATP cannot travel far. This makes the qualitative result
+  expected, not novel.
+- The quantitative form is the standard reaction-diffusion decay length,
+  sqrt(D / k). That is textbook physics applied to a modeled axon, not a new law.
+- The creatine kinase / phosphocreatine shuttle is well documented as a spatial energy
+  buffer that overcomes ATP diffusion limits. This model omits it, so the 16 um horizon is a
+  property of these assumptions, not a measurement of a real axon.
+
+Methodology and assumptions audit:
+
+| Assumption | Effect on the result | Risk |
+|---|---|---|
+| ATP is one scalar per bin with first-order decay and Fickian diffusion | Sets the 16 um horizon directly | High: real axons buffer ATP with PCr and local glycolysis |
+| No phosphocreatine shuttle, no glycolysis | Removes the dominant spatial energy buffer | High: horizon is likely an underestimate of reach |
+| ATP production is added to the cargo bin only | Parking distance matters strongly | Medium: real mitochondria couple to local ATPases |
+| Demand zone is a fixed distance from the terminal | The tested knob is the hypothesis itself | Medium: circular if the zone is not independently justified |
+| 5 seeds, 120 s, one preset per cell | Means are stable within the probe but unquantified | Medium: no intervals reported yet |
+| Stress production disabled control | Rules out oxidative damage as the cause | Low: control was run |
+
+Score, on a 1 to 5 scale:
+
+| Axis | Score | Reason |
+|---|---:|---|
+| Real within the model | 5/5 | Deterministic, reproducible, stress-controlled, monotone in distance |
+| Substantial for the project | 3/5 | Changes the Phase 18 default zone, gives a testable prediction, but no external data |
+| Novel as science | 1/5 | Diffusion-limited ATP supply and local mitochondrial positioning are established |
+| Overall contribution | 2/5 | A model design constraint, not a discovery |
+
+Verdict: record it as a design constraint and a presentation point, not a breakthrough. The
+honest claim is: in this model, demand-site parking is only safe within about one ATP decay
+length of the synapse; adding a phosphocreatine shuttle is the obvious next test of whether
+that bound survives a more realistic energy buffer.
+
 ## Multi-shift Sobol stability
 
 Sobol indices were repeated with two independent Halton shifts (32 base samples each, 640
@@ -397,6 +472,74 @@ Interpretation:
 4. Raising base samples to 64 with two shifts would exceed the 800-step job cap with eight
    parameters (64 x 2 x 10 = 1280). The next rigor step is batched job execution rather than
    silently truncating the design.
+
+## Does the horizon survive a phosphocreatine shuttle?
+
+The delivery-horizon result above is sensitive to how energy moves. Real neurons buffer ATP with
+the creatine kinase / phosphocreatine shuttle, which the ATP-only model omits. I added a
+coarse-grained PCr pool: excess ATP loads into PCr, PCr diffuses faster than ATP, and the
+terminal regenerates ATP from PCr. Shuttle off reproduces the original model.
+
+Five seeds per cell, 120 s, healthy preset, stopping probability 0.30:
+
+| Case | Mean distal ATP | Survived |
+|---|---:|---:|
+| No parking, shuttle on | 2.501 | 5/5 |
+| Parking at 15 um, shuttle off | 2.201 | 4/5 |
+| Parking at 15 um, shuttle on | 2.501 | 5/5 |
+| Parking at 100 um, shuttle off | 0.852 | 0/5 |
+| Parking at 100 um, shuttle on | 3.798 | 5/5 |
+
+The 16 um horizon is not a robust property of the biology model. It is a property of ATP-only
+transport. With a PCr shuttle, parking 100 um from the synapse not only rescues the terminal, it
+produces the highest distal ATP in the probe, because parked cargo keep producing and PCr carries
+the energy the rest of the way.
+
+Caveats, stated plainly:
+
+- The PCr pool has no capacity limit and no decay in this implementation. Over 120 s it can act
+  as an unbounded battery. A finite pool (about 30 mM in cells) would bound the benefit.
+- Shuttle rate 1/s and PCr diffusion 10 bin^2/s are proxies, not measured values.
+- Loading only above 1 ATP per bin is a modeling choice, not a measured CK equilibrium.
+- Five seeds, healthy preset, no intervals.
+
+What this means for the earlier finding, and for its score:
+
+1. The horizon result is real within the ATP-only model but not robust to a known omitted
+   mechanism. Its external novelty score stays 1/5, and its robustness claim drops.
+2. The more defensible contribution is methodological: distal ATP conclusions in this model are
+   highly sensitive to the energy-transport assumption. Any SNPH or parking claim must state
+   whether a PCr shuttle is on.
+3. The next test is a finite PCr pool with a capacity cap and a comparison at several shuttle
+   rates. Until then, do not present the horizon as a biological prediction.
+
+## Finite phosphocreatine pool
+
+The unbounded shuttle overstated the rescue. This version caps each bin at 30 ATP-equivalent of
+PCr and adds 0.01 1/s decay. Five seeds, 120 s, healthy preset, shuttle on at 1 1/s.
+
+| Case | Mean distal ATP | Survived |
+|---|---:|---:|
+| No parking, cap 30 | 1.942 | 5/5 |
+| Parking 100 um, cap 30 | 1.549 | 5/5 |
+| Parking 100 um, cap 5 | 1.508 | 4/5 |
+| Parking 100 um, cap 30, decay 0.10 1/s | 1.547 | 5/5 |
+
+Conclusions that survive all three probes:
+
+1. Without a shuttle, parking 100 um from the synapse collapses the terminal (0.852 ATP, 0/5).
+2. With a finite shuttle, the same parking survives (1.549 ATP, 5/5), but it underperforms
+   leaving mitochondria mobile (1.942 ATP, 5/5).
+3. The honest claim is therefore narrow: demand-site parking is only viable when a PCr-like
+   buffer exists, and even then it is not better than leaving cargo in transport. The earlier
+   "parking horizon" is an ATP-only artifact, and the "shuttle rescue" is an upper bound at
+   infinite pool size.
+4. Pool size between 5 and 30 and faster decay change the result by about 0.04 ATP, less than
+   the gap to the no-parking case.
+
+These are model predictions with proxy shuttle parameters and five seeds. No interval is
+reported yet. The next rigor step is a shuttle-rate and capacity grid with common seeds and
+bootstrap intervals, not a wider claim.
 
 ## Bootstrap phase-boundary intervals
 

@@ -110,6 +110,7 @@ type DemoResult struct {
 	AttachedFraction   float64 `json:"attached_fraction"`
 	MeanStress         float64 `json:"mean_stress"`
 	MeanSize           float64 `json:"mean_size"`
+	DemandStopped      int     `json:"demand_stopped"`
 	Fused              int     `json:"fused"`
 	Fissioned          int     `json:"fissioned"`
 	Threshold          float64 `json:"threshold"`
@@ -470,6 +471,7 @@ func (j *DemoJob) run(ctx context.Context, runner *engine.Runner, log *slog.Logg
 			AttachedFraction:   tel.AttachedFraction,
 			MeanStress:         tel.MeanStress,
 			MeanSize:           tel.MeanSize,
+			DemandStopped:      tel.DemandStopped,
 			Fused:              tel.Fused,
 			Fissioned:          tel.Fissioned,
 			Threshold:          threshold,
@@ -509,6 +511,7 @@ func demoResultSample(r DemoResult) sim.Sample {
 		AttachedFraction: r.AttachedFraction,
 		MeanStress:       r.MeanStress,
 		MeanSize:         r.MeanSize,
+		DemandStopped:    float64(r.DemandStopped),
 		Fused:            float64(r.Fused),
 		Fissioned:        float64(r.Fissioned),
 	}

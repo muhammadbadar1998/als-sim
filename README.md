@@ -372,6 +372,40 @@ First-order indices sum to 0.872. Total effects rank `stmn2` (0.756), `fusion_ra
 screen at this sample size, not a precise variance apportionment. The next rigor iteration
 should use quasi-random Sobol sequences and larger base samples.
 
+### Discovered: the demand-site delivery horizon
+
+A Phase 18 probe asked whether parking mitochondria near the distal demand site raises distal
+ATP. It does not. It has a distance budget set by the ATP decay length.
+
+| Distance from synapse | Mean distal ATP |
+|---|---:|
+| No demand halting | 2.201 |
+| 5 um | 2.201 |
+| 10 um | 2.201 |
+| 20 um | 2.148 |
+| 50 um | 1.060 |
+| 100 um | 0.852 |
+
+With ATP decay 0.50 1/s and diffusion 5 bin^2/s, the decay length is sqrt(5 / 0.50) = 3.16
+bins, about 16 um. Mitochondria parked beyond one decay length cannot feed the terminal:
+their ATP decays before it arrives. Disabling stress production does not change the result, so
+this is a transport and diffusion effect, not a stress artifact. Five seeds per cell, 120 s,
+healthy preset. This is a model prediction, not a biological measurement.
+
+The horizon does not survive a known omitted mechanism. Adding a coarse-grained
+phosphocreatine shuttle (excess ATP loads into PCr, PCr diffuses faster, the terminal regenerates
+ATP) flips the result: parking at 100 um with the shuttle on gives 3.798 ATP and 5/5 survival,
+versus 0.852 and 0/5 with ATP-only transport. The 16 um bound is therefore a property of the
+ATP-only assumption, not a robust biological prediction.
+
+A finite pool test (cap 30 ATP-equivalent per bin, 0.01 1/s decay) gives the bounded answer:
+parking at 100 um with a finite shuttle survives at 1.549 ATP (5/5), but leaving mitochondria
+mobile is better at 1.942 ATP (5/5). Pool size 5 and faster decay change this by about 0.04 ATP.
+The defensible claim is narrow: demand-site parking is only viable with a PCr-like buffer, and
+it is never better than leaving cargo in transport in this model. Distal ATP conclusions here
+depend strongly on the energy-transport assumption, so every parking claim must state whether a
+shuttle is on.
+
 ### Multi-shift Sobol stability
 
 Sobol indices are now repeated across independent Halton shifts, and the table reports the

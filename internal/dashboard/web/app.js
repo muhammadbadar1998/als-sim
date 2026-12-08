@@ -193,6 +193,7 @@ function applyTelemetry(t) {
   setText($('stat-motoratp'), fix(t.motor_atp, 3));
   setText($('stat-stress'), fix(t.mean_stress, 4));
   setText($('stat-size'), fix(t.mean_size, 3));
+  setText($('stat-demand'), String(t.demand_stopped || 0));
   setText($('stat-fused'), String(t.fused || 0));
   setText($('stat-fissioned'), String(t.fissioned || 0));
   setText($('stat-count'), String(t.mito_count || 0));

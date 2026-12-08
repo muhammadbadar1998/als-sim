@@ -474,7 +474,7 @@ func sweepRunsCSV(runs []sim.SweepRun) ([]byte, error) {
 	w := csv.NewWriter(&buf)
 	if err := w.Write([]string{
 		"cell", "rep", "seed", "stmn2", "snph", "distal_atp", "track_integrity",
-		"jam_density", "nmj_health", "dying_back", "motor_atp", "attached_fraction", "mean_stress", "mean_size", "fused", "fissioned",
+		"jam_density", "nmj_health", "dying_back", "motor_atp", "attached_fraction", "mean_stress", "mean_size", "demand_stopped", "fused", "fissioned",
 	}); err != nil {
 		return nil, err
 	}
@@ -494,6 +494,7 @@ func sweepRunsCSV(runs []sim.SweepRun) ([]byte, error) {
 			csvFloat(r.AttachedFraction),
 			csvFloat(r.MeanStress),
 			csvFloat(r.MeanSize),
+			csvFloat(r.DemandStopped),
 			csvFloat(r.Fused),
 			csvFloat(r.Fissioned),
 		}
@@ -512,7 +513,7 @@ func demoRunsCSV(results []DemoResult) ([]byte, error) {
 		"scenario", "preset", "config", "seed", "duration_s", "distal_atp", "nmj_health", "dying_back",
 		"track_integrity", "jam_density", "mean_mito_health", "mito_count", "threshold",
 		"time_to_threshold", "crossed_threshold", "verdict",
-		"motor_atp", "attached_fraction", "mean_stress", "mean_size", "fused", "fissioned",
+		"motor_atp", "attached_fraction", "mean_stress", "mean_size", "demand_stopped", "fused", "fissioned",
 	}
 	if err := w.Write(header); err != nil {
 		return nil, err
@@ -539,6 +540,7 @@ func demoRunsCSV(results []DemoResult) ([]byte, error) {
 			csvFloat(r.AttachedFraction),
 			csvFloat(r.MeanStress),
 			csvFloat(r.MeanSize),
+			strconv.Itoa(r.DemandStopped),
 			strconv.Itoa(r.Fused),
 			strconv.Itoa(r.Fissioned),
 		}

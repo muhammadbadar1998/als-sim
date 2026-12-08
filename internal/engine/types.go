@@ -23,6 +23,7 @@ const (
 	CargoRetrograde
 	CargoAnchored
 	CargoJammed
+	CargoDemand
 )
 
 // MotorKind identifies the active motor on a cargo.
@@ -67,6 +68,8 @@ type TrackSoA struct {
 type FieldSoA struct {
 	ATP        []float32
 	ATPTemp    []float32
+	PCr        []float32
+	PCrTemp    []float32
 	Stress     []float32
 	StressTemp []float32
 	Occupancy  []int16
@@ -144,6 +147,7 @@ type Telemetry struct {
 	AttachedFraction   float64  `json:"attached_fraction"`
 	MeanStress         float64  `json:"mean_stress"`
 	MeanSize           float64  `json:"mean_size"`
+	DemandStopped      int      `json:"demand_stopped"`
 	Fused              int      `json:"fused"`
 	Fissioned          int      `json:"fissioned"`
 	MitoCount          int      `json:"mito_count"`
