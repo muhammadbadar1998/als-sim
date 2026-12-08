@@ -9,9 +9,12 @@ It is not a clinical model and it does not claim to reproduce a human disease. I
 hypothesis-testing instrument. One Go binary runs the simulation and serves a local dashboard at
 `http://127.0.0.1:8080`.
 
-**Selected project goal:** combination beats single intervention. The instrument tests whether
-restoring STMN2 track integrity and releasing the SNPH brake together outperform either change
-alone for distal NMJ ATP survival. The goal is a model question, not a clinical claim.
+**Selected project goal (amended 2026-12-08 after confirmation v4):** the SNPH stationary pool
+dominates distal NMJ ATP survival. Mid-axon docking is the mechanism: disabling it in the
+ALS-like state raises distal ATP by 9.7 ATP and lowers jam density from 0.787 to 0.094. Releasing
+the SNPH brake is the dominant rescue; STMN2 rescue alone with the brake engaged does not rescue.
+The original combination goal is unresolved, because dual rescue does not beat release alone by a
+detectable margin (v4 MDE 1.19 ATP). The goal is a model question, not a clinical claim.
 
 ## Why this question
 
@@ -573,10 +576,13 @@ The project is being delivered in phases:
     parameter, the `stationary_fraction` observable across the dashboard and CSVs, run schema v2,
     a five-scenario calibration gate, and a deliberate golden rebase. The defaults reproduce
     velocity, motile fraction, and the ~62% stationary pool.
+14. **Confirmation v4 and goal decision** (done): 310-seed F1 block on the docked model; H1
+    unresolved (release alone equals dual within the MDE), H5 supported (docking off raises
+    ALS-like ATP by 9.7), H2 supported, H3 supported as exploratory. The primary goal moved to
+    the H5 mechanism; the original combination claim is recorded as unresolved.
 
-The remaining program work is the fresh confirmation v4 on the docked model (including the
-STMN2-rescue-alone and docking-off arms), the goal decision, benchmarks, release versioning, and
-CI. The program plan is in
+The remaining program work is Phase 27: benchmarks with docking enabled, release versioning, a CI
+gate, and the final docs. The program plan is in
 `.kilo/plans/1796759880593-stationary-pool-confirmation-hardening.md`.
 The Phase 12a plan is in `.kilo/plans/1796615968070-motor-kinetics-plan.md`. The Phase 12b and
 12c plans are in the program plan.

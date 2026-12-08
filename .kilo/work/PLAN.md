@@ -497,3 +497,16 @@ Verification ledger:
   15.669/10/10, STMN2 rescue + brake 0.765/0/10, Dual 17.178/10/10).
 - [DONE] Golden rebase and mutation proof; verify, smoke, and UAT pass.
 - [OPEN] Phase 26 v4 pre-registration and held-out confirmation; Phase 27 benchmarks, version, CI.
+
+## Phase 26 Confirmation v4 Done 2026-12-08
+
+- [DONE] Power check selects a 310-seed F1 block (pre-registered MDE target 1.0; realized 1.186).
+- [DONE] HYPOTHESES v4 committed before the run (`42c6c75`); F1 now includes both single
+  interventions; F5 docking ablation added.
+- [OBSERVED] H1 unresolved (dual minus release +0.309, CI [-0.363, +0.981]); H5 supported
+  (docking off raises ALS-like ATP by 9.712 and lowers jam density 0.787 -> 0.094); H2 supported;
+  H3 supported as exploratory.
+- [DONE] Goal decision applied: primary goal is the H5 stationary-pool mechanism; the combination
+  claim is kept on record as unresolved. README and BIO_CONTEXT amended.
+- [FIXED] Demo cap raised to 2500 and Sobol budget decoupled; seed-paired effects fixed.
+- [OPEN] Phase 26 gates and Draft PR; Phase 27 benchmarks, version, CI.

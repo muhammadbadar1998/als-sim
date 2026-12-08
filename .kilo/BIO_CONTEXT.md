@@ -77,6 +77,14 @@ The project tests whether restoring STMN2 track integrity and releasing the SNPH
 outperform either change alone for distal NMJ ATP survival. This is a model goal, not a clinical
 claim.
 
+**Goal amendment (2026-12-08, after confirmation v4):** the combination goal is unresolved. The
+supported primary claim is the SNPH stationary-pool mechanism: mid-axon docking raises jam density
+and, in the ALS-like state, reduces distal ATP by 9.7 ATP relative to docking off. Releasing the
+brake is the dominant rescue; STMN2 rescue alone with the brake engaged does not rescue, and dual
+rescue does not beat release alone by a detectable margin at the v4 MDE of 1.19 ATP. The primary
+experiment remains the `STMN2 x SNPH` phase sweep; the primary readout remains distal NMJ ATP. The
+original combination claim stays on record as unresolved, not deleted.
+
 The dashboard's `STMN2 x SNPH` phase sweep is the primary experiment for this question. The
 distal NMJ ATP field is the primary readout; track integrity, jam density, mean mitochondrial
 health, and dying-back are supporting observables.

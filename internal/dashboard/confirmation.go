@@ -340,13 +340,23 @@ func addEffectPair(dst *[]PairedEffect, label string, a, b []DemoResult) {
 // pairedEffect builds the paired effect with Cohen's d and a seeded bootstrap
 // 95% CI (corroborative; never a decision input).
 func pairedEffect(label string, a, b []DemoResult) PairedEffect {
-	as := make([]sim.Sample, len(a))
-	bs := make([]sim.Sample, len(b))
-	diffs := make([]float64, len(a))
-	for i := range a {
-		as[i] = demoResultSample(a[i])
-		bs[i] = demoResultSample(b[i])
-		diffs[i] = a[i].DistalATP - b[i].DistalATP
+	bySeed := make(map[int64]DemoResult, len(b))
+	for _, r := range b {
+		bySeed[r.Seed] = r
+	}
+	pairs := make([][2]DemoResult, 0, len(a))
+	for _, ra := range a {
+		if rb, ok := bySeed[ra.Seed]; ok {
+			pairs = append(pairs, [2]DemoResult{ra, rb})
+		}
+	}
+	as := make([]sim.Sample, len(pairs))
+	bs := make([]sim.Sample, len(pairs))
+	diffs := make([]float64, len(pairs))
+	for i, pair := range pairs {
+		as[i] = demoResultSample(pair[0])
+		bs[i] = demoResultSample(pair[1])
+		diffs[i] = pair[0].DistalATP - pair[1].DistalATP
 	}
 	st := sim.PairedDiff(as, bs)
 	low, high := sim.SeededBootstrapCI(diffs, 0x9e3779b97f4a7c15, 10000)

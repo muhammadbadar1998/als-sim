@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	demoMaxSteps    = 800
+	demoMaxSteps    = 2500
 	demoMaxDuration = 600.0
 	demoMaxPace     = 16.0
 	demoChunkTicks  = 100

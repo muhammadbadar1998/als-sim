@@ -635,3 +635,14 @@ Tier: T2 execution on the existing T3 design.
 - [DONE] Golden rebased once: baseline seed-1 d6782c70 -> 919f8360; mutation proof fails at 0.001 stationary, then passes after restore.
 - [DONE] `verify.sh` ok, smoke ok, UAT ok.
 - [OPEN] Phase 25 docs commit and Draft PR; then Phase 26 v4 pre-registration and confirmation; Phase 27 hardening.
+
+## Phase 26 Confirmation v4 2026-12-08
+
+- [DONE] Power check on Phase 25 model: max F1 paired SD 4.384; MDE 6.167 at n=10, 1.006 at n=300, 0.990 at n=310; pre-declared rule selects 310 seeds.
+- [DONE] Pre-registration commit `42c6c75` before the run; F1 5 contrasts including both single interventions; H5 docking ablation; goal-decision table.
+- [FIXED] First run truncated at the 800-step demo cap; raised to 2500 and decoupled the Sobol budget at 800. Truncated run not used.
+- [DONE] F5 pairing bug fixed: effects pair by seed, so 310-seed and 10-seed arms combine. Test added.
+- [OBSERVED] v4 means: Healthy 4.909 (285/310), ALS-like 0.884 (19/310), Release 15.551 (308/310), STMN2 rescue + brake 0.883 (20/310), Dual 15.861 (310/310), docking off 10.741 (10/10).
+- [OBSERVED] H1 unresolved: dual minus release +0.309, adjusted CI [-0.363, +0.981], inside MDE 1.186. H5 supported: docking on minus off -9.712 ATP, adjusted CI [-11.750, -7.674]. H2 supported; H3 supported (exploratory).
+- [DONE] Goal decision: adopt H5 mechanism as primary; combination claim recorded unresolved. README and BIO_CONTEXT amended.
+- [OPEN] verify/smoke/UAT after the cap and pairing fixes; Phase 26 commit, push, Draft PR stacked on #28; Phase 27.

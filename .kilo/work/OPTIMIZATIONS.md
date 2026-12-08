@@ -86,3 +86,5 @@
 
 - [NOTE] Docking adds one deterministic RNG draw per motile cargo in the shaft; no allocation and
   no new slice. Benchmarks are deferred to Phase 27.
+- [DONE] The demo job cap is 2500 steps for the 1680-step v4 confirmation; the full Sobol budget
+  stays at 800 as a separate constant. This avoids an 18-minute Sobol run.

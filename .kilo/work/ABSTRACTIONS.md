@@ -73,3 +73,5 @@
 - [ADDED] `snph_dock_rate` as a live `model_proxy` parameter and the mid-axon docking hazard.
 - [ADDED] `stationary_fraction` as the per-cargo stationary-pool observable, distinct from the
   per-bin `jam_density`.
+- [ADDED] The F5 docking-ablation family and the seed-matched paired-effect contract; F1 now
+  covers both single interventions.
