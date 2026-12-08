@@ -29,6 +29,8 @@ const (
 	KeyATPProduction     = "atp_production"
 	KeyATPDecay          = "atp_decay"
 	KeyATPDiffusion      = "atp_diffusion"
+	KeyPCrShuttle        = "pcr_shuttle"
+	KeyPCrDiffusion      = "pcr_diffusion"
 	KeyNMJDemand         = "nmj_demand"
 	KeyNMJThreshold      = "nmj_survival_threshold"
 	KeyDyingBackRate     = "dying_back_rate"
@@ -72,6 +74,8 @@ type BioParams struct {
 	ATPProduction     float64
 	ATPDecay          float64
 	ATPDiffusion      float64
+	PCrShuttle        float64
+	PCrDiffusion      float64
 	NMJDemand         float64
 	NMJThreshold      float64
 	DyingBackRate     float64
@@ -135,6 +139,8 @@ func (m *Module) ParamSpecs() []engine.ParamSpec {
 		floatSpec(KeyATPProduction, "ATP production per healthy mitochondrion", "Metabolism", "ATP", "ATP/s", 6.0, 0, 10, 0.1, engine.ApplyLive),
 		floatSpec(KeyATPDecay, "ATP decay", "Metabolism", "ATP", "1/s", 0.50, 0, 5, 0.01, engine.ApplyLive),
 		floatSpec(KeyATPDiffusion, "ATP diffusion", "Metabolism", "ATP", "bin^2/s", 5.0, 0, 5, 0.01, engine.ApplyLive),
+		floatSpec(KeyPCrShuttle, "Phosphocreatine shuttle rate", "Metabolism", "ATP", "1/s", 0, 0, 10, 0.1, engine.ApplyLive),
+		floatSpec(KeyPCrDiffusion, "Phosphocreatine diffusion", "Metabolism", "ATP", "bin^2/s", 10, 0, 30, 0.5, engine.ApplyLive),
 		floatSpec(KeyNMJDemand, "NMJ ATP demand", "NMJ", "Distal synapse", "ATP/s", 1.0, 0, 20, 0.1, engine.ApplyLive),
 		floatSpec(KeyNMJThreshold, "NMJ survival threshold", "NMJ", "Distal synapse", "ATP", 1.5, 0, 10, 0.1, engine.ApplyLive),
 		floatSpec(KeyDyingBackRate, "Dying-back rate", "NMJ", "Distal synapse", "1/s", 0.02, 0, 1, 0.005, engine.ApplyLive),
@@ -185,6 +191,8 @@ func (m *Module) SetParams(p engine.Params) error {
 		ATPProduction:     p[KeyATPProduction],
 		ATPDecay:          p[KeyATPDecay],
 		ATPDiffusion:      p[KeyATPDiffusion],
+		PCrShuttle:        p[KeyPCrShuttle],
+		PCrDiffusion:      p[KeyPCrDiffusion],
 		NMJDemand:         p[KeyNMJDemand],
 		NMJThreshold:      p[KeyNMJThreshold],
 		DyingBackRate:     p[KeyDyingBackRate],

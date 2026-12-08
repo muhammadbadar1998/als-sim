@@ -68,6 +68,8 @@ type TrackSoA struct {
 type FieldSoA struct {
 	ATP        []float32
 	ATPTemp    []float32
+	PCr        []float32
+	PCrTemp    []float32
 	Stress     []float32
 	StressTemp []float32
 	Occupancy  []int16

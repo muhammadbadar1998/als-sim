@@ -392,6 +392,15 @@ their ATP decays before it arrives. Disabling stress production does not change 
 this is a transport and diffusion effect, not a stress artifact. Five seeds per cell, 120 s,
 healthy preset. This is a model prediction, not a biological measurement.
 
+The horizon does not survive a known omitted mechanism. Adding a coarse-grained
+phosphocreatine shuttle (excess ATP loads into PCr, PCr diffuses faster, the terminal regenerates
+ATP) flips the result: parking at 100 um with the shuttle on gives 3.798 ATP and 5/5 survival,
+versus 0.852 and 0/5 with ATP-only transport. The 16 um bound is therefore a property of the
+ATP-only assumption, not a robust biological prediction. The PCr pool in this probe has no
+capacity limit, so the benefit is an upper bound. The honest takeaway is methodological: distal
+ATP conclusions here depend strongly on the energy-transport assumption, and every parking claim
+must state whether a PCr shuttle is on.
+
 ### Multi-shift Sobol stability
 
 Sobol indices are now repeated across independent Halton shifts, and the table reports the

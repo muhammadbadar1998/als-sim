@@ -118,3 +118,56 @@ func TestDemandEffectProbe(t *testing.T) {
 		}
 	}
 }
+
+// TestPCrShuttleHorizon tests whether a phosphocreatine shuttle extends the
+// demand-site delivery horizon found by TestDemandEffectProbe.
+func TestPCrShuttleHorizon(t *testing.T) {
+	preset, ok := sim.PresetByName("baseline")
+	if !ok {
+		t.Fatal("missing baseline preset")
+	}
+	const seeds = 5
+	const seconds = 120
+	cases := []struct {
+		name string
+		ps   float64
+		zone float64
+		pcr  float64
+	}{
+		{"no_parking", 0, 15, 1},
+		{"park_15_no_pcr", 0.30, 15, 0},
+		{"park_15_pcr", 0.30, 15, 1},
+		{"park_100_no_pcr", 0.30, 100, 0},
+		{"park_100_pcr", 0.30, 100, 1},
+	}
+	for _, c := range cases {
+		mean := 0.0
+		survived := 0
+		for seed := int64(1); seed <= seeds; seed++ {
+			m := bio.New()
+			p := preset.Params()
+			p[bio.KeyDemandStopProb] = c.ps
+			p[bio.KeyDemandZoneUM] = c.zone
+			p[bio.KeyPCrShuttle] = c.pcr
+			if err := m.SetParams(p); err != nil {
+				t.Fatalf("SetParams: %v", err)
+			}
+			rng := engine.NewRNG(seed)
+			st := m.NewState()
+			st.Seed = seed
+			m.Init(st, rng)
+			for i := 0; i < seconds*100; i++ {
+				m.Step(st, rng, 0.01)
+				st.Time += 0.01
+				st.Step++
+			}
+			m.Observe(st)
+			atp := float64(st.Obs.DistalATP)
+			mean += atp
+			if atp >= 1.5 && float64(st.Obs.NMJHealth) >= 0.5 {
+				survived++
+			}
+		}
+		t.Logf("case=%-16s mean_atp=%.3f survived=%d/%d", c.name, mean/float64(seeds), survived, seeds)
+	}
+}

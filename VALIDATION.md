@@ -473,6 +473,46 @@ Interpretation:
    parameters (64 x 2 x 10 = 1280). The next rigor step is batched job execution rather than
    silently truncating the design.
 
+## Does the horizon survive a phosphocreatine shuttle?
+
+The delivery-horizon result above is sensitive to how energy moves. Real neurons buffer ATP with
+the creatine kinase / phosphocreatine shuttle, which the ATP-only model omits. I added a
+coarse-grained PCr pool: excess ATP loads into PCr, PCr diffuses faster than ATP, and the
+terminal regenerates ATP from PCr. Shuttle off reproduces the original model.
+
+Five seeds per cell, 120 s, healthy preset, stopping probability 0.30:
+
+| Case | Mean distal ATP | Survived |
+|---|---:|---:|
+| No parking, shuttle on | 2.501 | 5/5 |
+| Parking at 15 um, shuttle off | 2.201 | 4/5 |
+| Parking at 15 um, shuttle on | 2.501 | 5/5 |
+| Parking at 100 um, shuttle off | 0.852 | 0/5 |
+| Parking at 100 um, shuttle on | 3.798 | 5/5 |
+
+The 16 um horizon is not a robust property of the biology model. It is a property of ATP-only
+transport. With a PCr shuttle, parking 100 um from the synapse not only rescues the terminal, it
+produces the highest distal ATP in the probe, because parked cargo keep producing and PCr carries
+the energy the rest of the way.
+
+Caveats, stated plainly:
+
+- The PCr pool has no capacity limit and no decay in this implementation. Over 120 s it can act
+  as an unbounded battery. A finite pool (about 30 mM in cells) would bound the benefit.
+- Shuttle rate 1/s and PCr diffusion 10 bin^2/s are proxies, not measured values.
+- Loading only above 1 ATP per bin is a modeling choice, not a measured CK equilibrium.
+- Five seeds, healthy preset, no intervals.
+
+What this means for the earlier finding, and for its score:
+
+1. The horizon result is real within the ATP-only model but not robust to a known omitted
+   mechanism. Its external novelty score stays 1/5, and its robustness claim drops.
+2. The more defensible contribution is methodological: distal ATP conclusions in this model are
+   highly sensitive to the energy-transport assumption. Any SNPH or parking claim must state
+   whether a PCr shuttle is on.
+3. The next test is a finite PCr pool with a capacity cap and a comparison at several shuttle
+   rates. Until then, do not present the horizon as a biological prediction.
+
 ## Bootstrap phase-boundary intervals
 
 Sweep boundary points now include bootstrap 95% CIs from 1000 deterministic binomial

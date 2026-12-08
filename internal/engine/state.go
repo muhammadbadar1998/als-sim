@@ -35,6 +35,8 @@ func NewState(g Geometry, capacity int) *State {
 		Fields: FieldSoA{
 			ATP:        make([]float32, g.Bins),
 			ATPTemp:    make([]float32, g.Bins),
+			PCr:        make([]float32, g.Bins),
+			PCrTemp:    make([]float32, g.Bins),
 			Stress:     make([]float32, g.Bins),
 			StressTemp: make([]float32, g.Bins),
 			Occupancy:  make([]int16, cells),
@@ -171,6 +173,8 @@ func (s *State) Clone() *State {
 		Fields: FieldSoA{
 			ATP:        append([]float32(nil), s.Fields.ATP...),
 			ATPTemp:    append([]float32(nil), s.Fields.ATPTemp...),
+			PCr:        append([]float32(nil), s.Fields.PCr...),
+			PCrTemp:    append([]float32(nil), s.Fields.PCrTemp...),
 			Stress:     append([]float32(nil), s.Fields.Stress...),
 			StressTemp: append([]float32(nil), s.Fields.StressTemp...),
 			Occupancy:  append([]int16(nil), s.Fields.Occupancy...),
@@ -215,6 +219,9 @@ func (s *State) Signature() [32]byte {
 	}
 	for i := range s.Fields.ATP {
 		f32(s.Fields.ATP[i])
+	}
+	for i := range s.Fields.PCr {
+		f32(s.Fields.PCr[i])
 	}
 	for i := range s.Fields.Stress {
 		f32(s.Fields.Stress[i])
