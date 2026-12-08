@@ -581,22 +581,33 @@ go run ./cmd/als-sim -addr 127.0.0.1:8080 -work-dir .kilo/work -data-dir data -s
 
 ## A five-minute demo
 
-1. Open the dashboard and leave the live run playing. Point at the distal ATP card and the survival
-   threshold.
-2. Click **Start demo**. When the Healthy step completes, click **Next step**. STMN2 is depleted
-   and SNPH anchoring is high, so tracks fray and mitochondria stay parked.
-3. Click **Next step**. The brake is released while STMN2 stays low, so mobile mitochondria can
-   reach the distal axon even on damaged tracks.
-4. Click **Next step**. Restoring STMN2 and releasing the brake together repairs the tracks and
-   improves delivery.
-5. Read the takeaway under the table. It is computed from the four rows, not prewritten.
-6. Click **Run key comparison** to replace the single-seed rows with 5-seed means, intervals, and
-   survival counts. Download the CSV. The stat cards show the last single run; the table shows means.
+1. Open the dashboard and leave the live run playing. Point at distal ATP, track integrity, jam
+   density, and the stationary fraction. The stationary fraction is the pool created by mid-axon
+   SNPH docking.
+2. Click **Start demo**. Step 1 is Healthy: moderate brake and distal ATP above threshold.
+3. Click **Next step**. Step 2 is ALS-like: STMN2 is depleted and SNPH anchoring is high, so the
+   stationary pool and jam density rise and distal ATP collapses.
+4. Click **Next step**. Step 3 releases the brake while STMN2 stays low. Cargo moves and distal ATP
+   recovers. This is the dominant rescue.
+5. Click **Next step**. Step 4 restores STMN2 and releases the brake. The direct question is
+   whether dual rescue adds over release alone.
+6. Click **Run key comparison**. It replaces the single-seed rows with 10-seed means, intervals,
+   and survival counts, and fills the direct Dual rescue minus Release the brake paired effect.
+   Read the takeaway. At this sample, and in the held-out v4 block, the combination is unresolved.
+   Download the CSV. The stat cards show the last single run; the table shows means.
 7. Click **Open phase map**. When the sweep completes, switch between Mean ATP and Survival
-   probability, point at the 1.50 ATP boundary, the cell values, and the boundary table. Download
-   the summary and per-run CSV.
-8. Open **Validation**. Review the calibration targets, the 10-seed comparison, and the paired
+   probability, point at the 1.50 ATP boundary, the cell values, and the boundary table. The SNPH
+   axis dominates the current model. Download the summary and per-run CSV.
+8. Open **Validation**. Review the calibration classes, the 310-seed v4 block, and the paired
    effects. Download the report.
+
+What to say, and what not to say:
+
+- Say that H5 is supported and H1 is unresolved in the same breath.
+- Say that the 10-seed demo is an illustration; the claim comes from the 310-seed v4 block.
+- Do not say the combination wins, is better, or is the goal.
+- Do not call the grid-limited phase boundary a measured threshold.
+- Say "model observation, not validated biology" at least once.
 
 Every number in the table, chart, and phase map comes from the engine or the sweep runner. The
 observations are model outputs, not validated biology.
@@ -713,7 +724,7 @@ bash scripts/dashboard_uat.sh
 the demo job, SSE, the sweep, the summary CSV, the per-run CSV, and the saved run record.
 
 `scripts/dashboard_uat.sh` starts a scratch server and runs a Playwright 1.65.1 browser click-through
-over the live view, preset apply, guided demo, 5-seed comparison with intervals and survival,
+over the live view, preset apply, guided demo, 10-seed comparison with intervals and survival,
 phase-map mean and survival modes, the boundary table, per-run CSV, the Validation tab and report
 download, sweep cancel, engineering docs, playback, and responsive layouts. It fails on browser
 console errors and writes screenshots to `output/uat/`.

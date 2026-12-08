@@ -685,3 +685,20 @@ Tier: T2 execution on the existing T3 design.
 - [DONE] Branch pushed; PR #25 closed as superseded with the porting comment.
 - [DONE] Draft PR #31 opened: https://github.com/muhammadbadar1998/als-sim/pull/31.
   `v0.2.0` tag, release, and repo About follow merge; Phase 29 starts after the tag.
+- [DONE] PR #31 merged at 2026-12-08T23:07Z as `a78b396`; local main synced; branch
+  `fix/demo-h5` created from the merge.
+
+## Phase 28.9 Demo Readiness 2026-12-08
+
+- [DONE] Stopped five stale `als-sim` servers on 8080 to 8084.
+- [DONE] Added `Dual rescue - Release the brake` to `summarizeDemo`; demo comparison now uses 10
+  seeds; narrations, evidence line, and takeaway rewritten to H5 with H1 unresolved.
+- [DONE] README five-minute demo rewritten with guardrails; index demo copy updated.
+- [OBSERVED] Mutation proof: removing the pair fails `TestDemoSummariesIncludeDualMinusRelease`;
+  restoring passes.
+- [OBSERVED] Gates: `verify: ok`, `dashboard smoke: ok`, `dashboard uat: ok`, node check ok.
+- [OBSERVED] Two UAT click-throughs; second timed at 162 s; screenshots copied to `output/demo/`.
+- [OPEN] Commit, push, Draft PR, then `v0.2.0` tag, release, and repo About after merge.
+- [DONE] Demo branch committed `04472e5`, pushed, Draft PR #32:
+  https://github.com/muhammadbadar1998/als-sim/pull/32. CI green (verify 2m6s and 2m36s,
+  GitGuardian pass). Release follows merge.

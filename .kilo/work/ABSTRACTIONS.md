@@ -90,3 +90,9 @@
   parameter surface.
 - [OPEN] Phase 29 adds a dock-grid experiment and a run-store kind; that contract is not yet
   implemented.
+
+## 2026-12-08 Phase 28.9 Demo Readiness
+
+- [ADDED] The comparison contract now exposes a direct `Dual rescue - Release the brake` paired
+  effect, so the guided demo can decide the combination question without inferring it from two
+  ALS-like contrasts.

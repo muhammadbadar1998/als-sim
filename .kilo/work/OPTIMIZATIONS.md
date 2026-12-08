@@ -110,3 +110,9 @@
 - [DONE] Phase map and comparison exported to `output/phase28/` (gitignored); run ids recorded in
   RESULTS.md and VALIDATION.md.
 - [OPEN] No performance regression found; no optimization change needed in Phase 28.
+
+## 2026-12-08 Phase 28.9 Demo Readiness
+
+- [OBSERVED] Demo key comparison doubled from 20 to 40 runs (10 seeds); UAT still completes
+  comfortably inside its 180 s comparison wait and its total click-through took 162 s.
+- [OBSERVED] No engine or allocation change; Step800 and the golden fingerprints are unchanged.

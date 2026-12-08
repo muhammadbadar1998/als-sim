@@ -241,3 +241,6 @@
 - [2026-12-08] [OPEN] **Phase 29 H5 scope.** Pre-register the docking x STMN2 x energy x length
   grid before any run. Per-cargo SNPH heterogeneity and a spatial docking gradient remain Phase 30
   candidates.
+- [2026-12-08] [RESOLVED] **Demo copy contradicted v4.** `app.js` hardcoded "combination beat the
+  single intervention"; the guided demo now uses a direct 10-seed dual-minus-release pair and says
+  the combination is unresolved. UAT guards the copy.

@@ -139,6 +139,60 @@ func TestDemoSummaries(t *testing.T) {
 	}
 }
 
+func TestDemoSummariesIncludeDualMinusRelease(t *testing.T) {
+	ts := newTestServer(t)
+	client := ts.Client()
+	presets := []struct {
+		label  string
+		preset string
+	}{
+		{"Healthy", "baseline"},
+		{"ALS-like", "stmn2-loss-snph-brake"},
+		{"Release the brake", "stmn2-loss-snph-release"},
+		{"Dual rescue", "dual-rescue"},
+	}
+	steps := []map[string]any{}
+	for _, seed := range []int{1, 2} {
+		for _, p := range presets {
+			steps = append(steps, map[string]any{"label": p.label, "preset": p.preset, "seed": seed, "duration_s": 1, "pace": 0})
+		}
+	}
+	id := startDemo(t, client, ts.URL, map[string]any{"label": "comparison", "steps": steps})
+	st := waitDemoStatus(t, client, ts.URL, id)
+	if st.Status != "done" {
+		t.Fatalf("status: %s (%s)", st.Status, st.Error)
+	}
+	var got *dashboard.PairedEffect
+	for i := range st.Paired {
+		if st.Paired[i].Label == "Dual rescue - Release the brake" {
+			got = &st.Paired[i]
+			break
+		}
+	}
+	if got == nil {
+		t.Fatalf("dual-minus-release pair missing: %+v", st.Paired)
+	}
+	if got.A != "dual-rescue" || got.B != "stmn2-loss-snph-release" {
+		t.Fatalf("pair operands: got %q - %q", got.A, got.B)
+	}
+	if got.N != 2 {
+		t.Fatalf("pair n: got %d want 2", got.N)
+	}
+	var dualMean, releaseMean float64
+	for _, s := range st.Summaries {
+		switch s.Preset {
+		case "dual-rescue":
+			dualMean = s.Stats.DistalATPMean
+		case "stmn2-loss-snph-release":
+			releaseMean = s.Stats.DistalATPMean
+		}
+	}
+	want := dualMean - releaseMean
+	if diff := got.MeanDiff - want; diff > 1e-9 || diff < -1e-9 {
+		t.Fatalf("pair mean diff: got %v want %v", got.MeanDiff, want)
+	}
+}
+
 func TestDemoRejectsBadRequests(t *testing.T) {
 	ts := newTestServer(t)
 	client := ts.Client()

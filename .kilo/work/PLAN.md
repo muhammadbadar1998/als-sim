@@ -541,3 +541,13 @@ Verification ledger:
   `node check: ok`.
 - [DONE] Draft PR #31: https://github.com/muhammadbadar1998/als-sim/pull/31. Release `v0.2.0`
   and Phase 29 follow merge.
+- [DONE] PR #31 merged as `a78b396`; branch `fix/demo-h5` from synced main.
+
+## Phase 28.9 Demo Readiness 2026-12-08
+
+- [DONE] Direct dual-minus-release pair; 10-seed demo; H5 narration and takeaway; README guardrails.
+- [DONE] Mutation proof, verify, smoke, UAT, node check all observed green.
+- [DONE] Rehearsal: two click-throughs, second 162 s, screenshots in `output/demo/`.
+- [OPEN] Commit, Draft PR, `v0.2.0` release, repo About. Phase 29 remains queued.
+- [DONE] Committed `04472e5`, Draft PR #32: https://github.com/muhammadbadar1998/als-sim/pull/32.
+  CI green. Release follows merge.
