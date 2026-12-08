@@ -4,6 +4,7 @@ const $ = (id) => document.getElementById(id);
 
 const state = {
   tab: 'live',
+  explore: 'ablation',
   status: null,
   telemetry: null,
   geometry: { lanes: 8, bins: 400 },
@@ -132,6 +133,41 @@ async function postJSON(url, body) {
 function initTabs() {
   document.querySelectorAll('.tab').forEach((btn) => {
     btn.addEventListener('click', () => selectTab(btn.dataset.tab));
+  });
+}
+
+const EXPLORE_GROUPS = ['ablation', 'sensitivity', 'energy', 'confirmation'];
+
+function exploreFromHash() {
+  const m = /#explore-([a-z]+)/.exec(location.hash || '');
+  return m && EXPLORE_GROUPS.includes(m[1]) ? m[1] : null;
+}
+
+function applyExploreGroup(name) {
+  if (!EXPLORE_GROUPS.includes(name)) name = 'ablation';
+  state.explore = name;
+  document.querySelectorAll('.explore-group').forEach((g) => {
+    g.hidden = g.dataset.exploreGroup !== name;
+  });
+  document.querySelectorAll('[data-explore]').forEach((b) => {
+    b.setAttribute('aria-pressed', b.dataset.explore === name ? 'true' : 'false');
+  });
+}
+
+function initExploreChips() {
+  document.querySelectorAll('[data-explore]').forEach((b) => {
+    b.addEventListener('click', () => {
+      applyExploreGroup(b.dataset.explore);
+      const hash = '#explore-' + b.dataset.explore;
+      if (location.hash !== hash) location.hash = hash;
+    });
+  });
+  applyExploreGroup(exploreFromHash() || state.explore);
+  window.addEventListener('hashchange', () => {
+    if (state.tab === 'explore') {
+      const h = exploreFromHash();
+      if (h) applyExploreGroup(h);
+    }
   });
 }
 
@@ -4249,6 +4285,7 @@ function renderRunCompare(a, b) {
 
 function init() {
   initTabs();
+  initExploreChips();
   initControls();
   $('btn-apply').addEventListener('click', () => applyParams(collectParams(), 'params-state', 'Parameters applied.'));
   $('btn-defaults').addEventListener('click', async () => {

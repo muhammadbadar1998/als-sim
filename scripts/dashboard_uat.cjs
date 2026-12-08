@@ -285,6 +285,17 @@ fs.mkdirSync(artifacts, { recursive: true });
     check(await page.locator('#eda-report').isVisible(), 'explore report link hidden');
     await page.screenshot({ path: path.join(artifacts, 'explore.png'), fullPage: true });
 
+    for (const group of ['sensitivity', 'energy', 'confirmation', 'ablation']) {
+      await page.locator('[data-explore="' + group + '"]').click();
+      const visibleGroups = await page.locator('.explore-group:not([hidden])').count();
+      check(visibleGroups === 1, group + ' visible groups ' + visibleGroups);
+      check(await page.locator('[data-explore-group="' + group + '"]').isVisible(), group + ' group hidden');
+      check((await page.locator('[data-explore="' + group + '"]').getAttribute('aria-pressed')) === 'true', group + ' aria-pressed');
+      check((await page.evaluate(() => location.hash)) === '#explore-' + group, group + ' hash');
+      await page.screenshot({ path: path.join(artifacts, 'explore-' + group + '.png'), fullPage: true });
+    }
+    await page.locator('[data-explore="confirmation"]').click();
+
     check(((await page.locator('#conf-state').textContent()) || '').includes('No confirmation run yet'), 'confirmation empty state');
     await page.fill('#conf-seeds', '1');
     await page.fill('#conf-duration', '1');
@@ -306,6 +317,7 @@ fs.mkdirSync(artifacts, { recursive: true });
     check((await linkStatus('#conf-report')) === 200, 'confirmation report link broken');
     await page.screenshot({ path: path.join(artifacts, 'confirmation.png'), fullPage: true });
 
+    await page.locator('[data-explore="energy"]').click();
     await page.fill('#gly-seeds', '1');
     await page.fill('#gly-duration', '1');
     await page.locator('#gly-form').evaluate((f) => f.requestSubmit());
