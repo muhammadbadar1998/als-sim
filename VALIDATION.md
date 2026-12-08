@@ -369,6 +369,35 @@ fission/fusion pathway: the top four total effects are all `reference_informed` 
 The next rigor iteration should repeat the screen with independent shifts and larger base
 samples before using Sobol totals to rank mechanisms.
 
+## Multi-shift Sobol stability
+
+Sobol indices were repeated with two independent Halton shifts (32 base samples each, 640
+runs, 150.2 s). The table reports the median across shifts with the observed range.
+
+| Rank | Parameter | Evidence class | First order (median, range) | Total effect (median, range) |
+|---:|---|---|---|---|
+| 1 | `track_catastrophe` | `reference_informed` | +0.214 [0.014, 0.415] | +0.684 [0.642, 0.726] |
+| 2 | `fusion_rate` | `reference_informed` | -0.135 [-0.451, 0.182] | +0.660 [0.088, 1.233] |
+| 3 | `stmn2` | `model_proxy` | +0.243 [-0.138, 0.625] | +0.469 [-0.110, 1.048] |
+| 4 | `snph_release` | `model_proxy` | +0.040 [-0.096, 0.176] | +0.331 [-0.067, 0.730] |
+| 5 | `snph_anchor` | `model_proxy` | +0.538 [0.052, 1.024] | +0.296 [-0.257, 0.849] |
+| 6 | `track_repair` | `reference_informed` | +0.249 [-0.144, 0.641] | +0.279 [-0.064, 0.623] |
+| 7 | `fission_rate` | `reference_informed` | +0.488 [0.326, 0.649] | +0.213 [-0.212, 0.639] |
+| 8 | `stress_production` | `model_proxy` | +0.429 [0.159, 0.699] | +0.156 [-0.230, 0.543] |
+
+Interpretation:
+
+1. Only `track_catastrophe` has a total-effect interval entirely above zero
+   (0.642 to 0.726). It is the one parameter this screen robustly implicates.
+2. `fusion_rate` and `stmn2` medians are large but their intervals include zero
+   (`fusion_rate` 0.088 to 1.233; `stmn2` -0.110 to 1.048). Their rank is unstable at this
+   budget, so they cannot be called dominant yet.
+3. The wide ranges quantify the sampling noise that made the single-shift screens
+   overconfident. Reporting medians with ranges is now the default multi-shift behavior.
+4. Raising base samples to 64 with two shifts would exceed the 800-step job cap with eight
+   parameters (64 x 2 x 10 = 1280). The next rigor step is batched job execution rather than
+   silently truncating the design.
+
 ## Bootstrap phase-boundary intervals
 
 Sweep boundary points now include bootstrap 95% CIs from 1000 deterministic binomial

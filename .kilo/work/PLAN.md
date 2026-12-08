@@ -377,3 +377,20 @@ Verification ledger:
 - [NOTE] No commit or Draft PR yet for this branch.
 - [2026-12-07] [DONE] Commit `0d690f9` pushed to `feat/sobol-qmc`. Draft PR:
   https://github.com/muhammadbadar1998/als-sim/pull/15.
+
+## Multi-shift Sobol Stability Done 2026-12-08
+
+- [DONE] Repeats across independent Halton shifts with median and range reporting.
+- [OBSERVED] Two-shift 640-run screen in 150.2 s. Only `track_catastrophe` total effect is
+  entirely above zero (+0.684, 0.642 to 0.726); `stmn2` and `fusion_rate` intervals include zero.
+- [OPEN] Next: batched job execution for larger designs, then the Phase 17 benchmark refresh.
+- [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-08] [DONE] Commit `f8ae72f` pushed to `feat/sobol-stability`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/16.
+
+## Phase 17 Benchmark Refresh Done 2026-12-08
+
+- [DONE] All benchmarks re-run with every mechanism enabled; 810-run 9x9x10 sweep in 48.0 s.
+- [OBSERVED] `Step800` 20.2 us/op, `RunCell120s` 198.8 ms/op, both within the scale budget.
+- [OPEN] Next: Phase 18, one new literature-grounded biology hypothesis, needs a plan.
+- [NOTE] README refreshed; no code changes in this slice.

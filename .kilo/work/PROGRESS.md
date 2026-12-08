@@ -443,3 +443,30 @@ Tier: T2 execution on the existing T3 design.
 - [NOTE] No commit or Draft PR yet for this branch.
 - [2026-12-07] [DONE] Commit `0d690f9` pushed to `feat/sobol-qmc`. Draft PR:
   https://github.com/muhammadbadar1998/als-sim/pull/15.
+
+## 2026-12-08 Multi-shift Sobol Stability
+
+- [DONE] Sobol screens repeat across independent Halton shifts; results report the median
+  index with the observed min/max range in the API, Explore table, and README/VALIDATION.
+- [DONE] Request builder reduces base samples to stay inside the 800-step job cap instead of
+  silently truncating.
+- [OBSERVED] Two-shift screen, 32 base samples each, 640 runs in 150.2 s. Only
+  `track_catastrophe` has a total-effect interval entirely above zero: +0.684 (0.642 to 0.726).
+  `fusion_rate` +0.660 (0.088 to 1.233) and `stmn2` +0.469 (-0.110 to 1.048) include zero.
+- [FINDING] Multi-shift ranges are wider and more honest than single-shift rankings. Present
+  Sobol as a screen with uncertainty, not a variance apportionment.
+- [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-08] [DONE] Commit `f8ae72f` pushed to `feat/sobol-stability`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/16.
+
+## 2026-12-08 Phase 17 Performance Refresh
+
+- [DONE] Re-ran all benchmarks with motors, stress, and fission/fusion enabled, three runs each
+  (two for JSON).
+- [OBSERVED] Medians: `Step800` 20.2 us/op 0 allocs; `Observe800` 5.63 us/op 1 alloc 896 B;
+  `RunCell120s` 198.8 ms/op 120 allocs 136 KB; `KymoFrameJSON` 5.58 us/op; `TelemetryJSON`
+  1.91 us/op.
+- [OBSERVED] 9 x 9 x 10 sweep (810 runs, 120 s, 800 mitochondria) in 48.0 s with four workers,
+  under the 60 s budget.
+- [DONE] README performance table refreshed; older pre-mechanism records retained as history.
+- [NOTE] No code changes in this slice.
