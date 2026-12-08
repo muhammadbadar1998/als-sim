@@ -3579,6 +3579,7 @@ function renderConfirmation() {
         String(e.n || 0),
         (Number(e.mean_diff) >= 0 ? '+' : '') + fix(e.mean_diff, 3),
         '[' + fix(e.ci95_low, 3) + ', ' + fix(e.ci95_high, 3) + ']',
+        Number(e.sd) === 0 ? 'n/a' : '[' + fix(e.ci95_low_adj, 3) + ', ' + fix(e.ci95_high_adj, 3) + ']',
         Number(e.sd) === 0 ? 'n/a' : fix(e.p_value, 4),
         Number(e.sd) === 0 ? 'n/a' : fix(e.p_adjusted, 4),
       ];
@@ -3630,7 +3631,7 @@ async function loadConfirmation() {
 function startConfirmation(ev) {
   const seeds = Math.min(10, Math.max(1, parseInt($('conf-seeds').value, 10) || 10));
   const duration = Math.min(600, Math.max(1, parseFloat($('conf-duration').value) || 120));
-  const seed = Math.max(101, parseInt($('conf-seed').value, 10) || 101);
+  const seed = Math.max(101, parseInt($('conf-seed').value, 10) || 201);
   return startPanelJob(ev, 'conf', '/api/eda/confirmation', state.conf, { seeds: seeds, base_seed: seed, duration_s: duration }, 'Running held-out confirmation on seeds ' + seed + ' to ' + (seed + seeds - 1) + '...');
 }
 

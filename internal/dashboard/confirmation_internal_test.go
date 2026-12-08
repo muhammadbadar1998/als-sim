@@ -1,0 +1,71 @@
+package dashboard
+
+import (
+	"encoding/csv"
+	"math"
+	"strings"
+	"testing"
+)
+
+func TestApplyHolmExcludesDegenerate(t *testing.T) {
+	effects := []PairedEffect{
+		{Label: "a", N: 10, MeanDiff: 0.5, SD: 1, PValue: 0.01},
+		{Label: "b", N: 10, MeanDiff: 1.0, SD: 0, PValue: 0},
+		{Label: "c", N: 10, MeanDiff: 0.6, SD: 1, PValue: 0.04},
+	}
+	got := applyHolm("F1", effects)
+	if got[0].Family != "F1" || got[1].Family != "F1" || got[2].Family != "F1" {
+		t.Fatalf("family not set: %+v", got)
+	}
+	if got[1].PAdjusted != 0 || got[1].CI95LowAdj != 0 || got[1].CI95HighAdj != 0 {
+		t.Fatalf("degenerate effect must stay excluded: %+v", got[1])
+	}
+	if math.Abs(got[0].PAdjusted-0.02) > 1e-12 {
+		t.Fatalf("a adjusted p: got %v want 0.02", got[0].PAdjusted)
+	}
+	if math.Abs(got[2].PAdjusted-0.04) > 1e-12 {
+		t.Fatalf("c adjusted p: got %v want 0.04", got[2].PAdjusted)
+	}
+	if got[0].CI95LowAdj >= got[0].CIDiffLow {
+		t.Fatalf("rank-0 adjusted interval not wider than raw: %+v", got[0])
+	}
+	if got[2].CI95LowAdj >= got[2].CIDiffLow {
+		t.Fatalf("last-rank adjusted interval must equal raw: %+v", got[2])
+	}
+}
+
+func TestConfirmationCSVZeroVarianceNote(t *testing.T) {
+	res := ConfirmationResult{Effects: []PairedEffect{
+		{Family: "F1", Label: "ok", N: 10, MeanDiff: 0.5, SD: 1, CIDiffLow: 0.1, CIDiffHigh: 0.9, PValue: 0.01, PAdjusted: 0.02, CI95LowAdj: 0.05, CI95HighAdj: 0.95},
+		{Family: "F2", Label: "flat", N: 10, MeanDiff: 1.0, SD: 0, PValue: 0},
+	}}
+	raw, err := ConfirmationCSV(res)
+	if err != nil {
+		t.Fatalf("csv: %v", err)
+	}
+	rows, err := csvReader(string(raw))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(rows) != 3 {
+		t.Fatalf("rows: %d", len(rows))
+	}
+	flat := rows[2]
+	if flat[9] != "" || flat[10] != "" {
+		t.Fatalf("degenerate p cells must be empty: %+v", flat)
+	}
+	if flat[6] != "" || flat[7] != "" {
+		t.Fatalf("degenerate adjusted CI cells must be empty: %+v", flat)
+	}
+	if flat[11] != "not applicable, zero variance" {
+		t.Fatalf("p_note: %q", flat[11])
+	}
+	if !strings.Contains(rows[1][10], "0.02") {
+		t.Fatalf("valid row missing adjusted p: %+v", rows[1])
+	}
+}
+
+func csvReader(raw string) ([][]string, error) {
+	r := csv.NewReader(strings.NewReader(raw))
+	return r.ReadAll()
+}

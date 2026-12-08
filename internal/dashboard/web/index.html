@@ -452,7 +452,7 @@
         <form id="conf-form" class="formgrid">
           <label for="conf-seeds">Seeds per cell<input id="conf-seeds" type="number" min="1" max="10" step="1" value="10"></label>
           <label for="conf-duration">Duration (s)<input id="conf-duration" type="number" min="1" max="600" step="1" value="120"></label>
-          <label for="conf-seed">First held-out seed<input id="conf-seed" type="number" min="101" step="1" value="101"></label>
+          <label for="conf-seed">First held-out seed<input id="conf-seed" type="number" min="101" step="1" value="201"></label>
           <button id="btn-conf-start" class="btn primary span-all" type="submit">Run confirmation</button>
         </form>
         <p class="status-line" id="conf-state" aria-live="polite">No confirmation run yet.</p>
@@ -473,7 +473,7 @@
         </div>
         <div class="tablewrap">
           <table class="compare-table">
-            <thead><tr><th scope="col">Family</th><th scope="col">Effect</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">95% CI</th><th scope="col">p</th><th scope="col">p adjusted</th></tr></thead>
+            <thead><tr><th scope="col">Family</th><th scope="col">Effect</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">95% CI</th><th scope="col">Adjusted 95% CI</th><th scope="col">p</th><th scope="col">p adjusted</th></tr></thead>
             <tbody id="conf-effect-body"></tbody>
           </table>
         </div>

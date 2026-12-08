@@ -290,14 +290,20 @@ func applyHolm(family string, effects []PairedEffect) []PairedEffect {
 	if len(effects) == 0 {
 		return effects
 	}
-	p := make([]float64, len(effects))
+	validIdx := make([]int, 0, len(effects))
+	p := make([]float64, 0, len(effects))
 	for i, e := range effects {
-		p[i] = e.PValue
+		effects[i].Family = family
+		if e.SD > 0 && e.N > 1 {
+			p = append(p, e.PValue)
+			validIdx = append(validIdx, i)
+		}
 	}
 	adj := sim.HolmAdjust(p)
-	for i := range effects {
-		effects[i].PAdjusted = adj[i]
-		effects[i].Family = family
+	alphas := sim.HolmAlphas(p)
+	for k, i := range validIdx {
+		effects[i].PAdjusted = adj[k]
+		effects[i].CI95LowAdj, effects[i].CI95HighAdj = sim.AdjustedCI(effects[i].MeanDiff, effects[i].SD, effects[i].N, alphas[k])
 	}
 	return effects
 }
@@ -318,10 +324,10 @@ func confirmationDecisions(effects []PairedEffect, groups []ConfirmationGroup, h
 		if !ok {
 			return false, "effect missing"
 		}
-		if e.MeanDiff > 0 && e.PAdjusted < 0.05 && e.CIDiffLow > 0 {
-			return true, "positive, Holm-adjusted p below 0.05, interval excludes zero"
+		if e.MeanDiff > 0 && e.PAdjusted < 0.05 && e.CI95LowAdj > 0 {
+			return true, "positive, Holm-adjusted p below 0.05, adjusted interval excludes zero"
 		}
-		return false, fmt.Sprintf("diff %+.3f, adjusted p %.4f, interval [%.3f, %.3f]", e.MeanDiff, e.PAdjusted, e.CIDiffLow, e.CIDiffHigh)
+		return false, fmt.Sprintf("diff %+.3f, adjusted p %.4f, adjusted interval [%.3f, %.3f]", e.MeanDiff, e.PAdjusted, e.CI95LowAdj, e.CI95HighAdj)
 	}
 	h1a, reasonA := positive("Dual rescue minus ALS-like")
 	h1b, reasonB := positive("Dual rescue minus Release")
@@ -390,21 +396,24 @@ func confirmationMDE(effects []PairedEffect) []FamilyMDE {
 	return out
 }
 
-// ConfirmationCSV returns one row per effect with adjusted p-values.
+// ConfirmationCSV returns one row per effect with adjusted p-values and intervals.
 func ConfirmationCSV(res ConfirmationResult) ([]byte, error) {
 	var buf bytes.Buffer
 	w := csv.NewWriter(&buf)
-	if err := w.Write([]string{"family", "effect", "n", "mean_diff", "ci95_low", "ci95_high", "positive_fraction", "p_value", "p_adjusted"}); err != nil {
+	if err := w.Write([]string{"family", "effect", "n", "mean_diff", "ci95_low", "ci95_high", "ci95_low_adj", "ci95_high_adj", "positive_fraction", "p_value", "p_adjusted", "p_note"}); err != nil {
 		return nil, err
 	}
 	for _, e := range res.Effects {
 		pRaw, pAdj := csvFloat(e.PValue), csvFloat(e.PAdjusted)
+		lowAdj, highAdj := csvFloat(e.CI95LowAdj), csvFloat(e.CI95HighAdj)
+		note := ""
 		if e.SD == 0 {
-			pRaw, pAdj = "n/a", "n/a"
+			pRaw, pAdj, lowAdj, highAdj = "", "", "", ""
+			note = "not applicable, zero variance"
 		}
 		if err := w.Write([]string{
 			e.Family, e.Label, fmt.Sprint(e.N), csvFloat(e.MeanDiff), csvFloat(e.CIDiffLow),
-			csvFloat(e.CIDiffHigh), csvFloat(e.PositiveFraction), pRaw, pAdj,
+			csvFloat(e.CIDiffHigh), lowAdj, highAdj, csvFloat(e.PositiveFraction), pRaw, pAdj, note,
 		}); err != nil {
 			return nil, err
 		}
@@ -422,13 +431,13 @@ func ConfirmationReport(res ConfirmationResult) string {
 	for _, d := range res.Decisions {
 		fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", d.ID, d.Claim, d.Outcome, d.Reason)
 	}
-	b.WriteString("\n## Effects\n\n| Family | Effect | n | Mean diff | 95% CI | p | p adjusted |\n|---|---|---:|---:|---|---:|---:|\n")
+	b.WriteString("\n## Effects\n\n| Family | Effect | n | Mean diff | 95% CI | Adjusted 95% CI | p | p adjusted |\n|---|---|---:|---:|---|---:|---:|---:|\n")
 	for _, e := range res.Effects {
 		if e.SD == 0 {
-			fmt.Fprintf(&b, "| %s | %s | %d | %+.3f | [%+.3f, %+.3f] | n/a | n/a |\n", e.Family, e.Label, e.N, e.MeanDiff, e.CIDiffLow, e.CIDiffHigh)
+			fmt.Fprintf(&b, "| %s | %s | %d | %+.3f | [%+.3f, %+.3f] | n/a | n/a | n/a |\n", e.Family, e.Label, e.N, e.MeanDiff, e.CIDiffLow, e.CIDiffHigh)
 			continue
 		}
-		fmt.Fprintf(&b, "| %s | %s | %d | %+.3f | [%+.3f, %+.3f] | %.4f | %.4f |\n", e.Family, e.Label, e.N, e.MeanDiff, e.CIDiffLow, e.CIDiffHigh, e.PValue, e.PAdjusted)
+		fmt.Fprintf(&b, "| %s | %s | %d | %+.3f | [%+.3f, %+.3f] | [%+.3f, %+.3f] | %.4f | %.4f |\n", e.Family, e.Label, e.N, e.MeanDiff, e.CIDiffLow, e.CIDiffHigh, e.CI95LowAdj, e.CI95HighAdj, e.PValue, e.PAdjusted)
 	}
 	b.WriteString("\n## Minimum detectable difference\n\n| Family | n | Max SD | MDE |\n|---|---:|---:|---:|\n")
 	for _, m := range res.MDE {

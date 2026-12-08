@@ -105,10 +105,11 @@ seed 101 was run. v1 stays on record as historical.
 
 - Decisions use Holm-adjusted intervals, not raw intervals with adjusted p. A contrast is
   supported only when its paired mean difference is positive, its Holm-adjusted p is below 0.05,
-  and its adjusted 95% interval excludes zero. The adjusted interval is computed at the per-rank
-  Holm alpha, confidence 1 - alpha / (m - r), where m is the family size and r is the effect rank
-  by p-value (r = 0 for the smallest p). Raw p-values and raw intervals are still reported but do
-  not decide anything.
+  and its adjusted interval excludes zero. The adjusted interval is the two-sided interval at the
+  per-rank Holm significance alpha / (m - r), where m is the family size and r is the effect rank
+  by p-value (r = 0 for the smallest p); its critical value is the t with two-sided p equal to
+  alpha / (m - r). Every rank except the last is wider than the raw 95% interval; the last rank
+  equals it. Raw p-values and raw intervals are still reported but do not decide anything.
 - Zero-variance contrasts (paired sample SD = 0 across the held-out seeds) are excluded from
   their Holm family and reported as not applicable. They cannot estimate a difference or a
   p-value, and they must not consume a family slot.

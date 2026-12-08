@@ -40,8 +40,11 @@ func stepDirect(m *bio.Module, state *engine.State, rng *engine.RNG, ticks int) 
 
 func TestParamSpecsComplete(t *testing.T) {
 	specs := bio.New().ParamSpecs()
-	if len(specs) != 45 {
-		t.Fatalf("spec count: got %d want 45", len(specs))
+	// The expected count is derived from the calibration registry, which the
+	// calibration test locks to the same spec list. A new parameter must be
+	// added to both or this test fails.
+	if len(specs) != len(bio.CalibrationEntries()) {
+		t.Fatalf("spec count: got %d want %d (calibration entries)", len(specs), len(bio.CalibrationEntries()))
 	}
 	seen := make(map[string]bool, len(specs))
 	for _, s := range specs {

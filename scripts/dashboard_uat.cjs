@@ -169,12 +169,17 @@ fs.mkdirSync(artifacts, { recursive: true });
     await page.locator('[data-heat-mode="mean"]').click();
 
     await page.getByRole('tab', { name: 'Validation' }).click();
+    const specCount = await page.evaluate(async () => {
+      const r = await fetch('/api/params', { headers: { Accept: 'application/json' } });
+      const j = await r.json();
+      return (j.specs || []).length;
+    });
     let calRows = 0;
-    for (let i = 0; i < 50 && calRows !== 35; i++) {
+    for (let i = 0; i < 50 && calRows !== specCount; i++) {
       calRows = await page.locator('#calibration-body tr').count();
-      if (calRows !== 35) await page.waitForTimeout(200);
+      if (calRows !== specCount) await page.waitForTimeout(200);
     }
-    check(calRows === 45, 'calibration rows ' + calRows);
+    check(calRows === specCount, 'calibration rows ' + calRows + ' want ' + specCount);
     check((await page.locator('#repro-body tr').count()) === 4, 'repro rows');
     check((await page.locator('#validation-boundary-body tr').count()) === 5, 'validation boundary rows');
     check((await page.locator('#validation-paired-body tr').count()) === 3, 'validation paired rows');

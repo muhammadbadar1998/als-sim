@@ -65,3 +65,22 @@ A coarse glycolytic pathway was added after Phase 20: per-bin production proport
 parameter, falling as local ATP rises and inhibited by lactate, with a clearance term. It is off by
 default, so every earlier number reproduces. The Phase 21 2x2 is exploratory and outside the
 pre-registered confirmation families; its intervals are reported but not Holm adjusted.
+
+Two energy-model assumptions are recorded here because they change how the numbers read:
+
+- Glycolytic ATP does not feed the stress field. Stress is produced only by mitochondrial ATP
+  output and NMJ demand, so the 2x2 glycolysis arms keep the stress budget identical to the
+  ATP-only arms.
+- Lactate has no diffusion. It is produced and cleared in the same bin, so it acts as a local
+  inhibitor only. A diffusing lactate pool would need a new parameter and a new evidence class.
+
+## Calibration probes behind a build tag
+
+Long log-only probes (the demand-site horizon and phosphocreatine experiments) run only under the
+`probe` tag so the default test suite stays fast:
+
+```
+go test -tags probe ./internal/bio
+```
+
+They are reproduction commands, not pass/fail claims; `verify.sh` stays untagged.
