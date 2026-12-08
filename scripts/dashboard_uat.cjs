@@ -50,6 +50,7 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     check((((await page.locator('#stat-size').textContent()) || '')).length > 0, 'mean size stat empty');
     check(/\d/.test((await page.locator('#stat-fused').textContent()) || ''), 'fusion events stat empty');
     check(/\d/.test((await page.locator('#stat-fissioned').textContent()) || ''), 'fission events stat empty');
+    check(/\d/.test((await page.locator('#stat-breaks').textContent()) || ''), 'track breaks stat empty');
     const clock0 = (await page.locator('#clock').textContent()) || '';
     check(/step\s+\d+/.test(clock0), 'clock missing step');
     check(((await page.locator('#compare-body').textContent()) || '').includes('No runs yet'), 'comparison empty state');

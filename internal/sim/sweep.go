@@ -106,6 +106,7 @@ type SweepCell struct {
 	SNPH             float64   `json:"snph"`
 	DistalATP        float64   `json:"distal_atp"`
 	TrackIntegrity   float64   `json:"track_integrity"`
+	BreakFraction    float64   `json:"break_fraction"`
 	JamDensity       float64   `json:"jam_density"`
 	NMJHealth        float64   `json:"nmj_health"`
 	DyingBack        float64   `json:"dying_back"`
@@ -253,6 +254,7 @@ func summarizeCell(runs []SweepRun, cfg SweepConfig) SweepCell {
 	out.Stats = SummarizeSamples(samples, cfg.Threshold, cfg.NMJHealthThreshold)
 	out.DistalATP = out.Stats.DistalATPMean
 	out.TrackIntegrity = out.Stats.TrackIntegrityMean
+	out.BreakFraction = out.Stats.BreakFractionMean
 	out.JamDensity = out.Stats.JamDensityMean
 	out.NMJHealth = out.Stats.NMJHealthMean
 	out.DyingBack = out.Stats.DyingBackMean
@@ -324,6 +326,7 @@ func runCell(cfg SweepConfig, j sweepJob) SweepRun {
 	out.Sample = Sample{
 		DistalATP:        tel.DistalATP,
 		TrackIntegrity:   tel.MeanTrackIntegrity,
+		BreakFraction:    tel.BreakFraction,
 		JamDensity:       tel.JamDensity,
 		NMJHealth:        tel.NMJHealth,
 		DyingBack:        tel.DyingBack,

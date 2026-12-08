@@ -117,3 +117,20 @@ seed 101 was run. v1 stays on record as historical.
   as historical and is not merged into the v2 table. Common seeds still hold within a comparison.
 - The declared families F1, F2, and F3 are unchanged in their contrasts; only the decision rule
   and the seed block differ between v1 and v2.
+
+## Amendment 2026-12-08: calibration audit and model fixes
+
+Written before the rerun that combines these changes. Append-only; nothing above is rewritten.
+
+- Parameter defaults moved to published central values only where a clean source exists:
+  `snph_anchor` from 0.60 to 0.62 to match the measured stationary pool of axonal mitochondria
+  (Kang et al. 2008 Cell). Every other default stays inside the published range recorded in the
+  Validation tab or is documented as unmeasurable in its model units. See CALIBRATION.md.
+- Track breakage is now load-gated (Phase 22): a bin breaks only when its anchored-cargo load
+  meets `break_threshold` (default 5 cargo per bin), with the break rate scaled by excess load.
+- Motor velocity no longer compounds the track factor: the base run speed is stored and the
+  track integrity factor applies fresh each tick. This removes a geometric slowdown on damaged
+  tracks and broken bins.
+- The four-scenario 10-seed comparison (seeds 1 to 10, 120 s) is re-run once under these three
+  changes; the observed means and the baseline sustaining the 1.50 threshold decide whether any
+  output-unit parameter needs another retune.

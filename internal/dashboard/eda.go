@@ -376,6 +376,7 @@ func SummarizeEDA(results []DemoResult) EDAResult {
 		get   func(DemoResult) float64
 	}{
 		{"mean_track_integrity", "Mean track integrity", func(r DemoResult) float64 { return r.MeanTrackIntegrity }},
+		{"break_fraction", "Track break fraction", func(r DemoResult) float64 { return r.BreakFraction }},
 		{"jam_density", "Jam density", func(r DemoResult) float64 { return r.JamDensity }},
 		{"mean_mito_health", "Mean mitochondrial health", func(r DemoResult) float64 { return r.MeanMitoHealth }},
 		{"mean_stress", "Mean stress", func(r DemoResult) float64 { return r.MeanStress }},

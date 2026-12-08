@@ -173,6 +173,7 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 			}
 
 			speed := s.Cargo.Vel[i]
+			base := speed
 			curBin := bin
 			ti := s.TrackIndex(lane, curBin)
 			if s.Tracks.Broken[ti] != 0 {
@@ -198,7 +199,14 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 				x = targetX
 				s.Cargo.X[i] = x
 			}
-			s.Cargo.Vel[i] = speed
+			// Store the base run speed, not the track-scaled speed, so the track
+			// factor applies fresh each tick instead of compounding multiplicatively.
+			// A block zeroes it so the cargo re-rolls velocity after the pause.
+			if speed == 0 {
+				s.Cargo.Vel[i] = 0
+			} else {
+				s.Cargo.Vel[i] = base
+			}
 
 			if x >= length {
 				s.Cargo.X[i] = length
