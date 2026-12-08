@@ -132,14 +132,18 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     const compareRows = await page.locator('#compare-body tr').count();
     check(compareRows === 4, 'comparison rows ' + compareRows);
     const nValues = await page.locator('#compare-body tr td:nth-child(2)').allTextContents();
-    check(nValues.length === 4 && nValues.every((v) => v.trim() === '5'), 'comparison n column: ' + nValues.join(','));
+    check(nValues.length === 4 && nValues.every((v) => v.trim() === '10'), 'comparison n column: ' + nValues.join(','));
     const verdicts = await page.locator('#compare-body tr td:last-child').allTextContents();
     check(verdicts.length === 4 && verdicts.every((v) => v === 'Survives' || v === 'Collapse'), 'comparison verdicts missing');
     check(verdicts.includes('Survives'), 'comparison shows no surviving scenario');
     check(await page.locator('#paired-wrap').isVisible(), 'paired effects table hidden');
-    check((await page.locator('#paired-body tr').count()) === 3, 'paired effect rows');
+    check((await page.locator('#paired-body tr').count()) === 4, 'paired effect rows');
     const pairedText = (await page.locator('#paired-body').textContent()) || '';
     check(/ALS-like/.test(pairedText), 'paired effect labels missing');
+    check(/Dual rescue - Release the brake/.test(pairedText), 'direct dual minus release pair missing');
+    const finalTakeaway = (await page.locator('#takeaway').textContent()) || '';
+    check(/Dual rescue minus Release the brake/.test(finalTakeaway), 'takeaway missing direct dual minus release text');
+    check(!/combination beat|beats single intervention/i.test(finalTakeaway), 'takeaway still claims a combination win');
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       page.locator('#btn-compare-csv').click({ timeout: 60000 }),
@@ -204,7 +208,7 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     check(calRows === specCount, 'calibration rows ' + calRows + ' want ' + specCount);
     check((await page.locator('#repro-body tr').count()) === 4, 'repro rows');
     check((await page.locator('#validation-boundary-body tr').count()) === 5, 'validation boundary rows');
-    check((await page.locator('#validation-paired-body tr').count()) === 3, 'validation paired rows');
+    check((await page.locator('#validation-paired-body tr').count()) === 4, 'validation paired rows');
     const reproDetail = (await page.locator('#repro-detail').textContent()) || '';
     check(/Latest sweep/.test(reproDetail), 'repro detail missing sweep');
     check(/Wall time/.test(reproDetail), 'repro detail missing wall time');

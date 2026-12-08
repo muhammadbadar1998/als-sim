@@ -75,3 +75,9 @@
 - [DONE] No code simplification. Phase 28 is docs, About copy, and saved-run evidence only.
 - [DONE] The README now points to the current plan and keeps historical model numbers in labeled
   sections instead of presenting them as current.
+
+## 2026-12-08 Phase 28.9 Demo Readiness
+
+- [DONE] Removed the hardcoded combination-win branch in `buildTakeaway`; the direct paired effect
+  now carries the decision and the unresolved caveat.
+- [DONE] No new state or helper; the pair is one entry in the existing comparison pair list.

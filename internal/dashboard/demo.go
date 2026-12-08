@@ -602,6 +602,7 @@ func summarizeDemo(results []DemoResult) ([]DemoSummary, []PairedEffect) {
 		{"Release the brake - ALS-like", "stmn2-loss-snph-release", "stmn2-loss-snph-brake"},
 		{"Dual rescue - ALS-like", "dual-rescue", "stmn2-loss-snph-brake"},
 		{"Healthy - ALS-like", "baseline", "stmn2-loss-snph-brake"},
+		{"Dual rescue - Release the brake", "dual-rescue", "stmn2-loss-snph-release"},
 	}
 	paired := make([]PairedEffect, 0, len(pairs))
 	for _, p := range pairs {

@@ -1278,27 +1278,27 @@ const DEMO_STEPS = [
   {
     key: 'baseline',
     label: 'Healthy',
-    narration: 'Step 1: healthy tracks and a moderate SNPH brake. Baseline for the goal test. Watch distal ATP stay above the survival threshold.',
+    narration: 'Step 1: healthy tracks and a moderate SNPH brake. Watch distal ATP stay above the survival threshold.',
   },
   {
     key: 'stmn2-loss-snph-brake',
     label: 'ALS-like',
-    narration: 'Step 2: STMN2 is depleted and SNPH anchoring is high. Tracks fray, mitochondria stay parked, and distal ATP is under pressure. Evidence: compare this row with the paired effects after Run key comparison.',
+    narration: 'Step 2: STMN2 is depleted and SNPH anchoring is high. Tracks fray, mitochondria stay parked, and distal ATP falls. This is the brake-dominated state.',
   },
   {
     key: 'stmn2-loss-snph-release',
     label: 'Release the brake',
-    narration: 'Step 3: STMN2 is still depleted, but SNPH anchoring is low and release is fast. Single intervention test: does the brake release alone restore distal ATP? Evidence: paired Release minus ALS-like.',
+    narration: 'Step 3: STMN2 is still depleted, but SNPH anchoring is low and release is fast. Cargo moves and distal ATP recovers. This is the dominant rescue.',
   },
   {
     key: 'dual-rescue',
     label: 'Dual rescue',
-    narration: 'Step 4: STMN2 is restored and the brake is released. Combination test: does dual rescue beat either single change? Evidence: paired Dual rescue minus ALS-like versus Release minus ALS-like.',
+    narration: 'Step 4: STMN2 is restored and the brake is released. Does dual rescue add over release alone? Evidence: the direct paired Dual rescue minus Release the brake effect after Run key comparison.',
   },
 ];
 const DEMO_SECONDS = 120;
 const DEMO_PACE = 16;
-const DEMO_SEEDS = 5;
+const DEMO_SEEDS = 10;
 
 function demoStepForPreset(preset) {
   return DEMO_STEPS.findIndex((s) => s.key === preset);
@@ -1341,15 +1341,16 @@ function setDemoStep(index) {
     if (index >= 0 && index < DEMO_STEPS.length) {
       narration.textContent = DEMO_STEPS[index].narration;
     } else {
-      narration.textContent = 'All four steps complete. Review the table, run the 5-seed comparison, or open the phase map.';
+      narration.textContent = 'All four steps complete. Run the 10-seed comparison to fill the paired evidence, or open the phase map.';
     }
   }
   const evidence = $('demo-evidence');
   if (evidence) {
-    const rel = state.pairedEffects.find((p) => /Release the brake/i.test(p.label));
-    const dual = state.pairedEffects.find((p) => /Dual rescue/i.test(p.label));
-    if (rel && dual) {
-      evidence.textContent = 'Server evidence: release minus ALS-like ' + fix(rel.mean_diff, 2) + ' ATP (95% CI ' + fix(rel.ci95_low, 2) + ' to ' + fix(rel.ci95_high, 2) + '); dual minus ALS-like ' + fix(dual.mean_diff, 2) + ' ATP (95% CI ' + fix(dual.ci95_low, 2) + ' to ' + fix(dual.ci95_high, 2) + ').';
+    const rel = state.pairedEffects.find((p) => /^Release the brake - ALS-like$/i.test(p.label));
+    const dual = state.pairedEffects.find((p) => /^Dual rescue - ALS-like$/i.test(p.label));
+    const dualRelease = state.pairedEffects.find((p) => /^Dual rescue - Release the brake$/i.test(p.label));
+    if (rel && dual && dualRelease) {
+      evidence.textContent = 'Server evidence: release minus ALS-like ' + fix(rel.mean_diff, 2) + ' ATP (95% CI ' + fix(rel.ci95_low, 2) + ' to ' + fix(rel.ci95_high, 2) + '); dual minus ALS-like ' + fix(dual.mean_diff, 2) + ' ATP (95% CI ' + fix(dual.ci95_low, 2) + ' to ' + fix(dual.ci95_high, 2) + '); dual minus release ' + fix(dualRelease.mean_diff, 2) + ' ATP (95% CI ' + fix(dualRelease.ci95_low, 2) + ' to ' + fix(dualRelease.ci95_high, 2) + ').';
     } else {
       evidence.textContent = 'Run key comparison to fill the evidence line.';
     }
@@ -1608,7 +1609,7 @@ function buildTakeaway(rows) {
   }
   const als = rows.find((r) => /ALS-like/i.test(r.label));
   const release = rows.find((r) => /release/i.test(r.label));
-  const releasePair = state.pairedEffects.find((p) => /Release the brake/i.test(p.label));
+  const releasePair = state.pairedEffects.find((p) => /^Release the brake - ALS-like$/i.test(p.label));
   if (als && release) {
     if (releasePair && Number.isFinite(Number(releasePair.ci95_low))) {
       const pairText = '+' + fix(releasePair.mean_diff, 2) + ' ATP (95% CI ' + fix(releasePair.ci95_low, 2) + ' to ' + fix(releasePair.ci95_high, 2) + ')';
@@ -1623,15 +1624,15 @@ function buildTakeaway(rows) {
       text += ' Releasing the SNPH brake alone does not restore distal ATP in this run.';
     }
   }
-  const dualPair = state.pairedEffects.find((p) => /Dual rescue/i.test(p.label));
-  if (dualPair && Number.isFinite(Number(dualPair.mean_diff)) && Number.isFinite(Number(dualPair.ci95_low))) {
-    const dualText = '+' + fix(dualPair.mean_diff, 2) + ' ATP (95% CI ' + fix(dualPair.ci95_low, 2) + ' to ' + fix(dualPair.ci95_high, 2) + ')';
-    if (Number(dualPair.ci95_low) > 0 && (!releasePair || Number(dualPair.mean_diff) > Number(releasePair.mean_diff))) {
-      text += ' The dual-rescue paired effect is ' + dualText + ', larger than the release effect; in this comparison the combination beat the single intervention.';
-    } else if (Number(dualPair.ci95_low) > 0) {
-      text += ' The dual-rescue paired effect is ' + dualText + '.';
+  const dualRelease = state.pairedEffects.find((p) => /^Dual rescue - Release the brake$/i.test(p.label));
+  if (dualRelease && Number.isFinite(Number(dualRelease.mean_diff)) && Number.isFinite(Number(dualRelease.ci95_low))) {
+    const sign = Number(dualRelease.mean_diff) >= 0 ? '+' : '';
+    const dualText = sign + fix(dualRelease.mean_diff, 2) + ' ATP (95% CI ' + fix(dualRelease.ci95_low, 2) + ' to ' + fix(dualRelease.ci95_high, 2) + ')';
+    const n = Number(dualRelease.n) || 0;
+    if (Number(dualRelease.ci95_low) > 0) {
+      text += ' Dual rescue minus Release the brake is ' + dualText + '. In this ' + n + '-seed demo the dual point estimate is above release, but the 310-seed v4 block still records the combination as unresolved because the difference is inside its minimum detectable difference.';
     } else {
-      text += ' The dual-rescue paired effect is ' + dualText + ', and its 95% CI crosses zero.';
+      text += ' Dual rescue minus Release the brake is ' + dualText + ', which crosses zero. The demo does not resolve the combination question; v4 also records it as unresolved.';
     }
   }
   return text;

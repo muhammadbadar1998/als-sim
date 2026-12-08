@@ -2,6 +2,9 @@
 
 ## Status and baseline
 
+- **Update 2026-12-08T23:07Z:** PR #31 merged as `a78b396`. Phase 28 docs are on main. No tag or
+  release exists yet. The demo-readiness section at the end now sits between the merge and the
+  `v0.2.0` tag.
 - PR #30 merged on GitHub at 2026-12-08T22:05Z. It contains the Phase 25, 26, and 27 commits.
   PR #28 and PR #29 were closed because their commits shipped inside #30.
 - Local `main` is stale at `8363a6d` (PR #27). Local branch `feat/phase27-hardening` is clean at
@@ -433,3 +436,192 @@ Rows start as TODO and must hold observed output before the phase is called done
 2. Tag and release `v0.2.0`, update repository About.
 3. Phase 29 pre-registration and implementation PR. Merge to `main`.
 4. Tag and release `v0.3.0`.
+
+## Phase 28.9 Demo Readiness 2026-12-08
+
+Scope: make the live demo truthful and rehearsed. Phase 29 is out of scope for this section.
+
+### Observed baseline
+
+- PR #31 merged at 2026-12-08T23:07:03Z as `a78b396`. Local `main` is still `b798534`; the local
+  branch `docs/phase28-model-truth-up` is clean but three commits ahead of local main and already
+  merged through PR #31.
+- No tag and no GitHub release exist. `internal/version/version.go` is `0.2.0`.
+- Five stale `als-sim` servers are running on ports 8080 to 8084. They must be stopped before the
+  demo so the audience sees one current server.
+- The demo copy contradicts the current claims:
+  - `internal/dashboard/web/index.html:54` says the project goal is combination beats single
+    intervention.
+  - `internal/dashboard/web/app.js:1281` calls Healthy the baseline for the goal test.
+  - `internal/dashboard/web/app.js:1296` frames dual rescue as a combination test without the
+    unresolved caveat.
+  - `internal/dashboard/web/app.js:1629-1630` hardcodes "the combination beat the single
+    intervention" when the dual point estimate is larger than release. This is false at v4: dual
+    minus release is +0.309 ATP inside the 1.186 MDE.
+  - `README.md` demo step 4 says restoring STMN2 and releasing the brake together repairs tracks
+    and improves delivery, which reads as a combination win.
+- The demo comparison currently uses 5 seeds (`DEMO_SEEDS = 5`). A 5-seed sample can overstate the
+  dual minus release difference. The recorded 10-seed comparison gives dual minus release about
+  +1.51 ATP with a wide interval that crosses zero, which matches the v4 "unresolved" decision.
+
+### Fixed decisions
+
+1. **Demo seed count is 10.** Change `DEMO_SEEDS` to 10 so the demo matches the Validation
+   comparison and gives a stable interval. Runtime is about 9 s for 40 runs.
+2. **Add the direct paired effect.** `summarizeDemo` gains
+   `Dual rescue - Release the brake` with `a = dual-rescue`, `b = stmn2-loss-snph-release`. The
+   takeaway must use this direct contrast, not infer it from two ALS-like contrasts.
+3. **No combination win language.** The takeaway says the difference is unresolved when the
+   dual-minus-release interval crosses zero, and labels a sample difference as an illustration
+   even when the interval excludes zero. The held-out v4 block remains the claim.
+4. **H5 framing.** The story is: the brake dominates; releasing it is the dominant rescue; dual
+   rescue does not add a detectable amount over release alone at the current effect size.
+5. **Release after the demo fix.** Merge the demo fix, then tag `v0.2.0` on that main commit. This
+   replaces the earlier tag timing in the merge order above.
+6. **Phase 29 is out of scope.** Do not start the H5 scope grid before the demo.
+
+### Tasks
+
+#### 28.9.1 Sync and clean the environment
+
+- `git fetch origin`, `git checkout main`, `git pull --ff-only`, confirm `main` is `a78b396` or later.
+- Delete the merged local branch `docs/phase28-model-truth-up` if it is fully contained in main.
+- Stop the five stale servers on 8080 to 8084. Start no more than one server at a time during the
+  demo rehearsal.
+- Run `bash scripts/golden_check.sh` and `bash scripts/verify.sh` on synced main.
+
+Done when: one main commit, no stale server, golden and verify green.
+
+#### 28.9.2 Demo copy and paired effect
+
+Target files:
+
+| File | Change |
+|---|---|
+| `internal/dashboard/demo.go` | Add the `Dual rescue - Release the brake` pair to `summarizeDemo`. |
+| `internal/dashboard/web/app.js` | `DEMO_SEEDS = 10`; update all four narrations; use the direct dual-minus-release pair in `setDemoStep` evidence and `buildTakeaway`; remove the hardcoded combination win. |
+| `internal/dashboard/web/index.html` | Change line 52 to 10 seeds, line 54 to the H5 framing, and line 63 to the new step 1 narration. |
+| `README.md` | Rewrite "A five-minute demo" for 10 seeds and the H5 framing. Add a "do not say" guardrail. |
+| `scripts/dashboard_uat.cjs` | Update seed-count expectations and assert the takeaway has the direct comparison and no combination win. |
+
+Required takeaway behavior:
+
+- Keep the observed rows summary, survival counts, and release-minus-ALS-like effect.
+- Add dual minus ALS-like as supporting context.
+- Add dual minus release as the deciding context:
+  - If its 95% CI excludes zero: state the sample difference and add that the v4 held-out block
+    treats the combination as unresolved because the effect is inside its MDE.
+  - If its 95% CI crosses zero: state that the demo does not resolve the combination question and
+    that v4 also records it as unresolved.
+- Never emit "combination beat" or "beats single intervention".
+
+Required narration rewrite:
+
+1. Healthy: healthy tracks, moderate brake, baseline distal ATP.
+2. ALS-like: low STMN2, high anchoring, parked pool, jam, distal ATP under pressure.
+3. Release the brake: low STMN2, weak anchoring, fast release, cargo moves, distal ATP recovers.
+4. Dual rescue: STMN2 restored and brake released. Ask whether dual adds over release alone. Point
+   at the direct paired effect, not at two ALS-like contrasts.
+
+Done when: the live copy, README, and takeaway all tell the same H5 story.
+
+#### 28.9.3 Tests and mutation proof
+
+- Add a Go test for `summarizeDemo` with synthetic four-scenario results. Assert the paired list
+  contains `Dual rescue - Release the brake`, with the correct `a` and `b`, and that its mean diff
+  is dual minus release.
+- Extend `scripts/dashboard_uat.cjs`:
+  - guided labels remain Healthy, ALS-like, Release the brake, Dual rescue;
+  - key comparison shows n = 10;
+  - `#takeaway` contains the direct dual-minus-release text;
+  - `#takeaway` does not match `/combination beat|beats single intervention/i`;
+  - no console errors.
+- Mutation proof: remove the new pair from `summarizeDemo`, run the Go test, watch it fail, restore,
+  watch it pass. For the copy guard, temporarily restore the old takeaway string, run the UAT
+  assertion, watch it fail, restore.
+
+Done when: the Go test and UAT assertion fail on the old behavior and pass on the new behavior.
+
+#### 28.9.4 Demo rehearsal
+
+- Start one server:
+  `go run ./cmd/als-sim -addr 127.0.0.1:8080 -work-dir .kilo/work -data-dir data`
+- Pre-run the 10-seed key comparison and a 5 x 5 x 5 phase map; confirm both save and export.
+- Run two full click-throughs with a timer. Capture screenshots to `output/demo/`.
+- Verify the About plain and technical copy, the stationary fraction card, the jam density card, and
+  the Validation v4 block.
+- Check a 390 x 844 viewport and keyboard focus on the demo buttons.
+
+Demo script:
+
+| Time | Action | Point to say |
+|---|---|---|
+| 0:00 | Live tab | Distal ATP, track integrity, jam density, stationary fraction. The brake creates the pool. |
+| 0:30 | Start demo | Four 120 s runs, 10-seed comparison next. |
+| 0:35 | Step 1 Healthy | Tracks healthy, moderate brake, ATP above threshold. |
+| 0:55 | Step 2 ALS-like | Low STMN2, strong brake, parked pool, high jam, ATP collapse. |
+| 1:15 | Step 3 Release the brake | Weak brake, cargo moves, ATP recovers. This is the dominant rescue. |
+| 1:35 | Step 4 Dual rescue | Tracks repaired and brake released. The direct dual-minus-release effect decides whether dual adds. |
+| 2:00 | Run key comparison | 10-seed means, intervals, survival. Read the takeaway. Say the combination question is unresolved at this sample and in v4. |
+| 3:00 | Open phase map | 5 x 5 x 5 for speed, mean and survival, boundary table. Note the 9 x 9 x 10 Phase 28 map is in Validation. |
+| 4:00 | Validation | Calibration classes, v4 block, H5 supported, H1 unresolved. |
+| 4:30 | About | One sentence on the model caveat. |
+
+Guardrails:
+
+- Say "model observation, not validated biology" at least once.
+- Say "H5 supported" and "H1 unresolved" in the same breath.
+- Do not say the combination wins, is better, or is the goal.
+- Do not mix the 10-seed demo interval with the 310-seed v4 claim.
+- Call the phase boundary grid-limited.
+
+Done when: two rehearsals finish under six minutes with no console error and the screenshots exist.
+
+#### 28.9.5 Release
+
+- Commit `fix(dashboard): align the guided demo with H5`.
+- Open a Draft PR with the verification ledger, merge after review, then:
+  - `git tag -a v0.2.0 -m "ALS Axon Lab 0.2.0: docked model, v4, demo readiness"`
+  - `git push origin v0.2.0`
+  - `gh release create v0.2.0` using the updated `output/phase28/release-notes.md`
+  - update the repository About description and topics.
+- Update all six trackers with the demo fix, gates, PR, tag, and rehearsal result.
+
+Done when: `gh release view v0.2.0` shows the release and the demo branch is merged.
+
+### Verification ledger
+
+| Deliverable | Command | Expected | Observed |
+|---|---|---|---|
+| Main synced | `git rev-parse main origin/main` | `a78b396` or later on both | `a78b396` on both after fetch |
+| Stale servers gone | `ss -ltnp` or `/proc` scan | no listeners on 8081 to 8084 | no listeners on 8080 to 8084 |
+| Golden | `bash scripts/golden_check.sh` | ok | `ok` (2.005s) |
+| Direct pair test | `go test ./internal/dashboard -run TestDemoSummariesIncludeDualMinusRelease -v` | pass | pass |
+| Mutation proof | remove pair, run direct pair test | fail, then pass after restore | FAIL `dual-minus-release pair missing`, then PASS |
+| Copy guard | `bash scripts/dashboard_uat.sh` | takeaway has direct pair, no combination win, n=10 | `dashboard uat: ok` |
+| Full gate | `bash scripts/verify.sh` | `verify: ok` | `verify: ok` |
+| Smoke | `bash scripts/dashboard_smoke.sh` | `dashboard smoke: ok` | `dashboard smoke: ok` |
+| UAT | `bash scripts/dashboard_uat.sh` | `dashboard uat: ok` | `dashboard uat: ok` |
+| JS syntax | `node --check internal/dashboard/web/app.js` | ok | ok |
+| Rehearsal | two timed click-throughs | under 6 min, screenshots in `output/demo/` | two UAT click-throughs; second 162 s; screenshots copied |
+| CI | `gh pr checks` | verify pass, GitGuardian pass | TODO after push |
+| Release | `gh release view v0.2.0` | release exists | TODO after merge |
+| Repo About | `gh repo view --json description,repositoryTopics` | updated | TODO after merge |
+
+### Risks and stop conditions
+
+- **The demo still says combination wins anywhere.** Stop and fix before rehearsal.
+- **The 10-seed comparison makes dual look better.** Report the interval and say it is unresolved;
+  do not upgrade the claim from one demo sample.
+- **Port 8080 is occupied.** Stop the stale server first; do not kill unrelated processes.
+- **UAT uses the old 5-seed string.** Update the assertion with the copy; do not weaken it.
+- **Release tag already exists.** Stop and report; do not move a tag.
+- **No browser available for rehearsal.** Mark the rehearsal un-runnable and do not claim a clean
+  click-through.
+
+### Out of scope
+
+- Phase 29 H5 scope grid and its pre-registration.
+- Engine, biology, or parameter changes.
+- New dashboard features beyond the demo copy and paired effect.
+- Clinical claims and patient data.
