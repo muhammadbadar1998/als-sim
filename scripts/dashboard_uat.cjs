@@ -136,9 +136,10 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     check((await page.locator('#paired-body tr').count()) === 3, 'paired effect rows');
     const pairedText = (await page.locator('#paired-body').textContent()) || '';
     check(/ALS-like/.test(pairedText), 'paired effect labels missing');
-    const downloadPromise = page.waitForEvent('download');
-    await page.locator('#btn-compare-csv').click();
-    const download = await downloadPromise;
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('#btn-compare-csv').click(),
+    ]);
     check(download.suggestedFilename() === 'als-comparison.csv', 'comparison csv filename: ' + download.suggestedFilename());
     await page.screenshot({ path: path.join(artifacts, 'comparison.png'), fullPage: true });
 
