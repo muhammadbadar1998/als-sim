@@ -268,3 +268,49 @@ and adjusted intervals, and each decision with its numerical evidence. The v4 ou
 current claims only after the run; this amendment and the run are committed separately so the
 pre-registration timestamp is auditable.
 
+## v5 Pre-Registration: Phase 29 H5 Core Scope
+
+- Date: 2026-12-08
+- Status: pre-registered before the Phase 29 run. v4 remains the current confirmation until the
+  Phase 29 decision log is committed.
+- Scope: only the H5 core scope. H1 is not re-tested in this phase. No engine, biology, parameter,
+  or golden change is part of this phase.
+- Analysis: analysis v2, Holm within each pre-declared family, adjusted intervals, zero-variance
+  exclusion, MDE reported. A contrast inside its MDE is unresolved, not evidence of absence.
+
+### Seed block and cells
+
+- Held-out seeds 801 to 864, 64 per cell.
+- Docking `snph_dock_rate` 0 versus 0.27.
+- STMN2 0.10, 0.35, 0.80.
+- Length 1000, 2000, 3000 um.
+- ALS-like brake (`snph_anchor` 0.95, `snph_release` 0.02) in every cell.
+- ATP-only, default 15 um demand zone, 800 mitochondria, 120 s.
+- 18 cells x 64 seeds = 1152 runs.
+
+### Families and MDE targets
+
+- F6 STMN2 scope: docking off minus on at each STMN2 level, 2000 um (3 contrasts). Target MDE
+  1.4 ATP.
+- F7 length interaction: docking effect at 1000 and 3000 um minus the 2000 um effect, STMN2 0.10
+  (2 contrasts). Target MDE 2.0 ATP.
+- F8 STMN2 interaction: docking effect at STMN2 0.10 and 0.80 minus the 0.35 effect, 2000 um
+  (2 contrasts). Target MDE 2.0 ATP.
+- F6, F7, and F8 are separate families. Shared cells are intentional; no cross-family pooled
+  claim is allowed.
+
+### Decision table
+
+- F6 supported at all three STMN2 levels and F7/F8 not supported: H5 is robust in this scope.
+- An interaction is supported: H5 is conditional. Name the condition and narrow the README claim.
+- F6 fails at STMN2 0.80: record that track repair substitutes for brake release at high STMN2.
+- F6 fails at 1000 or 3000 um: record the length boundary.
+- F6 fails at 3000 um in ATP-only but recovers under PCr: hand the question to Phase 30A rather than
+  calling it a length failure.
+- Any result inside its realized MDE is unresolved, not a failure and not a success.
+
+### Audit
+
+This amendment is committed alone before the Phase 29 run. The run id, wall time, realized MDEs,
+and decision log are appended to RESULTS.md and VALIDATION.md after the run.
+
