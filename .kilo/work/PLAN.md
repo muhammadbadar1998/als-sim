@@ -375,3 +375,5 @@ Verification ledger:
   effects lead, but the ranking is still a screen.
 - [OPEN] Next: independent-shift repeats and Phase 17 benchmark refresh.
 - [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-07] [DONE] Commit `0d690f9` pushed to `feat/sobol-qmc`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/15.
