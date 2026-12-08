@@ -173,6 +173,16 @@ its source in `.kilo/work/PROGRESS.md` or `.kilo/work/ISSUES.md`.
 | `activity_decay` | Distal activity decay | 0.5 | 1/s | live |
 | `activity_stop_prob` | Activity docking probability | 0.05 | fraction | live |
 | `activity_anchor_bonus` | Activity SNPH hold | 0.30 | fraction | live |
+| `demand_stop_prob` | Demand-site stopping probability | 0.30 | fraction | live |
+| `demand_restart` | Demand-site restart rate | 0.05 | 1/s | live |
+| `demand_zone_um` | Distal demand zone width | 15 | um | live |
+| `pcr_shuttle` | Phosphocreatine shuttle rate | 0 | 1/s | live |
+| `pcr_diffusion` | Phosphocreatine diffusion | 10 | bin^2/s | live |
+| `pcr_capacity` | Phosphocreatine pool capacity | 30 | ATP per bin | live |
+| `pcr_decay` | Phosphocreatine decay | 0.01 | 1/s | live |
+| `glycolysis_rate` | Glycolysis rate | 0 | ATP/s per bin | live |
+| `glucose_supply` | Glucose supply | 1 | fraction | live |
+| `lactate_clearance` | Lactate clearance | 0.1 | 1/s | live |
 | `axon_length` | Axon length `L` | 2000 | um | restart |
 | `lanes` | Parallel microtubule lanes `N` | 8 | count | restart |
 | `mito_count` | Initial mitochondrial population | 800 | count | restart |
@@ -211,9 +221,14 @@ pool about 62%), the motor speeds (Ebbing 2008 / EMBO J 2022 / Kang 2008), `atp_
 Safiulina and Kaasik 2013 / Yu 2016). `snph_anchor` default moved from 0.60 to 0.62 to match the
 measured stationary fraction; all other defaults were already inside the published ranges or are
 recorded as unmeasurable in their model units (`a.u.` stress, ATP bookkeeping, `bin^2/s`,
-`cargo per bin`). The four-scenario 10-seed rerun that exercises the `snph_anchor` change, the
-Phase 22 load-threshold breakage, and the motor velocity de-compounding fix is pending those three
-changes landing on one branch; until then the numbers above remain the current calibration.
+`cargo per bin`).
+
+Calibration note (2026-12-08, Phase 22 gate): the four-scenario 10-seed rerun that exercises the
+`snph_anchor` change, the load-threshold breakage, and the motor velocity de-compounding fix is
+complete. All four scenarios sustain (Healthy 13.48, ALS-like 10.91, Release 13.09, Dual rescue
+15.41); the corrected-model baseline is in VALIDATION.md. Confirmation v4 later re-ran the
+scenarios on the docked model with 310 seeds (Healthy 4.909, ALS-like 0.884, Release 15.551,
+STMN2 rescue with brake 0.883, Dual rescue 15.861).
 
 Calibration note (2026-12-08, Phase 25): the mid-axon SNPH docking mechanism adds
 `snph_dock_rate` 0.27 1/s as a `model_proxy`. The rate is not measured; the target is the
@@ -231,7 +246,7 @@ claim of validation:
 |---|---|---|
 | `literature_range` | A published value or range with a recorded source. | `stmn2` (about 50-85% depletion range, Klim 2019 / Melamed 2019), `snph_anchor` (about 0.5-0.8 stationary fraction, Kang 2008), `kinesin_fast`, `kinesin_slow`, `dynein_fast`, `dynein_slow` (motile pool 0.1-2.0 um/s, Ebbing 2008 / EMBO J 2022 / Kang 2008) |
 | `reference_informed` | Informed by a named reference mechanism, but the numeric value is not measured. | `track_catastrophe`, `track_repair`, `motor_atp_cost`, `fission_rate`, `fusion_rate`, `fusion_rescue`, `health_decay`, `atp_diffusion`, `pcr_diffusion` |
-| `model_proxy` | An authored proxy for a process that is not measured in these units. | `snph_release`, `snph_dock_rate`, `recycle_threshold`, `demand_stop_prob`, `demand_restart`, `demand_zone_um`, `break_threshold`, `activity_rate`, `activity_decay`, `activity_stop_prob`, `activity_anchor_bonus`, `motor_attach`, `motor_detach`, all `stress_*`, `fission_health`, `fusion_distance`, `mito_size_max`, `dying_back_rate`, `spawn_rate` |
+| `model_proxy` | An authored proxy for a process that is not measured in these units. | `snph_release`, `snph_dock_rate`, `recycle_threshold`, `demand_stop_prob`, `demand_restart`, `demand_zone_um`, `pcr_shuttle`, `pcr_capacity`, `pcr_decay`, `glycolysis_rate`, `glucose_supply`, `lactate_clearance`, `break_threshold`, `activity_rate`, `activity_decay`, `activity_stop_prob`, `activity_anchor_bonus`, `motor_attach`, `motor_detach`, all `stress_*`, `fission_health`, `fusion_distance`, `mito_size_max`, `dying_back_rate`, `spawn_rate` |
 | `output_unit` | Part of the model's ATP bookkeeping and survival definition. | `atp_production`, `atp_decay`, `nmj_demand`, `nmj_survival_threshold` |
 | `configuration_range` | A setup range for geometry or population size, not a biological measurement. | `axon_length`, `lanes`, `mito_count` |
 
@@ -255,6 +270,14 @@ Starting functional forms:
   cargo keep their position and anchored state through fission and fusion.
 - Motor attachment: detached cargo rejoins at `motor_attach`; attached moving cargo pays
   `motor_atp_cost * dt` from its local ATP bin. A broken track detaches it at `motor_detach`.
+- Demand-site halting: anterograde cargo that reaches the distal `demand_zone_um` stops with
+  probability `demand_stop_prob * dt` and restarts at `demand_restart`.
+- Phosphocreatine shuttle: when `pcr_shuttle > 0`, ATP above 1 in each bin loads into the PCr pool
+  at `pcr_shuttle * dt * excess`, capped by `pcr_capacity`. PCr diffuses at `pcr_diffusion`,
+  decays at `pcr_decay`, and regenerates distal ATP when the terminal is below threshold.
+- Glycolysis: when `glycolysis_rate > 0`, each bin produces
+  `glycolysis_rate * glucose_supply * deficit * dt / (1 + lactate)`, where deficit is the gap to
+  the ATP target. Production adds half as much lactate, which clears at `lactate_clearance`.
 - Stress source: `stress_production * ATP produced` per bin plus `stress_production * NMJ demand` at
   the distal bin. Stress clears at `stress_decay`, diffuses at `stress_diffusion`, and subtracts
   `stress_track_damage * stress` from track integrity and `stress_mito_damage * stress` from
@@ -269,17 +292,24 @@ Starting functional forms:
 ## Required Dashboard Contract
 
 The localhost dashboard at `http://localhost:8080` is the primary interface. It is embedded in the
-Go binary with `//go:embed`, uses no build step, and has three views:
+Go binary with `//go:embed`, uses no build step, and has seven tabs:
 
 1. **Live Simulation and Kymograph.** Multi-lane axon viewport, real-time kymograph (`x` by time;
    diagonal streaks for motile mitochondria, vertical lines for anchored or jammed ones), live
-   charts for distal NMJ ATP, mean track integrity, and jam density, plus playback, pause, step,
-   speed, reset, and a scrubber over recorded frames.
-2. **Experiment Configurator and Sweep Runner.** Controls for every parameter in the table above,
-   JSON preset import and export, and a batch `STMN2 x SNPH` 2D sweep with live progress, an
-   interactive phase-diagram heatmap, and CSV export.
-3. **Engineering and Agent Progress.** A read-only view backed by `/api/work` that reads and
-   renders the six `.kilo/work/*.md` trackers from disk.
+   charts for distal NMJ ATP, mean track integrity, jam density, and stationary fraction, plus
+   playback, pause, step, speed, reset, and a scrubber over recorded frames.
+2. **Config and Sweep.** Every parameter in the table above, JSON preset import and export, and the
+   batch `STMN2 x SNPH` 2D sweep with live progress, an interactive phase-diagram heatmap, and CSV
+   export.
+3. **Validation.** Calibration evidence classes, reproducibility, the phase boundary with bootstrap
+   intervals, paired effects, and the Markdown report download.
+4. **Explore.** Mechanism ablation, one-at-a-time and global and Sobol sensitivity, the PCr grid,
+   the delivery horizon, the glycolysis 2x2, and the held-out confirmation run.
+5. **Runs.** Saved sweeps, comparisons, ablations, grids, horizons, glycolysis, and confirmation
+   records, with replay, two-run comparison, delete, and raw CSV.
+6. **About.** Plain-language and technical descriptions of the model and its current claims.
+7. **Engineering Progress.** A read-only view backed by `/api/work` that reads and renders the six
+   `.kilo/work/*.md` trackers from disk.
 
 Every new parameter, solver behavior, observable, or sweep capability must appear in this
 dashboard in the same milestone. CLI-only features violate the Dashboard-First Feature Parity rule

@@ -105,15 +105,15 @@ Run the server, then:
 
 | Deliverable | Command | Expected | Observed |
 |---|---|---|---|
-| Gating test | `go test ./internal/bio -run TestBreakThreshold` | pass | TODO |
-| Scaling test | `go test ./internal/bio -run TestBreakExcessLoad` | pass | TODO |
-| Determinism | `go test ./internal/bio -run TestBreakDeterminism` | pass | TODO |
-| Observables | `go test ./internal/bio -run TestBreakObservables` | pass | TODO |
-| Calibration gate | 4-scenario 10-seed run (seeds 1-10, 120 s) | Healthy mean ATP > 1.50 | TODO |
-| Format/vet | `gofmt -l .`, `go vet ./...` | clean | TODO |
-| Suite | `go test ./...`, `go build ./...` | green | TODO |
-| Smoke | `bash scripts/dashboard_smoke.sh` | ok | TODO |
-| UAT | `bash scripts/dashboard_uat.sh` | ok | TODO |
+| Gating test | `go test ./internal/bio -run TestBreakThresholdGating` | pass | pass (0.01s) |
+| Scaling test | `go test ./internal/bio -run TestBreakExcessLoadScaling` | pass | pass (0.02s) |
+| Determinism | `go test ./internal/bio -run TestBreakDeterminism` | pass | pass (0.01s) |
+| Observables | `go test ./internal/bio -run TestBreakObservables` | pass | pass (0.01s) |
+| Calibration gate | 4-scenario 10-seed run (seeds 1-10, 120 s) | Healthy mean ATP > 1.50 | all sustain: Healthy 13.48, ALS-like 10.91, Release 13.09, Dual rescue 15.41 |
+| Format/vet | `gofmt -l .`, `go vet ./...` | clean | clean |
+| Suite | `go test ./...`, `go build ./...` | green | green |
+| Smoke | `bash scripts/dashboard_smoke.sh` | ok | `dashboard smoke: ok` |
+| UAT | `bash scripts/dashboard_uat.sh` | ok | `dashboard uat: ok` |
 
 ## Out of scope
 

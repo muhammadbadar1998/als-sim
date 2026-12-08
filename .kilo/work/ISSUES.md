@@ -230,3 +230,14 @@
 - [2026-12-08] [RESULT] **H1 unresolved, H5 supported.** Dual rescue does not beat release alone
   by a detectable margin; disabling docking raises ALS-like ATP by 9.7. The primary goal moves to
   H5 per the pre-registered goal-decision table.
+- [2026-12-08] [DONE] **PR #25 closeout ported.** The Phase 22 ledger and tracker merge records
+  are on the Phase 28 branch; PR #25 is closed as superseded after push.
+- [2026-12-08] [RESOLVED] **Calibration rerun pending.** The corrected-model four-scenario gate and
+  v4 are recorded; CALIBRATION.md item 4 is no longer pending.
+- [2026-12-08] [RESOLVED] **Browser console and sweep performance** were already green; they stay
+  closed. The Phase 28 gates re-run them.
+- [2026-12-08] [OPEN] **Density deviation.** The model runs 0.50 mitochondria per lane per 10 um
+  against 1.7 published (0.29x). Not addressed by Phase 28.
+- [2026-12-08] [OPEN] **Phase 29 H5 scope.** Pre-register the docking x STMN2 x energy x length
+  grid before any run. Per-cargo SNPH heterogeneity and a spatial docking gradient remain Phase 30
+  candidates.

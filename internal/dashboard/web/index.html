@@ -674,19 +674,19 @@
         <div id="about-lay-copy">
           <h2>What this app shows, in plain language</h2>
           <p>A nerve cell has a very long cable. The far end, where it talks to muscle, needs energy all the time. Batteries called mitochondria have to be carried down the cable and parked near that far end. This app simulates that cable, the carrying motors, and the parking brake.</p>
-          <p>It asks one question: if the cable is damaged and the parking brake is stuck, does fixing both together work better than fixing either one alone? The answer on screen is computed by the simulation, not written by hand.</p>
+          <p>It asks whether the parking brake or track repair controls energy delivery. The current model result is that the parking brake dominates in the ALS-like state. Turning off mid-axon docking raises distal ATP by about 9.7 ATP and clears most lane jams. Releasing the brake is the dominant rescue. Restoring track repair while the brake stays engaged does not rescue. Doing both does not beat releasing the brake alone by a detectable margin at the current sample size.</p>
         </div>
         <div id="about-expert-copy" hidden>
           <h2>What this app shows, technically</h2>
-          <p>A deterministic, seeded mesoscale model of fast axonal transport in a one-dimensional multi-lane microtubule domain, with per-bin ATP and stress fields, mobile mitochondria with health, size, fission, and fusion, explicit motor kinetics, and SNPH anchoring. The primary readout is distal NMJ ATP at 120 s against a 1.50 ATP survival threshold and a 0.50 NMJ health gate.</p>
-          <p>The core test is a 2x2 intervention logic: STMN2-mediated track repair and SNPH-mediated brake release, singly and combined. Paired seed differences, bootstrap boundary intervals, and Holm-adjusted confirmation tests carry the inferential load.</p>
+          <p>A deterministic, seeded mesoscale model of fast axonal transport in a one-dimensional multi-lane microtubule domain, with per-bin ATP, stress, phosphocreatine, and lactate fields, mobile mitochondria with health, size, fission, and fusion, explicit motor kinetics, load-gated track breakage, activity-dependent transport, and SNPH anchoring. The primary readout is distal NMJ ATP at 120 s against a 1.50 ATP survival threshold and a 0.50 NMJ health gate.</p>
+          <p>The current primary claim is H5: mid-axon SNPH docking creates a persistent stationary pool, and docking on minus off in the ALS-like state is -9.712 ATP with jam density 0.787 versus 0.094. Confirmation v4 uses 310 seeds per scenario. H1, the combination question, is unresolved: dual rescue minus release is +0.309 ATP, inside the realized 1.186 ATP minimum detectable difference. H2 is supported, and H3 is supported as exploratory.</p>
         </div>
       </div>
 
       <div class="panel" id="about-details">
         <h2>What this app shows</h2>
-        <p>ALS Axon Lab is a deterministic simulator of fast axonal transport in a single motor neuron, built to test one question: when microtubule repair (STMN2) and mitochondrial anchoring (SNPH) both change, does the combination beat either change alone for energy delivery at the distal neuromuscular junction?</p>
-        <p>It is a mesoscale model, not a clinical tool. Every number on screen comes from the engine, the sweep runner, or the work trackers. Nothing is mocked or prewritten.</p>
+        <p>ALS Axon Lab is a deterministic simulator of fast axonal transport in a single motor neuron. It tests how STMN2-mediated microtubule integrity and SNPH-mediated mitochondrial anchoring govern ATP delivery at the distal neuromuscular junction.</p>
+        <p>The current primary claim is the H5 stationary-pool mechanism. The original combination question stays on record as unresolved. The model is a mesoscale instrument, not a clinical tool. Every number on screen comes from the engine, the sweep runner, or the work trackers. Nothing is mocked or prewritten.</p>
       </div>
 
       <div class="grid two align-start">
@@ -695,9 +695,13 @@
           <ul>
             <li><strong>Axon:</strong> one dimensional corridor of parallel microtubule lanes, 2000 um by default, with the soma at x = 0 and the NMJ at x = L.</li>
             <li><strong>STMN2:</strong> scales microtubule repair and suppresses track catastrophe. Low STMN2 means frayed tracks and stalled cargo.</li>
-            <li><strong>SNPH:</strong> anchors mitochondria in place. High anchoring parks batteries away from the distal end; low anchoring plus fast release lets dynein carry them back.</li>
+            <li><strong>SNPH:</strong> anchors mitochondria in place. Mid-axon docking into a persistent stationary pool is the current primary mechanism; low anchoring plus fast release lets dynein carry cargo back.</li>
+            <li><strong>Stationary pool:</strong> the anchored share of cargo is reported as stationary fraction, distinct from jam density, which counts occupied bins.</li>
             <li><strong>Mitochondria:</strong> mobile ATP sources with a health value, size, fission, and fusion. Damaged ones produce little ATP and are recycled at the soma.</li>
             <li><strong>Motors:</strong> kinesin moves cargo anterograde, dynein retrograde. Both spend local ATP and detach at broken tracks.</li>
+            <li><strong>Breakage:</strong> a lane bin breaks when its cargo load meets the load threshold, and a broken bin hard-stops passing cargo until repaired.</li>
+            <li><strong>Activity:</strong> a distal activity signal docks cargo in the demand zone and holds anchored cargo there longer.</li>
+            <li><strong>Energy buffers:</strong> an optional phosphocreatine shuttle and a glycolysis pathway with lactate inhibition. Both are off by default.</li>
             <li><strong>Stress:</strong> a per bin field produced by ATP turnover, cleared and diffused, that damages tracks and mitochondria.</li>
             <li><strong>NMJ:</strong> consumes ATP continuously. Distal ATP below 1.50 ATP with NMJ health below 0.50 is scored as collapse.</li>
           </ul>
@@ -708,8 +712,8 @@
             <li><strong>Live:</strong> the running simulation, axon lanes, kymograph, stat cards, and the guided four step demo.</li>
             <li><strong>Config and sweep:</strong> every parameter, presets, the STMN2 x SNPH phase sweep, and CSV exports.</li>
             <li><strong>Validation:</strong> calibration targets with evidence classes, the reproducibility table, the 0.50 survival boundary with bootstrap intervals, and a Markdown report.</li>
-            <li><strong>Explore:</strong> mechanism ablation, one at a time sensitivity, Latin hypercube global sensitivity, and multi shift Sobol indices.</li>
-            <li><strong>Runs:</strong> every completed sweep, comparison, and ablation is saved with a content hash and raw per run CSV, and can be replayed or compared.</li>
+            <li><strong>Explore:</strong> mechanism ablation, one at a time, global, and Sobol sensitivity, the PCr grid, the delivery horizon, the glycolysis 2x2, and the held-out confirmation run.</li>
+            <li><strong>Runs:</strong> every completed sweep, comparison, ablation, grid, horizon, glycolysis, and confirmation run is saved with a content hash and raw per run CSV, and can be replayed or compared.</li>
             <li><strong>About:</strong> this page.</li>
             <li><strong>Engineering progress:</strong> the six work trackers read from disk.</li>
           </ul>
@@ -722,9 +726,9 @@
           <li><strong>Distal ATP</strong> is the energy available at the NMJ. The survival threshold is 1.50 ATP, and the verdict also requires NMJ health of at least 0.50.</li>
           <li><strong>One run is not the result.</strong> Stat cards show the last single run. Tables show seed means with a 95% confidence interval and a survival fraction such as 6/10. Early samples sit low while ATP equilibrates, so read the trajectory, not the first second.</li>
           <li><strong>Paired effects</strong> compare two scenarios seed by seed, which is sharper than comparing two means. A confidence interval that crosses zero means the effect is not resolved at this sample size.</li>
-          <li><strong>The phase boundary</strong> is interpolated on a coarse grid and now carries a bootstrap interval. Wide intervals mean the boundary is replicate limited, not that the model is wrong.</li>
+          <li><strong>The phase boundary</strong> is interpolated on a coarse grid and carries a bootstrap interval. Wide intervals mean the boundary is replicate limited, not that the model is wrong.</li>
           <li><strong>Sensitivity screens</strong> rank parameters inside the model. Sobol rows report a median over independent shifts plus the observed range. A range that crosses zero means the rank is unstable at that budget.</li>
-          <li><strong>Evidence classes</strong> separate published ranges from authored values. Only motor speeds carry a literature range here. Stress, SNPH, STMN2 targets, and most ATP bookkeeping are model proxies or output units, and the Validation tab says so per parameter.</li>
+          <li><strong>Evidence classes</strong> separate published ranges from authored values. Published anchors include STMN2, SNPH anchoring, the motor speeds, ATP and PCr diffusion, and the fission and fusion cluster. Stress, PCr rate and capacity, glycolysis, activity, and demand remain model proxies. The Validation tab shows the class for every parameter.</li>
         </ul>
       </div>
 

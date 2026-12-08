@@ -1,6 +1,16 @@
-# Results: energy buffering and the delivery horizon
+# Results: current claims and historical experiments
 
-Reader-facing record of the Phase 19 experiments. Every number here comes from a saved run and its CSV export. Model observations, not validated biology.
+Reader-facing record of the current confirmation and the Phase 28 rebaseline, followed by the
+historical Phase 18 to 21 experiments. Every number here comes from a saved run and its CSV export.
+Model observations, not validated biology.
+
+## Current claims
+
+The current claims are confirmation v4 on the Phase 25 docked model (section
+`Confirmation v4 on the docked model`): H5 is supported, H1 is unresolved, H2 is supported, and H3
+is supported as exploratory. The Phase 28 section records the current-model phase map and a
+descriptive 10-seed comparison. Everything above the v4 section is historical and labeled by the
+model era that produced it.
 
 ## Commands
 
@@ -237,7 +247,7 @@ Reading the 2x2:
 
 This is exploratory evidence that local glycolytic ATP cannot replace spatial energy transport at this calibration, while a phosphocreatine shuttle can. It does not enter the pre-registered confirmation set.
 
-## Confirmation v3 on the corrected model (current claims)
+## Confirmation v3 on the corrected model (historical)
 
 The only current-claims confirmation. Pre-registered in HYPOTHESES.md (amendment 2026-12-08) and run
 on the corrected engine (velocity de-compounding, load-gated breakage, activity transport,
@@ -346,3 +356,63 @@ What v4 shows:
 Capacity incident: the first v4 launch was truncated at the demo job's 800-step cap. The cap was
 raised to 2500, the Sobol budget was decoupled at 800, and the run was repeated. The truncated job
 is not used as a result.
+
+## Phase 28 current-model rebaseline (2026-12-08)
+
+This is a descriptive calibration record on the frozen Phase 25 docked model, not a confirmation.
+It was run after PR #30 merged and before any Phase 29 work. The golden gate was green before the
+runs. Saved run: `sweep-1796769384231764937-sweep-1` (phase map) and
+`comparison-1796769780748485452-demo-1` (comparison).
+
+### Phase map
+
+9 x 9 STMN2 x SNPH, 10 replicates per cell, 120 s, seed 7, 800 mitochondria, threshold 1.50. The
+810 runs completed in 56 s. The full cell table is in `VALIDATION.md`; the summary CSV and per-run
+CSV were exported during the run.
+
+| SNPH level | STMN2 0.05 | STMN2 0.50 | STMN2 0.95 |
+|---:|---|---|---|
+| 0.05 | 15.90 ATP, 10/10 | 16.20 ATP, 10/10 | 16.08 ATP, 10/10 |
+| 0.50 | 12.04 ATP, 10/10 | 12.87 ATP, 10/10 | 11.88 ATP, 10/10 |
+| 0.95 | 1.52 ATP, 3/10 | 1.51 ATP, 5/10 | 1.32 ATP, 4/10 |
+
+Boundary at 0.50 survival:
+
+| SNPH | STMN2 boundary | Status | Bootstrap 95% CI |
+|---:|---:|---|---:|
+| 0.05 | not crossed | not crossed in grid | - |
+| 0.16 | not crossed | not crossed in grid | - |
+| 0.27 | not crossed | not crossed in grid | - |
+| 0.39 | not crossed | not crossed in grid | - |
+| 0.50 | not crossed | not crossed in grid | - |
+| 0.61 | not crossed | not crossed in grid | - |
+| 0.72 | not crossed | not crossed in grid | - |
+| 0.84 | not crossed | not crossed in grid | - |
+| 0.95 | 0.50 | interpolated, grid-limited | 0.05 to 0.69 |
+
+The current model is dominated by the SNPH axis. Most cells survive, and survival collapses only at
+high SNPH. The boundary is found only at SNPH 0.95, so it is not monotonic across the SNPH axis and
+remains grid-limited. This map replaces the Phase 12c map as the current-model reference; the old
+map stays below as history.
+
+### Comparison
+
+Four scenarios by 10 common seeds (1 to 10), 120 s, same model:
+
+| Scenario | n | Mean ATP | 95% CI | Survival |
+|---|---:|---:|---|---:|
+| Healthy | 10 | 4.504 | 3.014 to 5.994 | 9/10 |
+| ALS-like | 10 | 0.843 | 0.536 to 1.151 | 0/10 |
+| Release the brake | 10 | 15.669 | 13.020 to 18.318 | 10/10 |
+| Dual rescue | 10 | 17.178 | 14.298 to 20.058 | 10/10 |
+
+Paired effects:
+
+| Effect | n | Mean difference | 95% CI | Positive seeds |
+|---|---:|---:|---|---:|
+| Release the brake - ALS-like | 10 | +14.826 ATP | +12.040 to +17.611 | 100% |
+| Dual rescue - ALS-like | 10 | +16.335 ATP | +13.458 to +19.211 | 100% |
+| Healthy - ALS-like | 10 | +3.660 ATP | +2.404 to +4.917 | 100% |
+
+These are calibration values. The current-claims table is the v4 block above, not this 10-seed
+comparison.

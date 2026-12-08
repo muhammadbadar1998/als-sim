@@ -112,6 +112,28 @@ count. The six live parameters are `fission_rate`, `fusion_rate`, `fission_healt
 `fusion_distance`, `mito_size_max`, and `fusion_rescue`. The dashboard reports mean size, fusion
 events, and fission events. These are calibration targets, not measured rates.
 
+### Load-gated breakage, mid-axon docking, activity, and energy buffers
+
+The current engine adds four mechanisms that the earlier sections do not describe:
+
+- **Load-gated breakage (Phase 22):** a lane bin breaks only when its total cargo load meets
+  `break_threshold` (default 3 cargo per bin). The break rate scales with the square of the load
+  ratio, and a broken bin hard-stops passing cargo until it is repaired. This turns parked cargo
+  into a local damage source.
+- **Mid-axon SNPH docking (Phase 25):** motile cargo in the axon shaft dock at
+  `snph_dock_rate * snph_anchor * dt`, outside the distal demand zone. Docking creates the
+  persistent stationary pool that the measured data show. `stationary_fraction` is the anchored
+  share of the population; `jam_density` remains the occupied-bin share.
+- **Activity-dependent transport (Phase 23):** a distal activity proxy docks anterograde cargo in
+  the demand zone, holds SNPH-anchored cargo there longer, and suppresses motor reattachment. It is
+  a mild modulator at the defaults.
+- **Optional energy buffers (Phases 18 to 21):** a finite phosphocreatine shuttle (capacity,
+  shuttle rate, diffusion, decay) and a coarse glycolysis pathway with lactate inhibition. Both
+  are off by default, so the earlier numbers reproduce. Their parameters are proxies.
+
+These mechanisms are calibration targets, not measured biology. The current claims and their
+uncertainty are in the Scientific process section and in [`RESULTS.md`](./RESULTS.md).
+
 Every run is deterministic from its seed. The state is a flat Struct-of-Arrays layout with parallel
 typed slices: `[]float32` for positions, health, velocities, timers, and track fields; `[]uint8`
 for per-entity flags and states; and `[]int16` for per-bin occupancy. There are no per-entity heap
@@ -128,7 +150,7 @@ the bio context.
 
 | Scenario | STMN2 | SNPH anchor | SNPH release | What it represents |
 |---|---:|---:|---:|---|
-| Healthy | 0.35 | 0.60 | 0.15 | Baseline tracks and a moderate parking brake. |
+| Healthy | 0.35 | 0.62 | 0.15 | Baseline tracks and a moderate parking brake. |
 | ALS-like | 0.10 | 0.95 | 0.02 | Low STMN2 and a strong brake, so tracks fray and mitochondria stay parked. |
 | Release the brake | 0.10 | 0.05 | 0.80 | Low STMN2, but the brake is released so mitochondria can move. |
 | Dual rescue | 0.80 | 0.20 | 0.40 | STMN2 restored and the brake released together. |
@@ -167,6 +189,14 @@ The Live tab shows the current axon state and the current run.
 - **Mean stress** is the average stress across bins.
 - **Mean size** is the average mitochondrial size, relative to the initial size.
 - **Fusion events** and **Fission events** are cumulative counts in the run.
+- **Stationary fraction** is the anchored share of the mitochondrial population, the pool created
+  by mid-axon SNPH docking.
+- **Break events** and **break fraction** count load-gated track breaks and the broken-bin share.
+- **Activity state** and **docked count** show the distal activity signal and cargo docked in the
+  demand zone.
+- **Demand stopped** counts cargo halted inside the demand zone.
+- **Glycolysis ATP** and **mean lactate** are the optional glycolytic contribution and its local
+  inhibitor.
 
 The stat cards show the **last single run**. The comparison table below them shows **seed means**.
 That difference is deliberate. A single run can look better or worse than the average, especially
@@ -202,6 +232,25 @@ Each cell is a replicate-averaged run.
   of the cell survival outcomes. It is labeled grid-limited because it comes from a coarse grid.
 - The summary CSV has one row per cell. The per-run CSV has one row per seed, so the raw evidence is
   available.
+
+#### Current-model phase map (Phase 28 rebaseline)
+
+The map was rerun on the frozen Phase 25 docked model: 9 x 9 STMN2 x SNPH, 10 replicates, 120 s,
+seed 7, 800 mitochondria, 810 runs in 56 s. This is a calibration record, not a new confirmation.
+The current model is dominated by the SNPH axis. Most cells survive, and survival collapses only at
+high SNPH. The 0.50 boundary appears only at SNPH 0.95 (STMN2 about 0.50, bootstrap 95% CI 0.05 to
+0.69); the other SNPH rows do not cross. The full cell table and per-run CSV are in
+[`RESULTS.md`](./RESULTS.md) and [`VALIDATION.md`](./VALIDATION.md).
+
+| SNPH level | STMN2 0.05 | STMN2 0.50 | STMN2 0.95 |
+|---:|---|---|---|
+| 0.05 | 15.90 ATP, 10/10 | 16.20 ATP, 10/10 | 16.08 ATP, 10/10 |
+| 0.50 | 12.04 ATP, 10/10 | 12.87 ATP, 10/10 | 11.88 ATP, 10/10 |
+| 0.95 | 1.52 ATP, 3/10 | 1.51 ATP, 5/10 | 1.32 ATP, 4/10 |
+
+The older 5 x 5 map in the experiment-development section, and the Phase 12c summary tables, are
+historical. They were run before load-gated breakage, activity, and mid-axon docking, so their
+boundary is not the current model's boundary.
 
 ### Validation
 
@@ -248,9 +297,56 @@ Replay is deterministic because it restores the stored config, thresholds, and s
 starting a new job. The replayed job is saved as a new run, so the original record is never
 overwritten.
 
-## What the 10-seed validation run found
+## What the current confirmation found (v4)
 
-The recorded run is in [`VALIDATION.md`](./VALIDATION.md). The headline result:
+The current claims come from confirmation v4 on the Phase 25 docked model. F1 uses held-out seeds
+401 to 710 (310 per scenario); the horizon, grid, and docking arms use seeds 401 to 410. The full
+tables and decision log are in [`RESULTS.md`](./RESULTS.md) and [`HYPOTHESES.md`](./HYPOTHESES.md).
+
+| Scenario | n | Mean ATP | Survival | Stationary fraction |
+|---|---:|---:|---:|---:|
+| Healthy | 310 | 4.909 | 285/310 | 0.615 |
+| ALS-like | 310 | 0.884 | 19/310 | 0.953 |
+| Release the brake | 310 | 15.551 | 308/310 | 0.017 |
+| STMN2 rescue with brake | 310 | 0.883 | 20/310 | 0.953 |
+| Dual rescue | 310 | 15.861 | 310/310 | 0.129 |
+| ALS-like docking off | 10 | 10.741 | 10/10 | 0.072 |
+
+Paired effects:
+
+- Release the brake minus ALS-like: **+14.668 ATP**, adjusted 95% CI **+14.112 to +15.224**.
+- Dual rescue minus ALS-like: **+14.977 ATP**, adjusted 95% CI **+14.378 to +15.576**.
+- Dual rescue minus Release the brake: **+0.309 ATP**, adjusted 95% CI **-0.363 to +0.981**,
+  inside the realized F1 minimum detectable difference of 1.186 ATP.
+- Docking on minus docking off in ALS-like: **-9.712 ATP**, adjusted 95% CI **-11.750 to -7.674**,
+  with jam density 0.787 when docking is on and 0.094 when it is off.
+
+What this means, and what it does not:
+
+1. **H5 is supported.** The persistent stationary pool created by mid-axon docking is the dominant
+   distal-ATP mechanism at these defaults. Turning docking off in the ALS-like state raises distal
+   ATP by 9.7 ATP and largely clears the lane jams.
+2. **H1 is unresolved.** Releasing the brake and dual rescue both rescue the ALS-like state, but
+   dual rescue does not beat release alone by a detectable margin. The combination claim is kept
+   on record as unresolved, not deleted.
+3. **STMN2 rescue with the brake engaged does not rescue.** The mean is 0.883 ATP with 20 of 310
+   seeds surviving, indistinguishable from ALS-like.
+4. **H2 is supported.** A finite phosphocreatine buffer rescues the long-axon parking desert at
+   2000 and 3000 um.
+5. **H3 is supported as exploratory.** A higher shuttle rate raises ALS-like distal ATP by 0.067
+   ATP in the grid.
+6. **The stationary-pool calibration matches the measured pool.** The default model records 0.616
+   stationary and 0.383 motile, and the snph-deletion perturbation raises the motile fraction to
+   0.903.
+
+The Phase 28 rebaseline comparison on seeds 1 to 10 is descriptive, not confirmatory. It records
+Healthy 4.504 (9/10), ALS-like 0.843 (0/10), Release 15.669 (10/10), and Dual rescue 17.178 (10/10)
+ATP. The held-out v4 block above remains the current claim.
+
+### Historical 10-seed comparison (Phase 12c model)
+
+This table is retained for history. It was run before load-gated breakage, activity, and mid-axon
+docking. Do not compare it with the v4 table as if the model were the same.
 
 | Scenario | n | Mean ATP | 95% CI | Survival | Mean stress | Mean size | Verdict |
 |---|---:|---:|---|---:|---:|---:|---|
@@ -259,36 +355,19 @@ The recorded run is in [`VALIDATION.md`](./VALIDATION.md). The headline result:
 | Release the brake | 10 | 1.409 | 1.059 to 1.758 | 5/10 | 0.087 | 1.42 | Collapse |
 | Dual rescue | 10 | 2.846 | 1.631 to 4.061 | 7/10 | 0.087 | 1.48 | Survives |
 
-Paired effects:
-
-- Release the brake minus ALS-like: **+0.3485 ATP**, 95% CI **-0.124 to +0.821**, 80% of seeds
-  positive.
-- Dual rescue minus ALS-like: **+1.7858 ATP**, 95% CI **+0.881 to +2.691**, 100% of seeds positive.
-- Healthy minus ALS-like: **+0.7097 ATP**, 95% CI **+0.127 to +1.292**, 80% of seeds positive.
-
-What this means, and what it does not:
-
-1. Fusion dominates the population dynamics. A 120 s run records about 430 to 485 fusion events
-   and 35 to 52 fission events, and the mean size rises to about 1.4 to 1.5.
-2. The three mechanisms interact. Larger mitochondria produce more ATP and therefore more stress,
-   so mean stress rises from about 0.067 to about 0.087.
-3. Releasing the brake still improves ATP, but the paired interval crosses zero: +0.3485 ATP with
-   80% of seeds improving. The release mean is below the threshold.
-4. Dual rescue is the only condition whose mean and paired interval clear the threshold: mean 2.846
-   ATP and +1.7858 ATP over ALS-like with 100% of seeds improving.
-5. ALS-like collapses at 1.060 ATP with 2 of 10 seeds. Healthy survives on the mean at 1.770 ATP
-   with 6 of 10 seeds.
-6. The 0.50 phase boundary is not monotonic in SNPH at 10 replicates. The grid and sample size limit
-   how sharply it can be resolved.
-
-This is why the project reports intervals and survival fractions. A single mean would hide exactly
-the uncertainty the model needs to expose.
+The old paired effects were release minus ALS-like +0.3485 ATP (95% CI -0.124 to +0.821), dual
+minus ALS-like +1.7858 ATP (+0.881 to +2.691), and healthy minus ALS-like +0.7097 ATP (+0.127 to
++1.292). They belong to the pre-docking model.
 
 ## Experiment development: implementations and results
 
 The simulator grew through three mechanism phases, an exploratory ablation, a calibration audit,
 and a sensitivity screen. The full observed tables are in [`VALIDATION.md`](./VALIDATION.md);
 this section is the README-level record.
+
+Everything in this section records the model at the phase named. These numbers are historical.
+They are not current claims and must not be compared with the v4 table above as if the engine were
+unchanged.
 
 ### Scientific implementations
 
@@ -302,10 +381,10 @@ this section is the README-level record.
   `no-fission-fusion`, `no-motor`, `core`) by four scenarios by 10 seeds, with group means,
   seed-paired deltas, quantiles, and correlations computed in Go.
 - **Calibration evidence audit:** every parameter is labeled `literature_range`,
-  `reference_informed`, `model_proxy`, `output_unit`, or `configuration_range`. Only motor
-  speeds carry a published range in the current context (about 0.3 to 1.0 um/s). Stress,
-  fission/fusion, SNPH/STMN2 targets, and most remaining values are authored proxies or
-  model bookkeeping, and the dashboard shows that class on the Validation tab.
+  `reference_informed`, `model_proxy`, `output_unit`, or `configuration_range`. Published anchors
+  include `stmn2`, `snph_anchor`, the motor speeds, `atp_diffusion`, `pcr_diffusion`, and the
+  fission/fusion cluster. Stress, PCr rate and capacity, glycolysis, activity, and demand remain
+  model proxies. The dashboard shows the class for every parameter on the Validation tab.
 
 ### Observed EDA results
 
@@ -453,26 +532,28 @@ all mechanisms enabled.
 - [`METHODS.md`](./METHODS.md): design, paired inference, Holm correction, minimum detectable differences, assumptions, and threats to validity.
 - [`RESULTS.md`](./RESULTS.md): calibration and held-out confirmation tables with adjusted p-values.
 
-Headline confirmation (v3, the only current claims): on the corrected engine and held-out seeds
-301 to 310, H2 (finite PCr rescues long axons) is supported (2000 um: ATP-only 0.85 vs PCr 1.58;
-3000 um: 0.00 vs 1.58). H1 (combination beats either single intervention) is unresolved: release
-alone beats the ALS-like state (+4.620, adjusted p 0.0289), but dual rescue minus ALS-like (+2.527)
-is inside its 7.716 minimum detectable difference and its adjusted interval crosses zero. H3
-(shuttle rate helps impaired transport) is unresolved because the shuttle contrasts are exactly
-zero-variance on v3. See RESULTS.md for v3 and the historical v1/v2 tables; the blocks are kept
-separate and never merged.
+Headline confirmation (v4, the current claims): on the Phase 25 docked model and held-out seeds
+401 to 710, H5 (the mid-axon docking mechanism) is supported: docking on minus off in ALS-like is
+-9.712 ATP, adjusted CI [-11.750, -7.674], and jam density falls from 0.787 to 0.094 when docking
+is off. H2 (finite PCr rescues long axons) is supported at 2000 and 3000 um. H3 (shuttle rate) is
+supported as exploratory in the ALS-like grid. H1 (combination beats either single intervention) is
+unresolved: dual rescue minus release is +0.309 ATP, adjusted CI [-0.363, +0.981], inside the
+realized 1.186 ATP minimum detectable difference. Release alone is the dominant rescue, and STMN2
+rescue with the brake engaged does not rescue. The v1, v2, v3, and v4 blocks are kept separate and
+never merged. See RESULTS.md for every block.
 
 ## Results
 
-[`RESULTS.md`](./RESULTS.md) records the stabilized Phase 19 experiments with intervals: the
-phosphocreatine capacity and shuttle grid, and the delivery horizon across 1000, 2000, and
-3000 um axons. Headline: a finite PCr buffer is a length-dependent insurance, costing about
-0.6 ATP at 1 mm and rescuing the terminal from 0.00 to 1.58 ATP at 3 mm.
+[`RESULTS.md`](./RESULTS.md) holds the current v4 confirmation and the Phase 28 current-model
+phase map, plus the historical Phase 19 energy experiments. Current headline: H5 is supported
+(docking off raises ALS-like ATP by 9.7), H1 is unresolved, H2 is supported, and H3 is supported as
+exploratory. The Phase 28 9 x 9 x 10 map records 810 runs in 56 s and shows that the SNPH axis
+dominates the current model.
 
-
-Glycolysis was added after the confirmation phase. The exploratory 2x2 shows that glycolysis
-alone raises distal ATP by about 0.48 but does not rescue survival, while a finite PCr shuttle
-raises it by about 1.07 and survives. The two buffers overlap. See RESULTS.md.
+The Phase 19 tables remain useful as history. A finite PCr buffer is a length-dependent insurance,
+costing about 0.6 ATP at 1 mm and rescuing the terminal from 0.00 to 1.58 ATP at 3 mm on the
+pre-docking model. Glycolysis alone raises distal ATP by about 0.48 but does not rescue survival,
+while a finite PCr shuttle raises it by about 1.07 and survives; the buffers overlap.
 
 ## Build and run
 
@@ -556,45 +637,24 @@ Phase 12a, 12b, and 12c. The Phase 12c 5 by 5 by 10 validation sweep (250 runs) 
 
 ## Experiment and program status
 
-The project is being delivered in phases:
+The project is delivered in sequential phases. Phases 1 to 27 are done; Phase 28 is the current
+record truth-up and rebaseline; Phase 29 is the next science program.
 
-1. **Core model and dashboard** (done): engine, biology, presets, live view, phase sweep.
-2. **Interactive demo** (done): guided four-step flow, comparison, phase map, CSV.
-3. **Validation and uncertainty** (done): confidence intervals, survival probability, boundary,
-   paired effects, calibration record.
-4. **Performance and scale** (done): benchmarks, duplicate-work removal, 9x9 grid support.
-5. **Experiment library and persistence** (done): local run store, automatic save, replay, and
-   two-run comparison.
-6. **Explicit motor kinetics** (done): attached and detached cargo, local ATP cost, and motor
-   observables.
-7. **Calcium and ROS stress** (done): one per-bin stress field with production, clearance,
-   diffusion, and track and mitochondrial damage.
-8. **Mitochondrial fission and fusion** (done): size-dependent ATP output, fission of damaged
-   cargo, fusion of nearby cargo, and a population cap.
-9. **Exploratory data analysis** (done): mechanism ablation, group summaries, seed-paired
-   deltas, quantiles, correlations, Explore tab, and goal-definition gate.
-10. **Goal and calibration** (done): selected goal recorded, calibration evidence classes,
-    Morris sensitivity screening, revised bounded-step screen, and Phase 15 accept-or-retune
-    decisions.
-11. **Goal-aligned demo v2** (done): guided demo copy and takeaway state the combination goal
-    with server-computed paired-effect evidence.
-12. **Method hardening** (done): confirmation v3, golden determinism gate, behavioral suite,
-    full-Sobol mechanism ranking, evidence-class lint, and the stationary-pool gap surfaced.
-13. **Stationary-pool closure** (done): mid-axon SNPH docking, the `snph_dock_rate` live
-    parameter, the `stationary_fraction` observable across the dashboard and CSVs, run schema v2,
-    a five-scenario calibration gate, and a deliberate golden rebase. The defaults reproduce
-    velocity, motile fraction, and the ~62% stationary pool.
-14. **Confirmation v4 and goal decision** (done): 310-seed F1 block on the docked model; H1
-    unresolved (release alone equals dual within the MDE), H5 supported (docking off raises
-    ALS-like ATP by 9.7), H2 supported, H3 supported as exploratory. The primary goal moved to
-    the H5 mechanism; the original combination claim is recorded as unresolved.
-15. **Hardening and release** (done): benchmark refresh with docking enabled, `internal/version`
-    with a stamped `-version` flag, a GitHub Actions CI gate, and the final docs.
+| Phase | Status | Delivered |
+|---|---|---|
+| 1 to 8 | done | Core engine and dashboard, demo, validation and uncertainty, performance, persistence, motor kinetics, stress, fission and fusion. |
+| 9 to 12 | done | Ablation and goal gate, calibration evidence classes and sensitivity, goal-aligned demo v2, global and Sobol sensitivity. |
+| 13 to 17 | done | Stationary-pool gap surfaced, phase-boundary bootstrap intervals, benchmark refresh, demand-site halting and the delivery horizon, PCr grid. |
+| 18 to 21 | done | Glycolysis and lactate, analysis v2, discrete load-gated breakage and the calibration audit, activity-dependent transport. |
+| 22 to 24 | done | Breakage plus corrected-model baseline, method hardening (confirmation v3, golden gate, behavioral suite, full Sobol, evidence lint), stationary-pool closure. |
+| 25 to 27 | done | Mid-axon docking and `stationary_fraction`, confirmation v4 and the goal decision, benchmark and release hardening. |
+| 28 | in progress | Record truth-up, About update, current-model 9 x 9 x 10 phase map, `v0.2.0` release. |
+| 29 | next | H5 scope and robustness grid across STMN2, energy supply, and axon length. |
 
-The program plan is in
-`.kilo/plans/1796759880593-stationary-pool-confirmation-hardening.md`.
-The Phase 12a plan is in `.kilo/plans/1796615968070-motor-kinetics-plan.md`. The Phase 12b and
-12c plans are in the program plan.
+The program plan for the current work is in
+`.kilo/plans/1796768770850-phase28-29-truth-up-rebaseline-h5-scope.md`. The Phase 25 to 27 plan is
+in `.kilo/plans/1796759880593-stationary-pool-confirmation-hardening.md`. The Phase 12a plan is in
+`.kilo/plans/1796615968070-motor-kinetics-plan.md`.
 
 ## Logging
 
@@ -621,13 +681,13 @@ parameter and preset actions, sweeps, and work-doc failures all emit events. The
   `GET /api/demo/{id}/events`, `POST /api/demo/{id}/cancel`
 - `POST /api/eda/ablation`, `GET /api/eda/latest`, `GET /api/runs/{id}/eda.csv`,
   `GET /api/runs/{id}/eda.md`
-- `POST /api/eda/ablation`, `POST /api/eda/pcr-grid`, `POST /api/eda/horizon`,
-  `POST /api/eda/glycolysis`, `POST /api/eda/confirmation`
-- `GET /api/eda/latest`, `GET /api/eda/pcr-grid/latest`, `GET /api/eda/horizon/latest`,
-  `GET /api/eda/glycolysis/latest`, `GET /api/eda/confirmation/latest`
+- `POST /api/eda/pcr-grid`, `POST /api/eda/horizon`, `POST /api/eda/glycolysis`,
+  `POST /api/eda/confirmation`
+- `GET /api/eda/pcr-grid/latest`, `GET /api/eda/horizon/latest`, `GET /api/eda/glycolysis/latest`,
+  `GET /api/eda/confirmation/latest`
 - `GET /api/runs/{id}/eda.csv`, `/eda.md`, `/pcr-grid.csv`, `/pcr-grid.md`, `/horizon.csv`,
   `/horizon.md`, `/glycolysis.csv`, `/glycolysis.md`, `/confirmation.csv`, `/confirmation.md`
-- `POST /api/sensitivity`
+- `POST /api/sensitivity`, `POST /api/sensitivity/global`, `POST /api/sensitivity/sobol`
 - `GET /api/calibration`
 - `GET /api/runs`, `GET /api/runs/{id}`, `GET /api/runs/{id}/runs.csv`,
   `DELETE /api/runs/{id}`, `POST /api/runs/{id}/replay`
@@ -671,7 +731,12 @@ GitGuardian check passed. The follow-up docs commit `7f8e9fa` also passed both `
 - `internal/bio`: ALS biology module.
 - `internal/sim`: registry, presets, uncertainty statistics, deterministic sweep runner.
 - `internal/dashboard`: stdlib HTTP server, SSE, REST, work-doc parser, embedded UI.
+- `internal/logging`: structured `slog` events and request IDs.
+- `internal/golden`: deterministic fingerprint gate over a fixed run matrix.
+- `internal/version`: build identity stamped by the Makefile.
 - `cmd/als-sim`: entry point and graceful shutdown.
+- `scripts/`: `verify.sh`, `golden_check.sh`, dashboard smoke and Playwright UAT.
+- `.github/workflows/ci.yml`: `verify.sh` plus the probe behavioral suite.
 
 `internal/engine` and `internal/bio` must not import `net/http` or `internal/dashboard`. The
 dashboard is the primary interface; a new parameter, solver behavior, observable, or sweep
@@ -681,9 +746,11 @@ capability is not complete until it appears there.
 
 - The model is not clinically validated.
 - Parameter values are calibration targets, not measured patient values.
-- Ten seeds per cell is a small sample; intervals are wide and the phase boundary is
-  replicate-limited.
-- The phase boundary is interpolated on a coarse grid, not measured.
+- The v4 scenario F1 block uses 310 seeds per scenario; the horizon, shuttle, and docking families
+  use 10. Phase maps use 10 replicates per cell. Intervals are reported at every sample size, and
+  a contrast inside its minimum detectable difference is called unresolved.
+- The Phase 28 phase map is interpolated on a coarse grid and carries a bootstrap interval. It is
+  not a continuous biological boundary.
 - The four scenarios are preset points, not a continuous clinical population.
 - Sensitivity rankings are within-model screening results, not causal effects. Output-unit and
   model-proxy parameters must not be treated as measured biology.
