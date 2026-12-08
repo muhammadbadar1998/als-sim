@@ -36,6 +36,13 @@ func ObserveState(s *State) Telemetry {
 		jamDensity = float32(jam) / float32(s.Geometry.Bins)
 	}
 
+	demand := 0
+	for _, st := range s.Cargo.State {
+		if CargoState(st) == CargoDemand {
+			demand++
+		}
+	}
+
 	attached := 0
 	for _, a := range s.Cargo.Attached {
 		if a != 0 {
@@ -85,6 +92,7 @@ func ObserveState(s *State) Telemetry {
 		AttachedFraction:   float64(attachFraction),
 		MeanStress:         float64(meanStress),
 		MeanSize:           float64(meanSize),
+		DemandStopped:      demand,
 		Fused:              int(s.Obs.Fused),
 		Fissioned:          int(s.Obs.Fissioned),
 		MitoCount:          len(s.Cargo.X),
@@ -102,6 +110,7 @@ func ObserveState(s *State) Telemetry {
 		{Key: "motor_attach", Label: "Motor attachment", Unit: "fraction", Value: tel.AttachedFraction},
 		{Key: "mean_stress", Label: "Mean stress", Unit: "a.u.", Value: tel.MeanStress},
 		{Key: "mean_size", Label: "Mean mitochondrial size", Unit: "relative", Value: tel.MeanSize},
+		{Key: "demand_stopped", Label: "Demand-stopped mitochondria", Unit: "count", Value: float64(tel.DemandStopped)},
 		{Key: "fused", Label: "Fusion events", Unit: "count", Value: float64(tel.Fused)},
 		{Key: "fissioned", Label: "Fission events", Unit: "count", Value: float64(tel.Fissioned)},
 		{Key: "mito_count", Label: "Mitochondria", Unit: "count", Value: float64(tel.MitoCount)},

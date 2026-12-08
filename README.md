@@ -372,6 +372,26 @@ First-order indices sum to 0.872. Total effects rank `stmn2` (0.756), `fusion_ra
 screen at this sample size, not a precise variance apportionment. The next rigor iteration
 should use quasi-random Sobol sequences and larger base samples.
 
+### Discovered: the demand-site delivery horizon
+
+A Phase 18 probe asked whether parking mitochondria near the distal demand site raises distal
+ATP. It does not. It has a distance budget set by the ATP decay length.
+
+| Distance from synapse | Mean distal ATP |
+|---|---:|
+| No demand halting | 2.201 |
+| 5 um | 2.201 |
+| 10 um | 2.201 |
+| 20 um | 2.148 |
+| 50 um | 1.060 |
+| 100 um | 0.852 |
+
+With ATP decay 0.50 1/s and diffusion 5 bin^2/s, the decay length is sqrt(5 / 0.50) = 3.16
+bins, about 16 um. Mitochondria parked beyond one decay length cannot feed the terminal:
+their ATP decays before it arrives. Disabling stress production does not change the result, so
+this is a transport and diffusion effect, not a stress artifact. Five seeds per cell, 120 s,
+healthy preset. This is a model prediction, not a biological measurement.
+
 ### Revised quasi-random Sobol screen
 
 The Sobol sampler was revised to scrambled Halton quasi-random points, with the estimator

@@ -98,7 +98,25 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 				}
 			}
 
+		case engine.CargoDemand:
+			if rng.Float64() < p.DemandRestart*dt {
+				s.Cargo.State[i] = uint8(engine.CargoAnterograde)
+				s.Cargo.Motor[i] = uint8(engine.MotorKinesin)
+				s.Cargo.Vel[i] = 0
+				s.Cargo.Timer[i] = 0
+				s.Cargo.Attached[i] = 1
+			}
+
 		case engine.CargoAnterograde, engine.CargoRetrograde:
+			if state == engine.CargoAnterograde && p.DemandStopProb > 0 && x >= length-float32(p.DemandZoneUM) {
+				if rng.Float64() < p.DemandStopProb*dt {
+					s.Cargo.State[i] = uint8(engine.CargoDemand)
+					s.Cargo.Vel[i] = 0
+					s.Cargo.Timer[i] = 0
+					i++
+					continue
+				}
+			}
 			if s.Cargo.Attached[i] == 0 {
 				if s.Cargo.Timer[i] > 0 {
 					s.Cargo.Timer[i] -= dtf

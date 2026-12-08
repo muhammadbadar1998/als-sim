@@ -34,6 +34,9 @@ const (
 	KeyDyingBackRate     = "dying_back_rate"
 	KeySpawnRate         = "spawn_rate"
 	KeyRecycleThreshold  = "recycle_threshold"
+	KeyDemandStopProb    = "demand_stop_prob"
+	KeyDemandRestart     = "demand_restart"
+	KeyDemandZoneUM      = "demand_zone_um"
 	KeyTrackCatastrophe  = "track_catastrophe"
 	KeyTrackRepair       = "track_repair"
 	KeyAxonLength        = "axon_length"
@@ -74,6 +77,9 @@ type BioParams struct {
 	DyingBackRate     float64
 	SpawnRate         float64
 	RecycleThreshold  float64
+	DemandStopProb    float64
+	DemandRestart     float64
+	DemandZoneUM      float64
 	TrackCatastrophe  float64
 	TrackRepair       float64
 	AxonLength        float64
@@ -104,6 +110,9 @@ func (m *Module) ParamSpecs() []engine.ParamSpec {
 		floatSpec(KeySNPHAnchor, "SNPH anchoring propensity", "Anchoring", "Syntaphilin", "fraction", 0.60, 0, 1, 0.01, engine.ApplyLive),
 		floatSpec(KeySNPHRelease, "SNPH release rate", "Anchoring", "Syntaphilin", "1/s", 0.15, 0, 1, 0.01, engine.ApplyLive),
 		floatSpec(KeyRecycleThreshold, "Retrograde clearance threshold", "Anchoring", "Syntaphilin", "fraction", 0.25, 0, 1, 0.01, engine.ApplyLive),
+		floatSpec(KeyDemandStopProb, "Demand-site stopping probability", "Delivery", "Demand site", "fraction", 0.30, 0, 1, 0.01, engine.ApplyLive),
+		floatSpec(KeyDemandRestart, "Demand-site restart rate", "Delivery", "Demand site", "1/s", 0.05, 0, 1, 0.01, engine.ApplyLive),
+		floatSpec(KeyDemandZoneUM, "Demand-site zone", "Delivery", "Demand site", "um", 15, 5, 500, 5, engine.ApplyLive),
 		floatSpec(KeyKinesinFast, "Kinesin fast run", "Motors", "Kinesin and dynein", "um/s", 0.77, 0.1, 2, 0.01, engine.ApplyLive),
 		floatSpec(KeyKinesinSlow, "Kinesin slow run", "Motors", "Kinesin and dynein", "um/s", 0.36, 0.1, 2, 0.01, engine.ApplyLive),
 		floatSpec(KeyDyneinFast, "Dynein fast run", "Motors", "Kinesin and dynein", "um/s", 0.77, 0.1, 2, 0.01, engine.ApplyLive),
@@ -181,6 +190,9 @@ func (m *Module) SetParams(p engine.Params) error {
 		DyingBackRate:     p[KeyDyingBackRate],
 		SpawnRate:         p[KeySpawnRate],
 		RecycleThreshold:  p[KeyRecycleThreshold],
+		DemandStopProb:    p[KeyDemandStopProb],
+		DemandRestart:     p[KeyDemandRestart],
+		DemandZoneUM:      p[KeyDemandZoneUM],
 		TrackCatastrophe:  p[KeyTrackCatastrophe],
 		TrackRepair:       p[KeyTrackRepair],
 		AxonLength:        p[KeyAxonLength],

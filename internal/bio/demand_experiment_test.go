@@ -1,0 +1,120 @@
+package bio_test
+
+import (
+	"math"
+	"testing"
+
+	"github.com/muhammadbadar1998/als-sim/internal/bio"
+	"github.com/muhammadbadar1998/als-sim/internal/engine"
+	"github.com/muhammadbadar1998/als-sim/internal/sim"
+)
+
+// TestDemandEffectProbe is a calibration probe, not a pass/fail claim. It asks a
+// question the model could not ask before Phase 18: does demand-site halting
+// change distal ATP when SNPH anchoring is high?
+func TestDemandEffectProbe(t *testing.T) {
+	scenarios := []string{"baseline", "stmn2-loss-snph-brake", "dual-rescue"}
+	levels := []float64{0, 0.30}
+	const seeds = 5
+	const seconds = 120
+	for _, name := range scenarios {
+		preset, ok := sim.PresetByName(name)
+		if !ok {
+			t.Fatalf("unknown preset %q", name)
+		}
+		for _, ps := range levels {
+			vals := make([]float64, 0, seeds)
+			survived := 0
+			for seed := int64(1); seed <= seeds; seed++ {
+				m := bio.New()
+				p := preset.Params()
+				p[bio.KeyDemandStopProb] = ps
+				if err := m.SetParams(p); err != nil {
+					t.Fatalf("SetParams: %v", err)
+				}
+				rng := engine.NewRNG(seed)
+				st := m.NewState()
+				st.Seed = seed
+				m.Init(st, rng)
+				for i := 0; i < seconds*100; i++ {
+					m.Step(st, rng, 0.01)
+					st.Time += 0.01
+					st.Step++
+				}
+				m.Observe(st)
+				atp := float64(st.Obs.DistalATP)
+				vals = append(vals, atp)
+				if atp >= 1.5 && float64(st.Obs.NMJHealth) >= 0.5 {
+					survived++
+				}
+			}
+			mean := 0.0
+			for _, v := range vals {
+				mean += v
+			}
+			mean /= float64(len(vals))
+			for _, v := range vals {
+				if math.IsNaN(v) || v < 0 || v > 100 {
+					t.Fatalf("%s ps=%.2f produced invalid ATP %v", name, ps, v)
+				}
+			}
+			t.Logf("scenario=%-24s ps=%.2f mean_atp=%.3f survived=%d/%d", name, ps, mean, survived, seeds)
+			if ps > 0 {
+				for _, zone := range []float64{5, 10, 20, 50, 100} {
+					meanZone := 0.0
+					for seed := int64(1); seed <= seeds; seed++ {
+						m := bio.New()
+						p := preset.Params()
+						p[bio.KeyDemandStopProb] = ps
+						p[bio.KeyDemandZoneUM] = zone
+						if err := m.SetParams(p); err != nil {
+							t.Fatalf("SetParams: %v", err)
+						}
+						rng := engine.NewRNG(seed)
+						st := m.NewState()
+						st.Seed = seed
+						m.Init(st, rng)
+						for i := 0; i < seconds*100; i++ {
+							m.Step(st, rng, 0.01)
+							st.Time += 0.01
+							st.Step++
+						}
+						m.Observe(st)
+						meanZone += float64(st.Obs.DistalATP)
+					}
+					t.Logf("scenario=%-24s ps=%.2f zone=%3.0fum mean_atp=%.3f", name, ps, zone, meanZone/float64(seeds))
+				}
+			}
+			if ps > 0 {
+				survivedNoStress := 0
+				meanNoStress := 0.0
+				for seed := int64(1); seed <= seeds; seed++ {
+					m := bio.New()
+					p := preset.Params()
+					p[bio.KeyDemandStopProb] = ps
+					p[bio.KeyStressProduction] = 0
+					if err := m.SetParams(p); err != nil {
+						t.Fatalf("SetParams: %v", err)
+					}
+					rng := engine.NewRNG(seed)
+					st := m.NewState()
+					st.Seed = seed
+					m.Init(st, rng)
+					for i := 0; i < seconds*100; i++ {
+						m.Step(st, rng, 0.01)
+						st.Time += 0.01
+						st.Step++
+					}
+					m.Observe(st)
+					atp := float64(st.Obs.DistalATP)
+					meanNoStress += atp
+					if atp >= 1.5 && float64(st.Obs.NMJHealth) >= 0.5 {
+						survivedNoStress++
+					}
+				}
+				meanNoStress /= float64(seeds)
+				t.Logf("scenario=%-24s ps=%.2f no_stress mean_atp=%.3f survived=%d/%d", name, ps, meanNoStress, survivedNoStress, seeds)
+			}
+		}
+	}
+}

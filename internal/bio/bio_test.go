@@ -40,8 +40,8 @@ func stepDirect(m *bio.Module, state *engine.State, rng *engine.RNG, ticks int) 
 
 func TestParamSpecsComplete(t *testing.T) {
 	specs := bio.New().ParamSpecs()
-	if len(specs) != 35 {
-		t.Fatalf("spec count: got %d want 35", len(specs))
+	if len(specs) != 38 {
+		t.Fatalf("spec count: got %d want 38", len(specs))
 	}
 	seen := make(map[string]bool, len(specs))
 	for _, s := range specs {
@@ -511,5 +511,78 @@ func TestStepAllocatesNothing(t *testing.T) {
 	})
 	if allocs != 0 {
 		t.Fatalf("Step allocates %.1f objects per tick, want 0", allocs)
+	}
+}
+
+func TestDemandStopOnlyInsideZone(t *testing.T) {
+	m := newModule(t, map[string]float64{
+		bio.KeyMitoCount:      200,
+		bio.KeySpawnRate:      0,
+		bio.KeyDemandStopProb: 1,
+		bio.KeyDemandRestart:  0,
+		bio.KeyDemandZoneUM:   50,
+	})
+	st := run(m, 3000, 11)
+	outside := 0
+	inside := 0
+	for i := range st.Cargo.X {
+		if engine.CargoState(st.Cargo.State[i]) != engine.CargoDemand {
+			continue
+		}
+		if float64(st.Cargo.X[i]) >= 2000-50 {
+			inside++
+		} else {
+			outside++
+		}
+	}
+	if inside == 0 {
+		t.Fatalf("no demand-stopped cargo inside the zone")
+	}
+	if outside != 0 {
+		t.Fatalf("demand-stopped cargo outside the zone: %d", outside)
+	}
+}
+
+func TestDemandRestartRate(t *testing.T) {
+	m := newModule(t, map[string]float64{
+		bio.KeyMitoCount:      50,
+		bio.KeySpawnRate:      0,
+		bio.KeyDemandStopProb: 0,
+		bio.KeyDemandRestart:  1,
+	})
+	rng := engine.NewRNG(3)
+	st := m.NewState()
+	m.Init(st, rng)
+	st.Cargo.X[0] = 1990
+	for i := 1; i < len(st.Cargo.X); i++ {
+		st.Cargo.State[i] = uint8(engine.CargoAnchored)
+	}
+	st.Cargo.State[0] = uint8(engine.CargoDemand)
+	restarted := false
+	for i := 0; i < 2000; i++ {
+		m.Step(st, rng, 0.01)
+		if engine.CargoState(st.Cargo.State[0]) != engine.CargoDemand {
+			restarted = true
+			break
+		}
+	}
+	if !restarted {
+		t.Fatalf("cargo did not restart at restart rate 1/s over 20 s")
+	}
+}
+
+func TestDemandDeterminism(t *testing.T) {
+	runOnce := func() uint64 {
+		m := newModule(t, map[string]float64{
+			bio.KeyMitoCount:      80,
+			bio.KeyDemandStopProb: 0.6,
+			bio.KeyDemandZoneUM:   100,
+		})
+		st := run(m, 800, 17)
+		sig := st.Signature()
+		return uint64(sig[0])<<56 | uint64(sig[1])<<48 | uint64(sig[2])<<40 | uint64(sig[3])<<32 | uint64(sig[4])<<24 | uint64(sig[5])<<16 | uint64(sig[6])<<8 | uint64(sig[7])
+	}
+	if a, b := runOnce(), runOnce(); a != b {
+		t.Fatalf("demand mechanism is not deterministic: %d vs %d", a, b)
 	}
 }

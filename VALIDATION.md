@@ -369,6 +369,81 @@ fission/fusion pathway: the top four total effects are all `reference_informed` 
 The next rigor iteration should repeat the screen with independent shifts and larger base
 samples before using Sobol totals to rank mechanisms.
 
+## Demand-site delivery horizon (Phase 18 probe)
+
+This probe asks a question the model could not ask before demand-site halting existed:
+does parking mitochondria near the distal demand site raise distal ATP? Five seeds per cell,
+120 s, healthy preset parameters, stopping probability 0.30 and restart 0.05 1/s.
+
+| Distance from synapse | Mean distal ATP |
+|---|---:|
+| No demand halting (ps = 0) | 2.201 |
+| 5 um | 2.201 |
+| 10 um | 2.201 |
+| 20 um | 2.148 |
+| 50 um | 1.060 |
+| 100 um | 0.852 |
+
+The same pattern holds in the ALS-like and dual-rescue presets. Disabling stress production
+at the 100 um zone does not rescue the result (0.848 ATP), so the collapse is not a stress
+artifact.
+
+Mechanism: ATP decays at 0.50 1/s and diffuses at 5 bin^2/s, which gives a decay length of
+sqrt(5 / 0.50) = 3.16 bins, about 16 um on a 5 um grid. Mitochondria parked further than about
+one decay length from the synapse cannot feed it: their ATP decays before it reaches the
+terminal bin. Parking at 5 to 20 um is neutral; parking at 50 to 100 um starves the terminal.
+
+Interpretation, stated as a model prediction and not a biological measurement:
+
+1. Demand-site halting has a distance budget. It is safe within roughly one ATP decay length
+   of the synapse and harmful beyond it.
+2. Halting alone does not increase ATP at any tested distance. It can only avoid a penalty.
+   Raising distal ATP still requires more mitochondria, healthier cargo, or higher production.
+3. The result is a testable interaction for the goal: releasing the SNPH brake while
+   demand-stopping far from the synapse can move mitochondria from one parked pool into
+   another and still fail.
+
+Probe file: `internal/bio/demand_experiment_test.go` (deterministic, 5 seeds, logs the table).
+
+### Is this known, and how much does it count?
+
+Literature check (read, not imported):
+
+- ATP diffusion in long axons is repeatedly described as limited, and mitochondria are
+  described as positioned at high-demand sites. Reviews and primary papers state that local
+  mitochondria are needed because ATP cannot travel far. This makes the qualitative result
+  expected, not novel.
+- The quantitative form is the standard reaction-diffusion decay length,
+  sqrt(D / k). That is textbook physics applied to a modeled axon, not a new law.
+- The creatine kinase / phosphocreatine shuttle is well documented as a spatial energy
+  buffer that overcomes ATP diffusion limits. This model omits it, so the 16 um horizon is a
+  property of these assumptions, not a measurement of a real axon.
+
+Methodology and assumptions audit:
+
+| Assumption | Effect on the result | Risk |
+|---|---|---|
+| ATP is one scalar per bin with first-order decay and Fickian diffusion | Sets the 16 um horizon directly | High: real axons buffer ATP with PCr and local glycolysis |
+| No phosphocreatine shuttle, no glycolysis | Removes the dominant spatial energy buffer | High: horizon is likely an underestimate of reach |
+| ATP production is added to the cargo bin only | Parking distance matters strongly | Medium: real mitochondria couple to local ATPases |
+| Demand zone is a fixed distance from the terminal | The tested knob is the hypothesis itself | Medium: circular if the zone is not independently justified |
+| 5 seeds, 120 s, one preset per cell | Means are stable within the probe but unquantified | Medium: no intervals reported yet |
+| Stress production disabled control | Rules out oxidative damage as the cause | Low: control was run |
+
+Score, on a 1 to 5 scale:
+
+| Axis | Score | Reason |
+|---|---:|---|
+| Real within the model | 5/5 | Deterministic, reproducible, stress-controlled, monotone in distance |
+| Substantial for the project | 3/5 | Changes the Phase 18 default zone, gives a testable prediction, but no external data |
+| Novel as science | 1/5 | Diffusion-limited ATP supply and local mitochondrial positioning are established |
+| Overall contribution | 2/5 | A model design constraint, not a discovery |
+
+Verdict: record it as a design constraint and a presentation point, not a breakthrough. The
+honest claim is: in this model, demand-site parking is only safe within about one ATP decay
+length of the synapse; adding a phosphocreatine shuttle is the obvious next test of whether
+that bound survives a more realistic energy buffer.
+
 ## Bootstrap phase-boundary intervals
 
 Sweep boundary points now include bootstrap 95% CIs from 1000 deterministic binomial

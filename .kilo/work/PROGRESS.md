@@ -455,3 +455,24 @@ Tier: T2 execution on the existing T3 design.
   under the 60 s budget.
 - [DONE] README performance table refreshed; older pre-mechanism records retained as history.
 - [NOTE] No code changes in this slice.
+
+## 2026-12-08 Phase 18 Demand-Site Mechanism (in progress)
+
+- [DONE] Added live parameters `demand_stop_prob` (0.30), `demand_restart` (0.05 1/s), and
+  `demand_zone_um` (15 um) with `model_proxy` evidence classes and calibration entries.
+- [DONE] Added `CargoDemand` state and anterograde halting inside the demand zone, restart at
+  the configured rate. No new per-entity pointers; state stays flat SoA.
+- [DONE] Added `DemandStopped` telemetry and metric.
+- [DONE] Tests: stop only inside the zone, restart over time, determinism, spec counts.
+- [OBSERVED] Discovery probe, 5 seeds x 120 s: ps = 0.30 collapses distal ATP in every preset
+  (baseline 2.201 to 0.852; ALS-like 1.234 to 0.668; dual rescue 3.388 to 0.940).
+- [OBSERVED] The collapse is a distance effect. Zone 5 to 20 um is neutral, 50 um gives 1.060,
+  100 um gives 0.852. ATP decay length sqrt(5/0.5) = 3.16 bins, about 16 um.
+- [OBSERVED] Disabling stress production does not rescue the 100 um result, so this is transport
+  and diffusion, not stress damage.
+- [SCORE] Real within model 5/5, substantial for project 3/5, novel as science 1/5, overall 2/5.
+  ATP diffusion limitation and local mitochondrial positioning are established; the decay-length
+  bound is textbook. The missing creatine/phosphocreatine shuttle is the main threat to realism.
+- [OPEN] Dashboard parity for the three parameters and the demand-stopped observable, then
+  stats/CSV rows and the presentation workstream. No PR yet.
+- [NOTE] Zone default changed from the planned 100 um to 15 um after the probe.
