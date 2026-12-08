@@ -8,6 +8,23 @@ const failures = [];
 const check = (cond, msg) => { if (!cond) failures.push(msg); };
 fs.mkdirSync(artifacts, { recursive: true });
 
+async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) {
+  let prev = -1;
+  let stable = 0;
+  let count = -1;
+  for (let i = 0; i < 60; i++) {
+    count = await page.locator(selector).count();
+    if (count >= minRows) {
+      if (count === prev) stable += 1;
+      else stable = 0;
+      prev = count;
+      if (stable >= polls) return count;
+    }
+    await page.waitForTimeout(waitMs);
+  }
+  return Math.max(prev, count);
+}
+
 (async () => {
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
@@ -202,6 +219,7 @@ fs.mkdirSync(artifacts, { recursive: true });
     const runsText = (await page.locator('#runs-body').textContent()) || '';
     check(/comparison/.test(runsText), 'comparison run missing');
     check(/sweep/.test(runsText), 'sweep run missing');
+    await waitStableRows(page, '#runs-body tr', 2);
     await page.locator('#runs-body tr').filter({ hasText: 'comparison' }).first().getByRole('button', { name: 'View' }).click({ timeout: 60000 });
     await page.waitForSelector('#run-detail-wrap', { state: 'visible', timeout: 15000 }).catch(() => {});
     check(await page.locator('#run-detail-wrap').isVisible(), 'run detail hidden');
@@ -226,6 +244,7 @@ fs.mkdirSync(artifacts, { recursive: true });
       if (replayRows < 3) await page.waitForTimeout(250);
     }
     check(replayRows >= 3, 'replayed run not saved: ' + replayRows);
+    await waitStableRows(page, '#runs-body tr', 3);
     await page.locator('#runs-body tr').filter({ hasText: 'comparison' }).first().getByRole('button', { name: 'View' }).click({ timeout: 60000 });
     await page.waitForTimeout(800);
     await page.waitForFunction(() => document.querySelectorAll('#run-detail-body tr').length === 4, null, { timeout: 15000 }).catch(() => {});
