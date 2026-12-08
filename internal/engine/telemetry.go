@@ -36,6 +36,14 @@ func ObserveState(s *State) Telemetry {
 		jamDensity = float32(jam) / float32(s.Geometry.Bins)
 	}
 
+	lactate := 0.0
+	for _, v := range s.Fields.Lactate {
+		lactate += float64(v)
+	}
+	if len(s.Fields.Lactate) > 0 {
+		lactate /= float64(len(s.Fields.Lactate))
+	}
+
 	demand := 0
 	for _, st := range s.Cargo.State {
 		if CargoState(st) == CargoDemand {
@@ -93,6 +101,8 @@ func ObserveState(s *State) Telemetry {
 		MeanStress:         float64(meanStress),
 		MeanSize:           float64(meanSize),
 		DemandStopped:      demand,
+		GlycolysisATP:      float64(s.GlycolysisATP),
+		MeanLactate:        lactate,
 		Fused:              int(s.Obs.Fused),
 		Fissioned:          int(s.Obs.Fissioned),
 		MitoCount:          len(s.Cargo.X),
@@ -111,6 +121,8 @@ func ObserveState(s *State) Telemetry {
 		{Key: "mean_stress", Label: "Mean stress", Unit: "a.u.", Value: tel.MeanStress},
 		{Key: "mean_size", Label: "Mean mitochondrial size", Unit: "relative", Value: tel.MeanSize},
 		{Key: "demand_stopped", Label: "Demand-stopped mitochondria", Unit: "count", Value: float64(tel.DemandStopped)},
+		{Key: "glycolysis_atp", Label: "Glycolysis ATP production", Unit: "ATP/s", Value: tel.GlycolysisATP},
+		{Key: "mean_lactate", Label: "Mean lactate", Unit: "a.u.", Value: tel.MeanLactate},
 		{Key: "fused", Label: "Fusion events", Unit: "count", Value: float64(tel.Fused)},
 		{Key: "fissioned", Label: "Fission events", Unit: "count", Value: float64(tel.Fissioned)},
 		{Key: "mito_count", Label: "Mitochondria", Unit: "count", Value: float64(tel.MitoCount)},

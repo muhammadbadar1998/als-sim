@@ -413,3 +413,11 @@ Verification ledger:
 - [DONE] Presentation: evidence lines, lay and expert About, beat screenshots, UAT gate.
 - [OPEN] Next per roadmap: Phase 21 glycolysis and lactate, or pause for review.
 - [NOTE] No commit or Draft PR yet for this branch.
+
+## Phase 21 Glycolysis Done 2026-12-08
+
+- [DONE] Glycolysis with lactate, off by default, plus 2x2 experiment and dashboard parity.
+- [OBSERVED] Glycolysis alone raises ATP about 0.48 but does not rescue; PCr rescues about 1.07.
+  Buffers overlap; not additive.
+- [OPEN] Next: Phase 22 discrete microtubule breakage.
+- [NOTE] No commit or Draft PR yet for this branch.

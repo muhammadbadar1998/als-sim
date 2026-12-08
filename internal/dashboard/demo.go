@@ -178,6 +178,7 @@ type DemoStatus struct {
 	PCrGrid           *PCrGridResult           `json:"pcr_grid,omitempty"`
 	Horizon           *HorizonResult           `json:"horizon,omitempty"`
 	Confirmation      *ConfirmationResult      `json:"confirmation,omitempty"`
+	Glycolysis        *GlycolysisResult        `json:"glycolysis,omitempty"`
 	Error             string                   `json:"error,omitempty"`
 	Started           string                   `json:"started"`
 	Finished          string                   `json:"finished,omitempty"`
@@ -206,6 +207,7 @@ type DemoJob struct {
 	pcrGrid           *PCrGridResult
 	horizon           *HorizonResult
 	confirmation      *ConfirmationResult
+	glycolysis        *GlycolysisResult
 	err               string
 	finished          time.Time
 	subs              map[chan DemoProgress]struct{}
@@ -315,6 +317,8 @@ func (m *DemoManager) Start(req DemoRequest) (*DemoJob, error) {
 					_, err = m.store.SaveHorizon(id, st)
 				case confirmationLabel:
 					_, err = m.store.SaveConfirmation(id, st)
+				case glycolysisLabel:
+					_, err = m.store.SaveGlycolysis(id, st)
 				case "comparison", "validation":
 					_, err = m.store.SaveDemo(id, st)
 				}
@@ -722,6 +726,7 @@ func (j *DemoJob) finish(log *slog.Logger) {
 	j.pcrGrid = nil
 	j.horizon = nil
 	j.confirmation = nil
+	j.glycolysis = nil
 	if j.label == "sensitivity" {
 		sensitivity := SummarizeSensitivity(j.results)
 		j.sensitivity = &sensitivity
@@ -740,6 +745,9 @@ func (j *DemoJob) finish(log *slog.Logger) {
 	} else if j.label == confirmationLabel {
 		confirmation := SummarizeConfirmation(j.steps, j.results)
 		j.confirmation = &confirmation
+	} else if j.label == glycolysisLabel {
+		glycolysis := SummarizeGlycolysis(j.steps, j.results)
+		j.glycolysis = &glycolysis
 	} else {
 		for _, r := range j.results {
 			if r.Config != "" {
@@ -861,6 +869,13 @@ func (j *DemoJob) Snapshot() DemoStatus {
 		cp.MDE = append([]FamilyMDE(nil), j.confirmation.MDE...)
 		confirmation = &cp
 	}
+	var glycolysis *GlycolysisResult
+	if j.glycolysis != nil {
+		cp := *j.glycolysis
+		cp.Cells = append([]GlycolysisCell(nil), j.glycolysis.Cells...)
+		cp.Effects = append([]PairedEffect(nil), j.glycolysis.Effects...)
+		glycolysis = &cp
+	}
 	var pcrGrid *PCrGridResult
 	if j.pcrGrid != nil {
 		cp := *j.pcrGrid
@@ -896,6 +911,7 @@ func (j *DemoJob) Snapshot() DemoStatus {
 		PCrGrid:           pcrGrid,
 		Horizon:           horizon,
 		Confirmation:      confirmation,
+		Glycolysis:        glycolysis,
 		Error:             j.err,
 		Started:           j.started.Format(time.RFC3339),
 	}

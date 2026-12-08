@@ -70,6 +70,7 @@ type FieldSoA struct {
 	ATPTemp    []float32
 	PCr        []float32
 	PCrTemp    []float32
+	Lactate    []float32
 	Stress     []float32
 	StressTemp []float32
 	Occupancy  []int16
@@ -95,14 +96,15 @@ type Observables struct {
 
 // State is the complete mutable simulation state.
 type State struct {
-	Time     float64     `json:"time"`
-	Step     int64       `json:"step"`
-	Geometry Geometry    `json:"geometry"`
-	Cargo    CargoSoA    `json:"-"`
-	Tracks   TrackSoA    `json:"-"`
-	Fields   FieldSoA    `json:"-"`
-	Obs      Observables `json:"observables"`
-	Seed     int64       `json:"seed"`
+	Time          float64     `json:"time"`
+	Step          int64       `json:"step"`
+	Geometry      Geometry    `json:"geometry"`
+	Cargo         CargoSoA    `json:"-"`
+	Tracks        TrackSoA    `json:"-"`
+	Fields        FieldSoA    `json:"-"`
+	Obs           Observables `json:"observables"`
+	Seed          int64       `json:"seed"`
+	GlycolysisATP float32     `json:"-"`
 }
 
 // Cargo is a value used to append a new mitochondrion to the SoA state.
@@ -148,6 +150,8 @@ type Telemetry struct {
 	MeanStress         float64  `json:"mean_stress"`
 	MeanSize           float64  `json:"mean_size"`
 	DemandStopped      int      `json:"demand_stopped"`
+	GlycolysisATP      float64  `json:"glycolysis_atp"`
+	MeanLactate        float64  `json:"mean_lactate"`
 	Fused              int      `json:"fused"`
 	Fissioned          int      `json:"fissioned"`
 	MitoCount          int      `json:"mito_count"`

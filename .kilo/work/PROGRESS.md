@@ -544,3 +544,20 @@ Tier: T2 execution on the existing T3 design.
   confirmation panel and About toggle.
 - [OBSERVED] `verify: ok`; race pass; `dashboard smoke: ok`; `dashboard uat: ok`.
 - [NOTE] No commit or Draft PR yet for this branch.
+
+## 2026-12-08 Phase 21 Glycolysis and Lactate
+
+- [DONE] Coarse glycolytic pathway: per-bin production falls with local ATP and lactate, with
+  glucose supply and lactate clearance. Off by default (`glycolysis_rate` 0), so earlier numbers
+  reproduce. New `glycolysis_atp` and `mean_lactate` observables in telemetry and Live cards.
+- [DONE] Exploratory 2x2 job: glycolysis on/off by PCr on/off, Healthy and ALS-like, parking
+  desert at 2000 um, seeds 1 to 10. Saved run, CSV, Markdown report, Explore panel.
+- [OBSERVED] 80 runs in 21.0 s. PCr is the dominant rescue: +1.074 ALS-like, +0.990 Healthy.
+  Glycolysis alone adds +0.487 and +0.477 but survival stays 0/10 and 2/10.
+- [OBSERVED] Buffers overlap: with PCr on, glycolysis adds +0.054 (ALS-like, interval crosses
+  zero) and +0.104 (Healthy). PCr effect shrinks from +1.074 to +0.641 when glycolysis is on.
+- [DONE] RESULTS, METHODS, README updated. Glycolysis is exploratory and outside the
+  pre-registered confirmation families.
+- [OBSERVED] `verify: ok`; race pass; `dashboard smoke: ok`; `dashboard uat: ok` (one flaky
+  run-detail click, passed on rerun; timeout raised).
+- [NOTE] No commit or Draft PR yet for this branch.

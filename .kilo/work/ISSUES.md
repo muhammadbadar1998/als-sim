@@ -168,3 +168,11 @@
 - [2026-12-08] [DONE] **Phase 20 implementation.** Confirmation, Holm, MDE, METHODS, evidence
   lines, About toggle, UAT gates. No PR yet.
 - [OPEN] **Phase 21 planning.** Glycolysis and lactate per the roadmap plan.
+- [2026-12-08] [NOTE] **Glycolysis and PCr overlap.** Exploratory 2x2: glycolysis alone adds about
+  0.48 ATP without survival; PCr adds about 1.07 and survives. With PCr on, glycolysis adds at
+  most 0.104 and the ALS-like interval crosses zero. Do not claim additivity.
+- [2026-12-08] [DONE] **Phase 21 implementation.** Params, pathway, observables, 2x2 job, panel,
+  exports. No PR yet.
+- [OPEN] **Phase 22 planning.** Discrete microtubule breakage per the roadmap.
+- [OPEN] **UAT flake.** The Runs detail View click timed out once under table re-render; timeout
+  raised to 60 s. Watch for recurrence.

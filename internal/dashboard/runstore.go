@@ -36,6 +36,7 @@ const (
 	RunKindPCrGrid      RunKind = "pcr-grid"
 	RunKindHorizon      RunKind = "horizon"
 	RunKindConfirmation RunKind = "confirmation"
+	RunKindGlycolysis   RunKind = "glycolysis-2x2"
 )
 
 // ErrRunNotFound means the requested run is missing or has an invalid id.
@@ -73,6 +74,7 @@ type SavedRun struct {
 	PCrGrid            *PCrGridResult      `json:"pcr_grid,omitempty"`
 	Horizon            *HorizonResult      `json:"horizon,omitempty"`
 	Confirmation       *ConfirmationResult `json:"confirmation,omitempty"`
+	Glycolysis         *GlycolysisResult   `json:"glycolysis,omitempty"`
 	RawFile            string              `json:"raw_file,omitempty"`
 	RawRows            int                 `json:"raw_rows,omitempty"`
 	RawHash            string              `json:"raw_hash,omitempty"`
@@ -264,6 +266,39 @@ func (s *RunStore) SaveConfirmation(jobID string, st DemoStatus) (RunSummary, er
 		NMJHealthThreshold: sim.SweepDefaultNMJThreshold,
 		Steps:              append([]DemoStep(nil), st.Steps...),
 		Confirmation:       confirmation,
+	}
+	raw, err := demoRunsCSV(st.Results)
+	if err != nil {
+		return RunSummary{}, err
+	}
+	return s.save(record, jobID, raw)
+}
+
+// SaveGlycolysis persists a completed exploratory 2x2.
+func (s *RunStore) SaveGlycolysis(jobID string, st DemoStatus) (RunSummary, error) {
+	if len(st.Results) == 0 {
+		return RunSummary{}, errors.New("glycolysis run has no results")
+	}
+	threshold := st.Results[0].Threshold
+	seed := int64(0)
+	if len(st.Steps) > 0 {
+		seed = st.Steps[0].Seed
+	}
+	gly := st.Glycolysis
+	if gly == nil {
+		summarized := SummarizeGlycolysis(st.Steps, st.Results)
+		gly = &summarized
+	}
+	record := SavedRun{
+		SchemaVersion:      RunSchemaVersion,
+		Kind:               RunKindGlycolysis,
+		Label:              st.Label,
+		Created:            time.Now().UTC().Format(time.RFC3339Nano),
+		Seed:               seed,
+		Threshold:          threshold,
+		NMJHealthThreshold: sim.SweepDefaultNMJThreshold,
+		Steps:              append([]DemoStep(nil), st.Steps...),
+		Glycolysis:         gly,
 	}
 	raw, err := demoRunsCSV(st.Results)
 	if err != nil {
@@ -528,6 +563,9 @@ func summaryOf(rec SavedRun) RunSummary {
 	if rec.Confirmation != nil {
 		out.Cells = len(rec.Confirmation.Effects)
 	}
+	if rec.Glycolysis != nil {
+		out.Cells = len(rec.Glycolysis.Cells)
+	}
 	return out
 }
 
@@ -555,6 +593,7 @@ type hashPayload struct {
 	PCrGrid            *PCrGridResult      `json:"pcr_grid,omitempty"`
 	Horizon            *HorizonResult      `json:"horizon,omitempty"`
 	Confirmation       *ConfirmationResult `json:"confirmation,omitempty"`
+	Glycolysis         *GlycolysisResult   `json:"glycolysis,omitempty"`
 }
 
 func contentHash(rec SavedRun) string {
@@ -570,6 +609,7 @@ func contentHash(rec SavedRun) string {
 		PCrGrid:            rec.PCrGrid,
 		Horizon:            rec.Horizon,
 		Confirmation:       rec.Confirmation,
+		Glycolysis:         rec.Glycolysis,
 	}
 	data, err := json.Marshal(payload)
 	if err != nil {

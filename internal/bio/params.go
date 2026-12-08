@@ -33,6 +33,9 @@ const (
 	KeyPCrDiffusion      = "pcr_diffusion"
 	KeyPCrCapacity       = "pcr_capacity"
 	KeyPCrDecay          = "pcr_decay"
+	KeyGlycolysisRate    = "glycolysis_rate"
+	KeyGlucoseSupply     = "glucose_supply"
+	KeyLactateClearance  = "lactate_clearance"
 	KeyNMJDemand         = "nmj_demand"
 	KeyNMJThreshold      = "nmj_survival_threshold"
 	KeyDyingBackRate     = "dying_back_rate"
@@ -80,6 +83,9 @@ type BioParams struct {
 	PCrDiffusion      float64
 	PCrCapacity       float64
 	PCrDecay          float64
+	GlycolysisRate    float64
+	GlucoseSupply     float64
+	LactateClearance  float64
 	NMJDemand         float64
 	NMJThreshold      float64
 	DyingBackRate     float64
@@ -145,6 +151,9 @@ func (m *Module) ParamSpecs() []engine.ParamSpec {
 		floatSpec(KeyATPDiffusion, "ATP diffusion", "Metabolism", "ATP", "bin^2/s", 5.0, 0, 5, 0.01, engine.ApplyLive),
 		floatSpec(KeyPCrShuttle, "Phosphocreatine shuttle rate", "Metabolism", "ATP", "1/s", 0, 0, 10, 0.1, engine.ApplyLive),
 		floatSpec(KeyPCrDiffusion, "Phosphocreatine diffusion", "Metabolism", "ATP", "bin^2/s", 10, 0, 30, 0.5, engine.ApplyLive),
+		floatSpec(KeyGlycolysisRate, "Glycolysis rate", "Metabolism", "ATP", "ATP/s per bin", 0, 0, 20, 0.1, engine.ApplyLive),
+		floatSpec(KeyGlucoseSupply, "Glucose supply", "Metabolism", "ATP", "fraction", 1, 0, 5, 0.1, engine.ApplyLive),
+		floatSpec(KeyLactateClearance, "Lactate clearance", "Metabolism", "ATP", "1/s", 0.1, 0, 5, 0.01, engine.ApplyLive),
 		floatSpec(KeyPCrCapacity, "Phosphocreatine pool capacity", "Metabolism", "ATP", "ATP per bin", 30, 1, 200, 1, engine.ApplyLive),
 		floatSpec(KeyPCrDecay, "Phosphocreatine decay", "Metabolism", "ATP", "1/s", 0.01, 0, 1, 0.001, engine.ApplyLive),
 		floatSpec(KeyNMJDemand, "NMJ ATP demand", "NMJ", "Distal synapse", "ATP/s", 1.0, 0, 20, 0.1, engine.ApplyLive),
@@ -201,6 +210,9 @@ func (m *Module) SetParams(p engine.Params) error {
 		PCrDiffusion:      p[KeyPCrDiffusion],
 		PCrCapacity:       p[KeyPCrCapacity],
 		PCrDecay:          p[KeyPCrDecay],
+		GlycolysisRate:    p[KeyGlycolysisRate],
+		GlucoseSupply:     p[KeyGlucoseSupply],
+		LactateClearance:  p[KeyLactateClearance],
 		NMJDemand:         p[KeyNMJDemand],
 		NMJThreshold:      p[KeyNMJThreshold],
 		DyingBackRate:     p[KeyDyingBackRate],

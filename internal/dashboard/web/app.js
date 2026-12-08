@@ -60,6 +60,7 @@ const state = {
   grid: { id: null, es: null, timer: null, running: false, applied: null, result: null, runId: null, loaded: false, scenario: 'baseline' },
   horizon: { id: null, es: null, timer: null, running: false, applied: null, result: null, runId: null, loaded: false },
   conf: { id: null, es: null, timer: null, running: false, applied: null, result: null, runId: null, loaded: false },
+  gly: { id: null, es: null, timer: null, running: false, applied: null, result: null, runId: null, loaded: false },
   demo: {
     id: null,
     es: null,
@@ -197,6 +198,8 @@ function applyTelemetry(t) {
   setText($('stat-stress'), fix(t.mean_stress, 4));
   setText($('stat-size'), fix(t.mean_size, 3));
   setText($('stat-demand'), String(t.demand_stopped || 0));
+  setText($('stat-glycolysis'), fix(t.glycolysis_atp, 3));
+  setText($('stat-lactate'), fix(t.mean_lactate, 3));
   setText($('stat-fused'), String(t.fused || 0));
   setText($('stat-fissioned'), String(t.fissioned || 0));
   setText($('stat-count'), String(t.mito_count || 0));
@@ -1338,6 +1341,7 @@ function setDemoBusy(busy) {
     'btn-pcr-start', 'pcr-seeds', 'pcr-duration', 'pcr-seed', 'pcr-scenario',
     'btn-horizon-start', 'horizon-seeds', 'horizon-duration', 'horizon-seed',
     'btn-conf-start', 'conf-seeds', 'conf-duration', 'conf-seed',
+    'btn-gly-start', 'gly-seeds', 'gly-duration', 'gly-seed',
   ];
   for (const id of ids) {
     const el = $(id);
@@ -1356,7 +1360,7 @@ function setDemoBusy(busy) {
   if (sensGlobalCancel) sensGlobalCancel.hidden = !busy;
   const sobolCancel = $('btn-sens-sobol-cancel');
   if (sobolCancel) sobolCancel.hidden = !busy;
-  for (const id of ['btn-pcr-cancel', 'btn-horizon-cancel', 'btn-conf-cancel']) {
+  for (const id of ['btn-pcr-cancel', 'btn-horizon-cancel', 'btn-conf-cancel', 'btn-gly-cancel']) {
     const el = $(id);
     if (el) el.hidden = !busy;
   }
@@ -1929,6 +1933,18 @@ async function resumeActiveDemo() {
     if (r.status === 204 || !r.ok) return;
     const st = await r.json();
     if (!st || !st.id) return;
+    if (st.label === 'glycolysis-2x2') {
+      state.gly.id = st.id;
+      state.gly.running = st.status === 'running';
+      setDemoBusy(state.gly.running);
+      jobProgress('gly', st);
+      if (st.status === 'running') watchJob(state.gly, st.id, 'gly');
+      else if (state.gly.applied !== st.id) {
+        state.gly.applied = st.id;
+        applyJobResult(state.gly, st);
+      }
+      return;
+    }
     if (st.label === 'confirmation') {
       state.conf.id = st.id;
       state.conf.running = st.status === 'running';
@@ -2381,6 +2397,7 @@ async function loadExplore() {
     state.horizon.loaded = true;
     loadGridAndHorizon();
     loadConfirmation();
+    loadGlycolysis();
   }
   if (state.eda.loaded || state.eda.running) {
     renderEDA();
@@ -3265,6 +3282,11 @@ function watchJob(target, id, prefix) {
 function applyJobResult(target, st) {
   if (st.pcr_grid) target.result = st.pcr_grid;
   if (st.horizon) target.result = st.horizon;
+  if (st.glycolysis) {
+    target.result = st.glycolysis;
+    renderGlycolysis();
+    if (!state.gly.runId) loadGlycolysis();
+  }
   if (st.confirmation) {
     target.result = st.confirmation;
     renderConfirmation();
@@ -3625,6 +3647,91 @@ function setupAboutToggle() {
   };
   lay.addEventListener('click', () => show(true));
   expert.addEventListener('click', () => show(false));
+}
+
+
+function renderGlycolysis() {
+  const res = state.gly.result;
+  const cells = res && Array.isArray(res.cells) ? res.cells : [];
+  const effects = res && Array.isArray(res.effects) ? res.effects : [];
+  const body = $('gly-body');
+  if (body) {
+    body.textContent = '';
+    if (cells.length === 0) emptyBody('gly-body', 8, 'No glycolysis run yet.');
+    else cells.forEach((c) => {
+      const st = c.stats || {};
+      const n = Number(st.n) || 0;
+      const tr = document.createElement('tr');
+      const vals = [
+        c.glycolysis ? 'on' : 'off',
+        c.pcr ? 'on' : 'off',
+        c.scenario_label || c.scenario,
+        String(n),
+        fix(st.distal_atp_mean, 2),
+        n > 1 ? '[' + fix(st.distal_atp_ci95_low, 2) + ', ' + fix(st.distal_atp_ci95_high, 2) + ']' : '-',
+        n > 0 ? (Number(st.survival_count) || 0) + '/' + n : '-',
+      ];
+      for (const v of vals) {
+        const td = document.createElement('td');
+        td.className = 'num';
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      const verdict = document.createElement('td');
+      verdict.textContent = c.verdict;
+      verdict.className = c.verdict === 'Survives' ? 'verdict-ok' : 'verdict-bad';
+      tr.appendChild(verdict);
+      body.appendChild(tr);
+    });
+  }
+  const eBody = $('gly-effect-body');
+  if (eBody) {
+    eBody.textContent = '';
+    if (effects.length === 0) emptyBody('gly-effect-body', 5, 'No glycolysis run yet.');
+    else effects.forEach((e) => {
+      const tr = document.createElement('tr');
+      const vals = [
+        e.label,
+        String(e.n || 0),
+        (Number(e.mean_diff) >= 0 ? '+' : '') + fix(e.mean_diff, 3),
+        '[' + fix(e.ci95_low, 3) + ', ' + fix(e.ci95_high, 3) + ']',
+        Number(e.sd) === 0 ? 'n/a' : fix(e.p_value, 4),
+      ];
+      for (const v of vals) {
+        const td = document.createElement('td');
+        td.className = 'num';
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      eBody.appendChild(tr);
+    });
+  }
+  if (!state.gly.running && cells.length > 0) setStatus('gly-state', 'Glycolysis run complete: ' + (res.runs || 0) + ' runs. Exploratory, not confirmatory.', 'ok');
+  else if (!state.gly.running) setStatus('gly-state', 'No glycolysis run yet.', null);
+}
+
+async function loadGlycolysis() {
+  try {
+    const r = await fetch('/api/eda/glycolysis/latest', { headers: { Accept: 'application/json' } });
+    if (r.status !== 204 && r.ok) {
+      const rec = await r.json();
+      if (rec.glycolysis) {
+        state.gly.result = rec.glycolysis;
+        state.gly.runId = rec.id;
+        setJobLinks('gly', rec.id);
+      }
+    }
+  } catch (e) {
+    /* keep empty state */
+  }
+  renderGlycolysis();
+}
+
+function startGlycolysis(ev) {
+  const seeds = Math.min(10, Math.max(1, parseInt($('gly-seeds').value, 10) || 10));
+  const duration = Math.min(600, Math.max(1, parseFloat($('gly-duration').value) || 120));
+  const seed = Math.max(1, parseInt($('gly-seed').value, 10) || 1);
+  return startPanelJob(ev, 'gly', '/api/eda/glycolysis', state.gly, { seeds: seeds, base_seed: seed, duration_s: duration }, 'Running glycolysis 2x2 in the parking desert...');
 }
 
 const RUN_KIND_SWEEP = 'sweep';
@@ -4205,6 +4312,8 @@ function init() {
   $('btn-horizon-cancel').addEventListener('click', () => cancelPanelJob('horizon', state.horizon));
   $('conf-form').addEventListener('submit', startConfirmation);
   $('btn-conf-cancel').addEventListener('click', () => cancelPanelJob('conf', state.conf));
+  $('gly-form').addEventListener('submit', startGlycolysis);
+  $('btn-gly-cancel').addEventListener('click', () => cancelPanelJob('gly', state.gly));
   setupAboutToggle();
   $('eda-scenario').addEventListener('change', (ev) => {
     state.eda.scenario = ev.target.value;
@@ -4227,6 +4336,7 @@ function init() {
   renderSobol();
   renderJobs();
   renderConfirmation();
+  renderGlycolysis();
   setDemoStep(0);
   updateThresholdLabels();
   loadInitial();

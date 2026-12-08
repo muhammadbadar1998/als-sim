@@ -58,3 +58,10 @@ content hash, and raw per-run CSV. Confirmation and exploratory outputs are sepa
 
 Presentation and README claims may use H1 and H2. H3 stays exploratory until a larger design is
 pre-registered.
+
+## Glycolysis extension (exploratory)
+
+A coarse glycolytic pathway was added after Phase 20: per-bin production proportional to a rate
+parameter, falling as local ATP rises and inhibited by lactate, with a clearance term. It is off by
+default, so every earlier number reproduces. The Phase 21 2x2 is exploratory and outside the
+pre-registered confirmation families; its intervals are reported but not Holm adjusted.
