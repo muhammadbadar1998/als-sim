@@ -59,6 +59,7 @@ const state = {
   },
   grid: { id: null, es: null, timer: null, running: false, applied: null, result: null, runId: null, loaded: false, scenario: 'baseline' },
   horizon: { id: null, es: null, timer: null, running: false, applied: null, result: null, runId: null, loaded: false },
+  conf: { id: null, es: null, timer: null, running: false, applied: null, result: null, runId: null, loaded: false },
   demo: {
     id: null,
     es: null,
@@ -1300,6 +1301,16 @@ function setDemoStep(index) {
       narration.textContent = 'All four steps complete. Review the table, run the 5-seed comparison, or open the phase map.';
     }
   }
+  const evidence = $('demo-evidence');
+  if (evidence) {
+    const rel = state.pairedEffects.find((p) => /Release the brake/i.test(p.label));
+    const dual = state.pairedEffects.find((p) => /Dual rescue/i.test(p.label));
+    if (rel && dual) {
+      evidence.textContent = 'Server evidence: release minus ALS-like ' + fix(rel.mean_diff, 2) + ' ATP (95% CI ' + fix(rel.ci95_low, 2) + ' to ' + fix(rel.ci95_high, 2) + '); dual minus ALS-like ' + fix(dual.mean_diff, 2) + ' ATP (95% CI ' + fix(dual.ci95_low, 2) + ' to ' + fix(dual.ci95_high, 2) + ').';
+    } else {
+      evidence.textContent = 'Run key comparison to fill the evidence line.';
+    }
+  }
   updateDemoButtons();
 }
 
@@ -1326,6 +1337,7 @@ function setDemoBusy(busy) {
     'btn-sens-sobol-start', 'sens-sobol-samples', 'sens-sobol-duration', 'sens-sobol-seed', 'sens-sobol-repeats',
     'btn-pcr-start', 'pcr-seeds', 'pcr-duration', 'pcr-seed', 'pcr-scenario',
     'btn-horizon-start', 'horizon-seeds', 'horizon-duration', 'horizon-seed',
+    'btn-conf-start', 'conf-seeds', 'conf-duration', 'conf-seed',
   ];
   for (const id of ids) {
     const el = $(id);
@@ -1344,7 +1356,7 @@ function setDemoBusy(busy) {
   if (sensGlobalCancel) sensGlobalCancel.hidden = !busy;
   const sobolCancel = $('btn-sens-sobol-cancel');
   if (sobolCancel) sobolCancel.hidden = !busy;
-  for (const id of ['btn-pcr-cancel', 'btn-horizon-cancel']) {
+  for (const id of ['btn-pcr-cancel', 'btn-horizon-cancel', 'btn-conf-cancel']) {
     const el = $(id);
     if (el) el.hidden = !busy;
   }
@@ -1917,6 +1929,18 @@ async function resumeActiveDemo() {
     if (r.status === 204 || !r.ok) return;
     const st = await r.json();
     if (!st || !st.id) return;
+    if (st.label === 'confirmation') {
+      state.conf.id = st.id;
+      state.conf.running = st.status === 'running';
+      setDemoBusy(state.conf.running);
+      jobProgress('conf', st);
+      if (st.status === 'running') watchJob(state.conf, st.id, 'conf');
+      else if (state.conf.applied !== st.id) {
+        state.conf.applied = st.id;
+        applyJobResult(state.conf, st);
+      }
+      return;
+    }
     if (st.label === 'pcr-grid' || st.label === 'horizon') {
       const target = st.label === 'pcr-grid' ? state.grid : state.horizon;
       target.id = st.id;
@@ -2356,6 +2380,7 @@ async function loadExplore() {
     state.grid.loaded = true;
     state.horizon.loaded = true;
     loadGridAndHorizon();
+    loadConfirmation();
   }
   if (state.eda.loaded || state.eda.running) {
     renderEDA();
@@ -3227,6 +3252,7 @@ function watchJob(target, id, prefix) {
       target.running = false;
       setDemoBusy(false);
       applyJobResult(target, st);
+      if (prefix === 'conf') return;
       if (st.status === 'done') setStatus(statusId, 'Complete: ' + (st.total || st.done || 0) + ' runs.', 'ok');
       else if (st.status === 'cancelled') setStatus(statusId, 'Cancelled.', null);
       else setStatus(statusId, 'Error: ' + (st.error || 'unknown'), 'error');
@@ -3239,6 +3265,11 @@ function watchJob(target, id, prefix) {
 function applyJobResult(target, st) {
   if (st.pcr_grid) target.result = st.pcr_grid;
   if (st.horizon) target.result = st.horizon;
+  if (st.confirmation) {
+    target.result = st.confirmation;
+    renderConfirmation();
+    if (!state.conf.runId) loadConfirmation();
+  }
   renderJobs();
 }
 
@@ -3491,6 +3522,109 @@ function startHorizon(ev) {
   const duration = Math.min(600, Math.max(1, parseFloat($('horizon-duration').value) || 120));
   const seed = Math.max(1, parseInt($('horizon-seed').value, 10) || 1);
   return startPanelJob(ev, 'horizon', '/api/eda/horizon', state.horizon, { seeds: seeds, base_seed: seed, duration_s: duration }, 'Running horizon probe: 3 axon lengths by 2 supply modes...');
+}
+
+
+function renderConfirmation() {
+  const res = state.conf.result;
+  const decisions = res && Array.isArray(res.decisions) ? res.decisions : [];
+  const effects = res && Array.isArray(res.effects) ? res.effects : [];
+  const mde = res && Array.isArray(res.mde) ? res.mde : [];
+  const dBody = $('conf-decision-body');
+  if (dBody) {
+    dBody.textContent = '';
+    if (decisions.length === 0) emptyBody('conf-decision-body', 4, 'No confirmation run yet.');
+    else decisions.forEach((d) => {
+      const tr = document.createElement('tr');
+      for (const v of [d.id, d.claim, d.outcome, d.reason]) {
+        const td = document.createElement('td');
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      dBody.appendChild(tr);
+    });
+  }
+  const eBody = $('conf-effect-body');
+  if (eBody) {
+    eBody.textContent = '';
+    if (effects.length === 0) emptyBody('conf-effect-body', 7, 'No confirmation run yet.');
+    else effects.forEach((e) => {
+      const tr = document.createElement('tr');
+      const vals = [
+        e.family || '-',
+        e.label,
+        String(e.n || 0),
+        (Number(e.mean_diff) >= 0 ? '+' : '') + fix(e.mean_diff, 3),
+        '[' + fix(e.ci95_low, 3) + ', ' + fix(e.ci95_high, 3) + ']',
+        Number(e.sd) === 0 ? 'n/a' : fix(e.p_value, 4),
+        Number(e.sd) === 0 ? 'n/a' : fix(e.p_adjusted, 4),
+      ];
+      for (const v of vals) {
+        const td = document.createElement('td');
+        td.className = 'num';
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      eBody.appendChild(tr);
+    });
+  }
+  const mBody = $('conf-mde-body');
+  if (mBody) {
+    mBody.textContent = '';
+    if (mde.length === 0) emptyBody('conf-mde-body', 4, 'No confirmation run yet.');
+    else mde.forEach((m) => {
+      const tr = document.createElement('tr');
+      for (const v of [m.family, String(m.n || 0), fix(m.max_sd, 3), fix(m.mde, 3)]) {
+        const td = document.createElement('td');
+        td.className = 'num';
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      mBody.appendChild(tr);
+    });
+  }
+  if (!state.conf.running && decisions.length === 0) setStatus('conf-state', 'No confirmation run yet.', null);
+  else if (!state.conf.running && decisions.length > 0) setStatus('conf-state', 'Confirmation complete: ' + decisions.map((d) => d.id + ' ' + d.outcome).join(', ') + '.', 'ok');
+}
+
+async function loadConfirmation() {
+  try {
+    const r = await fetch('/api/eda/confirmation/latest', { headers: { Accept: 'application/json' } });
+    if (r.status !== 204 && r.ok) {
+      const rec = await r.json();
+      if (rec.confirmation) {
+        state.conf.result = rec.confirmation;
+        state.conf.runId = rec.id;
+        setJobLinks('conf', rec.id);
+      }
+    }
+  } catch (e) {
+    /* keep empty state */
+  }
+  renderConfirmation();
+}
+
+function startConfirmation(ev) {
+  const seeds = Math.min(10, Math.max(1, parseInt($('conf-seeds').value, 10) || 10));
+  const duration = Math.min(600, Math.max(1, parseFloat($('conf-duration').value) || 120));
+  const seed = Math.max(101, parseInt($('conf-seed').value, 10) || 101);
+  return startPanelJob(ev, 'conf', '/api/eda/confirmation', state.conf, { seeds: seeds, base_seed: seed, duration_s: duration }, 'Running held-out confirmation on seeds ' + seed + ' to ' + (seed + seeds - 1) + '...');
+}
+
+function setupAboutToggle() {
+  const lay = $('about-lay');
+  const expert = $('about-expert');
+  const layCopy = $('about-lay-copy');
+  const expertCopy = $('about-expert-copy');
+  if (!lay || !expert || !layCopy || !expertCopy) return;
+  const show = (plain) => {
+    layCopy.hidden = !plain;
+    expertCopy.hidden = plain;
+    lay.setAttribute('aria-pressed', plain ? 'true' : 'false');
+    expert.setAttribute('aria-pressed', plain ? 'false' : 'true');
+  };
+  lay.addEventListener('click', () => show(true));
+  expert.addEventListener('click', () => show(false));
 }
 
 const RUN_KIND_SWEEP = 'sweep';
@@ -4069,6 +4203,9 @@ function init() {
   });
   $('horizon-form').addEventListener('submit', startHorizon);
   $('btn-horizon-cancel').addEventListener('click', () => cancelPanelJob('horizon', state.horizon));
+  $('conf-form').addEventListener('submit', startConfirmation);
+  $('btn-conf-cancel').addEventListener('click', () => cancelPanelJob('conf', state.conf));
+  setupAboutToggle();
   $('eda-scenario').addEventListener('change', (ev) => {
     state.eda.scenario = ev.target.value;
     drawEDADistribution();
@@ -4089,6 +4226,7 @@ function init() {
   renderGlobalSensitivity();
   renderSobol();
   renderJobs();
+  renderConfirmation();
   setDemoStep(0);
   updateThresholdLabels();
   loadInitial();

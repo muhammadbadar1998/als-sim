@@ -113,3 +113,41 @@ What is new here: the quantified, intervaled crossover length for this model, an
 - The demand-site halting probability is a proxy and the parking desert uses a fixed 100 um zone.
 - Ten seeds per cell means the intervals are wide. They are reported, not hidden.
 - Geometry changes restart the run, so cross-length comparisons hold calibration fixed but not trajectory.
+
+## Confirmation on held-out seeds
+
+Pre-registered in `HYPOTHESES.md` before this run. Seeds 101 to 110, 160 runs in 40.0 s. Decisions follow the frozen rules.
+
+| ID | Claim | Outcome | Reason |
+|---|---|---|---|
+| H1 | Combination beats either single intervention | supported | positive, Holm-adjusted p below 0.05, interval excludes zero; positive, Holm-adjusted p below 0.05, interval excludes zero |
+| H2 | Finite PCr rescues long axons | supported | 2000 um: ATP-only 0.87, PCr 1.64; 3000 um: ATP-only 0.00, PCr 1.61; positive, Holm-adjusted p below 0.05, interval excludes zero |
+| H3 | Shuttle rate helps impaired transport | unresolved | diff +0.009, adjusted p 1.0000, interval [-0.037, 0.056] |
+
+| Family | Effect | n | Mean diff | 95% CI | p | p adjusted |
+|---|---|---:|---:|---|---:|---:|
+| F1 scenario effects | Release minus ALS-like | 10 | -0.152 | [-0.937, +0.633] | 0.6710 | 0.6710 |
+| F1 scenario effects | Dual rescue minus ALS-like | 10 | +1.038 | [+0.186, +1.890] | 0.0223 | 0.0446 |
+| F1 scenario effects | Dual rescue minus Release | 10 | +1.190 | [+0.493, +1.887] | 0.0038 | 0.0115 |
+| F2 horizon supply | Finite PCr minus ATP only at 1000 um | 10 | -0.597 | [-0.597, -0.597] | 0.0000 | 0.0000 |
+| F2 horizon supply | Finite PCr minus ATP only at 2000 um | 10 | +0.768 | [+0.576, +0.959] | 0.0000 | 0.0000 |
+| F2 horizon supply | Finite PCr minus ATP only at 3000 um | 10 | +1.609 | [+1.554, +1.664] | 0.0000 | 0.0000 |
+| F3 grid shuttle | Shuttle 0.5 minus 0.2, Healthy | 10 | -0.007 | [-0.051, +0.036] | 0.7054 | 1.0000 |
+| F3 grid shuttle | Shuttle 0.5 minus 0.2, ALS-like | 10 | +0.009 | [-0.037, +0.056] | 0.6575 | 1.0000 |
+| F3 grid shuttle | Shuttle 0.5 minus 0.2, Dual rescue | 10 | +0.012 | [-0.022, +0.046] | 0.4423 | 1.0000 |
+
+| Family | n | Max SD | Minimum detectable difference |
+|---|---:|---:|---:|
+| F1 scenario effects | 10 | 1.191 | 1.675 |
+| F2 horizon supply | 10 | 0.268 | 0.377 |
+| F3 grid shuttle | 10 | 0.065 | 0.092 |
+
+What changed against calibration:
+
+1. H1 is supported on held-out seeds. Dual rescue beats ALS-like by +1.038 ATP (adjusted p 0.0446) and release-only by +1.190 ATP (adjusted p 0.0115). Release-only versus ALS-like is -0.152 ATP on confirmation, so the earlier positive calibration estimate for release alone did not replicate.
+2. H2 is supported. ATP-only gives 0.87 ATP at 2000 um and 0.00 at 3000 um; finite PCr gives 1.64 and 1.61.
+3. H3 is unresolved. Shuttle 0.2 to 0.5 at capacity 30 changes ALS-like distal ATP by only +0.009 (adjusted p 1.0). The calibration grid suggested an effect; the held-out test does not confirm it. This is the hardening working as intended.
+4. The 1000 um horizon row has zero variance across seeds, so its p-value is reported as not applicable rather than zero.
+
+The presentation may use H1 and H2 only. H3 is an exploratory calibration observation, not a confirmed result.
+

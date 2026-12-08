@@ -79,6 +79,9 @@ fs.mkdirSync(artifacts, { recursive: true });
       ).catch(() => {});
       check(((await page.locator('#demo-state').textContent()) || '').includes('Demo complete: ' + label + '.'), 'guided step ' + label);
       check((await page.locator('.demo-step.is-done').count()) === i + 1, 'guided step not marked done: ' + label);
+      const evText = ((await page.locator('#demo-evidence').textContent()) || '').trim();
+      check(evText.length > 0, 'beat ' + (i + 1) + ' evidence line empty');
+      await page.screenshot({ path: path.join(artifacts, 'beat-' + (i + 1) + '.png'), fullPage: true });
       if (i < guidedLabels.length - 1) {
         await page.locator('#btn-demo-next').click();
       }
@@ -276,6 +279,27 @@ fs.mkdirSync(artifacts, { recursive: true });
     check(await page.locator('#eda-runs-csv').isVisible(), 'explore per-run csv link hidden');
     check(await page.locator('#eda-report').isVisible(), 'explore report link hidden');
     await page.screenshot({ path: path.join(artifacts, 'explore.png'), fullPage: true });
+
+    check(((await page.locator('#conf-state').textContent()) || '').includes('No confirmation run yet'), 'confirmation empty state');
+    await page.fill('#conf-seeds', '1');
+    await page.fill('#conf-duration', '1');
+    await page.locator('#conf-form').evaluate((f) => f.requestSubmit());
+    await page.waitForFunction(() => document.getElementById('conf-state')?.textContent?.includes('Confirmation complete'), null, { timeout: 120000 }).catch(() => {});
+    check(((await page.locator('#conf-state').textContent()) || '').includes('Confirmation complete'), 'confirmation did not complete');
+    check((await page.locator('#conf-decision-body tr').count()) === 3, 'confirmation decisions');
+    check((await page.locator('#conf-effect-body tr').count()) === 9, 'confirmation effects');
+    check((await page.locator('#conf-mde-body tr').count()) === 3, 'confirmation MDE rows');
+    check(await page.locator('#conf-csv').isVisible(), 'confirmation csv link hidden');
+    await page.screenshot({ path: path.join(artifacts, 'confirmation.png'), fullPage: true });
+
+    await page.getByRole('tab', { name: 'About' }).click();
+    await page.locator('#about-expert').click();
+    check(await page.locator('#about-expert-copy').isVisible(), 'expert about copy hidden');
+    check(await page.locator('#about-lay-copy').isHidden(), 'lay about copy still visible');
+    check((await page.locator('#about-expert').getAttribute('aria-pressed')) === 'true', 'expert toggle aria-pressed');
+    await page.screenshot({ path: path.join(artifacts, 'about-expert.png'), fullPage: true });
+    await page.locator('#about-lay').click();
+    check(await page.locator('#about-lay-copy').isVisible(), 'lay about copy hidden after toggle');
 
     await page.getByRole('tab', { name: 'Config and sweep' }).click();
     await page.fill('#sw-stmn2-steps', '5');

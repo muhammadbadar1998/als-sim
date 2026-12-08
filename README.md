@@ -444,6 +444,14 @@ sampling uncertainty on the current grid; they do not make the boundary continuo
 The remaining methodology steps are stronger global sensitivity and a benchmark refresh with
 all mechanisms enabled.
 
+## Scientific process
+
+- [`HYPOTHESES.md`](./HYPOTHESES.md): pre-registered claims, seed families, correction families, and falsification criteria, frozen before confirmation.
+- [`METHODS.md`](./METHODS.md): design, paired inference, Holm correction, minimum detectable differences, assumptions, and threats to validity.
+- [`RESULTS.md`](./RESULTS.md): calibration and held-out confirmation tables with adjusted p-values.
+
+Headline confirmation: H1 (combination beats single intervention) and H2 (finite PCr rescues long axons) are supported on held-out seeds 101 to 110. H3 (shuttle rate helps impaired transport) is unresolved because its effect is inside the minimum detectable difference.
+
 ## Results
 
 [`RESULTS.md`](./RESULTS.md) records the stabilized Phase 19 experiments with intervals: the

@@ -30,11 +30,12 @@ const RunSchemaVersion = 1
 type RunKind string
 
 const (
-	RunKindSweep      RunKind = "sweep"
-	RunKindComparison RunKind = "comparison"
-	RunKindAblation   RunKind = "ablation"
-	RunKindPCrGrid    RunKind = "pcr-grid"
-	RunKindHorizon    RunKind = "horizon"
+	RunKindSweep        RunKind = "sweep"
+	RunKindComparison   RunKind = "comparison"
+	RunKindAblation     RunKind = "ablation"
+	RunKindPCrGrid      RunKind = "pcr-grid"
+	RunKindHorizon      RunKind = "horizon"
+	RunKindConfirmation RunKind = "confirmation"
 )
 
 // ErrRunNotFound means the requested run is missing or has an invalid id.
@@ -57,24 +58,25 @@ type SavedComparison struct {
 
 // SavedRun is the on-disk record for one completed experiment.
 type SavedRun struct {
-	SchemaVersion      int              `json:"schema_version"`
-	ID                 string           `json:"id"`
-	Kind               RunKind          `json:"kind"`
-	Label              string           `json:"label"`
-	Created            string           `json:"created"`
-	Seed               int64            `json:"seed"`
-	Threshold          float64          `json:"threshold"`
-	NMJHealthThreshold float64          `json:"nmj_health_threshold"`
-	Steps              []DemoStep       `json:"steps,omitempty"`
-	Sweep              *SavedSweep      `json:"sweep,omitempty"`
-	Comparison         *SavedComparison `json:"comparison,omitempty"`
-	EDA                *EDAResult       `json:"eda,omitempty"`
-	PCrGrid            *PCrGridResult   `json:"pcr_grid,omitempty"`
-	Horizon            *HorizonResult   `json:"horizon,omitempty"`
-	RawFile            string           `json:"raw_file,omitempty"`
-	RawRows            int              `json:"raw_rows,omitempty"`
-	RawHash            string           `json:"raw_hash,omitempty"`
-	ContentHash        string           `json:"content_hash"`
+	SchemaVersion      int                 `json:"schema_version"`
+	ID                 string              `json:"id"`
+	Kind               RunKind             `json:"kind"`
+	Label              string              `json:"label"`
+	Created            string              `json:"created"`
+	Seed               int64               `json:"seed"`
+	Threshold          float64             `json:"threshold"`
+	NMJHealthThreshold float64             `json:"nmj_health_threshold"`
+	Steps              []DemoStep          `json:"steps,omitempty"`
+	Sweep              *SavedSweep         `json:"sweep,omitempty"`
+	Comparison         *SavedComparison    `json:"comparison,omitempty"`
+	EDA                *EDAResult          `json:"eda,omitempty"`
+	PCrGrid            *PCrGridResult      `json:"pcr_grid,omitempty"`
+	Horizon            *HorizonResult      `json:"horizon,omitempty"`
+	Confirmation       *ConfirmationResult `json:"confirmation,omitempty"`
+	RawFile            string              `json:"raw_file,omitempty"`
+	RawRows            int                 `json:"raw_rows,omitempty"`
+	RawHash            string              `json:"raw_hash,omitempty"`
+	ContentHash        string              `json:"content_hash"`
 }
 
 // RunSummary is the list row for a saved run.
@@ -229,6 +231,39 @@ func (s *RunStore) SaveHorizon(jobID string, st DemoStatus) (RunSummary, error) 
 		NMJHealthThreshold: sim.SweepDefaultNMJThreshold,
 		Steps:              append([]DemoStep(nil), st.Steps...),
 		Horizon:            horizon,
+	}
+	raw, err := demoRunsCSV(st.Results)
+	if err != nil {
+		return RunSummary{}, err
+	}
+	return s.save(record, jobID, raw)
+}
+
+// SaveConfirmation persists a completed held-out confirmation run.
+func (s *RunStore) SaveConfirmation(jobID string, st DemoStatus) (RunSummary, error) {
+	if len(st.Results) == 0 {
+		return RunSummary{}, errors.New("confirmation has no results")
+	}
+	threshold := st.Results[0].Threshold
+	seed := int64(0)
+	if len(st.Steps) > 0 {
+		seed = st.Steps[0].Seed
+	}
+	confirmation := st.Confirmation
+	if confirmation == nil {
+		summarized := SummarizeConfirmation(st.Steps, st.Results)
+		confirmation = &summarized
+	}
+	record := SavedRun{
+		SchemaVersion:      RunSchemaVersion,
+		Kind:               RunKindConfirmation,
+		Label:              st.Label,
+		Created:            time.Now().UTC().Format(time.RFC3339Nano),
+		Seed:               seed,
+		Threshold:          threshold,
+		NMJHealthThreshold: sim.SweepDefaultNMJThreshold,
+		Steps:              append([]DemoStep(nil), st.Steps...),
+		Confirmation:       confirmation,
 	}
 	raw, err := demoRunsCSV(st.Results)
 	if err != nil {
@@ -490,6 +525,9 @@ func summaryOf(rec SavedRun) RunSummary {
 	if rec.Horizon != nil {
 		out.Cells = len(rec.Horizon.Cells)
 	}
+	if rec.Confirmation != nil {
+		out.Cells = len(rec.Confirmation.Effects)
+	}
 	return out
 }
 
@@ -506,16 +544,17 @@ func newRunID(kind RunKind, jobID string) string {
 }
 
 type hashPayload struct {
-	Kind               RunKind          `json:"kind"`
-	Seed               int64            `json:"seed"`
-	Threshold          float64          `json:"threshold"`
-	NMJHealthThreshold float64          `json:"nmj_health_threshold"`
-	Steps              []DemoStep       `json:"steps,omitempty"`
-	Sweep              *SavedSweep      `json:"sweep,omitempty"`
-	Comparison         *SavedComparison `json:"comparison,omitempty"`
-	EDA                *EDAResult       `json:"eda,omitempty"`
-	PCrGrid            *PCrGridResult   `json:"pcr_grid,omitempty"`
-	Horizon            *HorizonResult   `json:"horizon,omitempty"`
+	Kind               RunKind             `json:"kind"`
+	Seed               int64               `json:"seed"`
+	Threshold          float64             `json:"threshold"`
+	NMJHealthThreshold float64             `json:"nmj_health_threshold"`
+	Steps              []DemoStep          `json:"steps,omitempty"`
+	Sweep              *SavedSweep         `json:"sweep,omitempty"`
+	Comparison         *SavedComparison    `json:"comparison,omitempty"`
+	EDA                *EDAResult          `json:"eda,omitempty"`
+	PCrGrid            *PCrGridResult      `json:"pcr_grid,omitempty"`
+	Horizon            *HorizonResult      `json:"horizon,omitempty"`
+	Confirmation       *ConfirmationResult `json:"confirmation,omitempty"`
 }
 
 func contentHash(rec SavedRun) string {
@@ -530,6 +569,7 @@ func contentHash(rec SavedRun) string {
 		EDA:                rec.EDA,
 		PCrGrid:            rec.PCrGrid,
 		Horizon:            rec.Horizon,
+		Confirmation:       rec.Confirmation,
 	}
 	data, err := json.Marshal(payload)
 	if err != nil {

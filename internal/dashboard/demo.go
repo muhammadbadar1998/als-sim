@@ -139,6 +139,10 @@ type PairedEffect struct {
 	CIDiffLow        float64 `json:"ci95_low"`
 	CIDiffHigh       float64 `json:"ci95_high"`
 	PositiveFraction float64 `json:"positive_fraction"`
+	SD               float64 `json:"sd"`
+	PValue           float64 `json:"p_value"`
+	PAdjusted        float64 `json:"p_adjusted"`
+	Family           string  `json:"family,omitempty"`
 }
 
 // DemoProgress is one SSE or poll progress event.
@@ -173,6 +177,7 @@ type DemoStatus struct {
 	Sobol             *SobolResult             `json:"sobol,omitempty"`
 	PCrGrid           *PCrGridResult           `json:"pcr_grid,omitempty"`
 	Horizon           *HorizonResult           `json:"horizon,omitempty"`
+	Confirmation      *ConfirmationResult      `json:"confirmation,omitempty"`
 	Error             string                   `json:"error,omitempty"`
 	Started           string                   `json:"started"`
 	Finished          string                   `json:"finished,omitempty"`
@@ -200,6 +205,7 @@ type DemoJob struct {
 	sobol             *SobolResult
 	pcrGrid           *PCrGridResult
 	horizon           *HorizonResult
+	confirmation      *ConfirmationResult
 	err               string
 	finished          time.Time
 	subs              map[chan DemoProgress]struct{}
@@ -307,6 +313,8 @@ func (m *DemoManager) Start(req DemoRequest) (*DemoJob, error) {
 					_, err = m.store.SavePCrGrid(id, st)
 				case horizonLabel:
 					_, err = m.store.SaveHorizon(id, st)
+				case confirmationLabel:
+					_, err = m.store.SaveConfirmation(id, st)
 				case "comparison", "validation":
 					_, err = m.store.SaveDemo(id, st)
 				}
@@ -593,6 +601,8 @@ func summarizeDemo(results []DemoResult) ([]DemoSummary, []PairedEffect) {
 			B:                p.b,
 			N:                stats.N,
 			MeanDiff:         stats.MeanDiff,
+			SD:               stats.SD,
+			PValue:           stats.PValue,
 			CIDiffLow:        stats.CIDiffLow,
 			CIDiffHigh:       stats.CIDiffHigh,
 			PositiveFraction: stats.PositiveFraction,
@@ -711,6 +721,7 @@ func (j *DemoJob) finish(log *slog.Logger) {
 	j.sobol = nil
 	j.pcrGrid = nil
 	j.horizon = nil
+	j.confirmation = nil
 	if j.label == "sensitivity" {
 		sensitivity := SummarizeSensitivity(j.results)
 		j.sensitivity = &sensitivity
@@ -726,6 +737,9 @@ func (j *DemoJob) finish(log *slog.Logger) {
 	} else if j.label == horizonLabel {
 		horizon := SummarizeHorizon(j.steps, j.results)
 		j.horizon = &horizon
+	} else if j.label == confirmationLabel {
+		confirmation := SummarizeConfirmation(j.steps, j.results)
+		j.confirmation = &confirmation
 	} else {
 		for _, r := range j.results {
 			if r.Config != "" {
@@ -836,6 +850,17 @@ func (j *DemoJob) Snapshot() DemoStatus {
 		cp.Effects = append([]SobolEffect(nil), j.sobol.Effects...)
 		sobol = &cp
 	}
+	var confirmation *ConfirmationResult
+	if j.confirmation != nil {
+		cp := *j.confirmation
+		cp.Groups = append([]ConfirmationGroup(nil), j.confirmation.Groups...)
+		cp.Horizon = append([]HorizonCell(nil), j.confirmation.Horizon...)
+		cp.Grid = append([]PCrGridCell(nil), j.confirmation.Grid...)
+		cp.Effects = append([]PairedEffect(nil), j.confirmation.Effects...)
+		cp.Decisions = append([]ConfirmationDecision(nil), j.confirmation.Decisions...)
+		cp.MDE = append([]FamilyMDE(nil), j.confirmation.MDE...)
+		confirmation = &cp
+	}
 	var pcrGrid *PCrGridResult
 	if j.pcrGrid != nil {
 		cp := *j.pcrGrid
@@ -870,6 +895,7 @@ func (j *DemoJob) Snapshot() DemoStatus {
 		Sobol:             sobol,
 		PCrGrid:           pcrGrid,
 		Horizon:           horizon,
+		Confirmation:      confirmation,
 		Error:             j.err,
 		Started:           j.started.Format(time.RFC3339),
 	}

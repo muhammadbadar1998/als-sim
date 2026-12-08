@@ -405,3 +405,11 @@ Verification ledger:
 - [DONE] `RESULTS.md` records both tables with intervals and limitations.
 - [OPEN] Next: Phase 20 presentation workstream per the roadmap plan.
 - [NOTE] No commit or Draft PR yet for this branch.
+
+## Phase 20 Method Hardening Done 2026-12-08
+
+- [DONE] Pre-registration, held-out confirmation, Holm correction, MDE, METHODS.md.
+- [OBSERVED] H1 and H2 supported on held-out seeds; H3 unresolved and inside the MDE.
+- [DONE] Presentation: evidence lines, lay and expert About, beat screenshots, UAT gate.
+- [OPEN] Next per roadmap: Phase 21 glycolysis and lactate, or pause for review.
+- [NOTE] No commit or Draft PR yet for this branch.

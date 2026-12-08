@@ -1,135 +1,148 @@
-# Future Roadmap: Evidence, Presentation, and New Mechanisms
+# Phase 20: Scientific Method Hardening and Presentation
 
-Supersedes the earlier main-merge validation plan in this file. Phase 18 (demand-site halting and
-the PCr shuttle) is merged. This plan sequences the three directions you selected: evidence
-consolidation, presentation, and new biology. Each phase ships as its own branch and Draft PR,
-merged before the next starts. Detailed design for a phase is written at that phase's start,
-following the program plan.
+Tier: T3 for the statistics and confirmation design, T2 for UI work.
 
-Tier: T3 for the science phases (19, 21 to 23), T2 for presentation work (20).
+Status: implementation-ready. Phase 19 is merged. Phases 21 to 23 (glycolysis, discrete MT
+breakage, activity-dependent transport) stay queued after this phase and are only summarized at
+the bottom.
 
-## Order and rationale
+## Goal
 
-1. Phase 19, evidence consolidation. Every presentation and new-mechanism claim depends on
-   intervals that do not exist yet for the PCr result.
-2. Phase 20, presentation. Copy and visuals should present stabilized numbers, not numbers that
-   may change in Phase 19.
-3. Phase 21, glycolysis and lactate. Directly tests the energy-transport assumption that flipped
-   the Phase 18 conclusions.
-4. Phase 22, discrete microtubule breakage. Sharpens track physics.
-5. Phase 23, activity-dependent transport. Closes the loop between demand and delivery.
+Make every headline claim survive a held-out test, correct for multiple comparisons, and state
+what would refute it. Then present the stabilized claims to lay and expert audiences with
+server-computed evidence lines and a click-through that fails when evidence is missing.
 
-## Phase 19: Evidence consolidation
+## Deliverables
 
-Deliverables:
+1. **Pre-registration.** `HYPOTHESES.md` written and committed before any confirmation run. It
+   must state, per claim: hypothesis, primary endpoint (mean distal ATP at 120 s), secondary
+   endpoints (survival fraction, NMJ health gate), seed families, comparison families, decision
+   rules, and explicit falsification criteria.
+2. **Held-out confirmation seeds.** Calibration seeds 1 to 10 are fixed. Confirmation uses seeds
+   101 to 110 and may not be used for tuning. Runs: 4 scenarios x 10 seeds; horizon 3 lengths x
+   2 buffers x 10 seeds; PCr grid 4 x 4 x 3 x 10. Done when a saved confirmation run exists and
+   RESULTS.md reports it separately from calibration.
+3. **Multiplicity correction.** Two-sided paired t p-values plus Holm adjustment within each
+   declared family. New fields on `sim.PairedStats`: `p_value`, `p_adjusted`. Done when tables
+   show both and a unit test reproduces a known Holm example.
+4. **Power and minimum detectable effect.** Report `MDE = (t(0.975, df) + t(0.80, df)) * sd *
+   sqrt(2/n)` for each paired family, with n and sd. Done when METHODS.md lists MDE per family.
+5. **Assumption ensemble.** Every headline claim names its energy-transport assumption:
+   ATP-only, finite PCr, or both. Confirmation must include both for the horizon claim.
+6. **Methods document.** `METHODS.md`: design, seed families, endpoint definitions, correction
+   family definitions, power, assumptions, and known threats to validity.
+7. **Presentation.** Four-beat guided mode with a server-computed evidence line per beat; lay and
+   expert About toggle; axis labels and legends on kymograph, heatmap, and stat colors; UAT
+   presentation gate with one screenshot per beat, zero console errors, and a mobile check.
+8. **Docs.** RESULTS.md gains calibration versus confirmation and adjusted p-values. README links
+   HYPOTHESES.md, METHODS.md, RESULTS.md.
 
-1. PCr capacity and shuttle grid: capacities 5, 15, 30, 60; shuttle rates 0.2, 0.5, 1, 2 1/s;
-   three scenarios (healthy, ALS-like, dual rescue); 10 seeds; 120 s. Done when a saved run
-   exists with per-cell 95% intervals and survival fractions.
-2. Horizon versus axon length: parking desert at 1000, 2000, 3000 um, ATP-only versus finite PCr,
-   10 seeds. Done when a table with intervals is recorded.
-3. A results document with the stabilized numbers, each table reproducible from a saved run or a
-   recorded command. Done when every number in it traces to a CSV or API response.
+## Target files
 
-Implementation notes:
+| Path | Change |
+|---|---|
+| `HYPOTHESES.md`, `METHODS.md` | New pre-registration and methods records |
+| `internal/sim/uncertainty.go` | Paired p-value, Holm helper, MDE helper |
+| `internal/sim/uncertainty_test.go` | Known-value tests for p, Holm, MDE |
+| `internal/dashboard/demo.go` | Confirmation label and summary payload |
+| `internal/dashboard/confirmation.go` | Confirmation request, summary, CSV, report |
+| `internal/dashboard/runstore.go` | `RunKindConfirmation` save and latest |
+| `internal/dashboard/api.go`, `server.go` | Confirmation run, latest, CSV, report routes |
+| `internal/dashboard/web/index.html` | Confirmation panel, lay/expert toggle, legends, beat evidence |
+| `internal/dashboard/web/app.js` | Confirmation wiring, toggle, evidence lines, axis labels |
+| `internal/dashboard/web/styles.css` | Toggle and legend styles |
+| `scripts/dashboard_uat.cjs` | Presentation gate: beats, screenshots, console, mobile |
+| `scripts/dashboard_smoke.sh` | Confirmation endpoint, CSV, report checks |
+| `RESULTS.md`, `README.md`, `.kilo/work/*` | Confirmation results and status |
 
-- Add a dedicated PCr grid job rather than generalizing the sweep: reuse the demo manager, a new
-  `POST /api/eda/pcr-grid` and a summary type, mirroring the Phase 13 ablation shape.
-- Keep the grid under the scale budget: 480 runs is about 2 minutes at current timings. If it
-  exceeds 5 minutes, drop to 5 seeds and state that in the output.
-- Reuse `sim.CellStats` and `sim.PairedDiff` for intervals. No new statistics code unless a test
-  proves the existing one wrong.
-- Results document: `.kilo/work/` trackers stay append-only; put the reader-facing document at
-  `RESULTS.md` and link it from README. Tables must be copy-pasteable from the CSV exports.
+## Design decisions (resolved)
 
-UAT: run the grid in Explore, verify the heatmap and interval table, download the CSVs, reload the
-saved run.
+- Primary endpoint: mean distal ATP at 120 s. Survival fraction is secondary, and the NMJ health
+  gate is 0.50.
+- Calibration seeds 1 to 10; confirmation seeds 101 to 110. Common seeds across configurations
+  keep paired comparisons valid.
+- Comparison families, declared once: (a) Phase 13 scenario paired effects, (b) horizon length by
+  supply contrasts, (c) grid shuttle-rate contrasts within scenario. Holm within each family.
+- No tuning on confirmation seeds. If confirmation contradicts calibration, the claim is marked
+  unresolved and not presented as a result.
+- MDE uses paired t with alpha 0.05 and power 0.80, n fixed by the design.
+- Presentation evidence lines render only values returned by the API; beat copy is static text
+  with placeholders filled from `state.pairedEffects` and summaries.
+- Lay and expert About text share the same claims; only reading level changes.
 
-DoD: `verify: ok`, smoke, UAT, and a results table whose intervals are visible in the dashboard.
+## Ordered tasks
 
-## Phase 20: Presentation
+1. Write `HYPOTHESES.md` and commit it on the branch before running confirmation.
+2. Implement p-value, Holm, and MDE helpers with tests first.
+3. Add the confirmation request and summary (comparison, horizon, grid) reusing `DemoResult`
+   rows and `sim.CellStats`; no new statistics math beyond p, Holm, MDE.
+4. Wire store, API, dashboard panel, CSV and report. Dashboard parity in the same milestone.
+5. Run calibration re-check, then confirmation once. Record both in RESULTS.md with adjusted p.
+6. Presentation: evidence lines, lay/expert toggle, axis labels, legends, palette consistency.
+7. Extend UAT with the presentation gate and screenshots; extend smoke with confirmation.
+8. Update METHODS.md and RESULTS.md from observed output, then commit and open the Draft PR.
 
-Deliverables:
+## Tests
 
-1. Four-beat guided mode in Live: axon baseline, ALS-like collapse, release-only, combination.
-   Each beat shows a server-computed evidence line with the interval. Done when the beat copy
-   never states a number that is not in a table.
-2. About page lay and expert toggle. Same claims, two reading levels. Done when both levels are
-   checked by a reader and the toggle is keyboard accessible.
-3. Visual pass: axis labels and units on the kymograph and heatmap, one legend for evidence
-   classes and colors, consistent palette for ATP, integrity, jam, demand-stopped. No new chart
-   without empty, loading, and error states.
-4. Presentation gate in `scripts/dashboard_uat.cjs`: click through all four beats, capture one
-   screenshot per beat, assert zero console errors, and check the mobile layout. Done when the
-   script fails if a beat or screenshot is missing.
+- `TestPairedPValue` against a hand-computed example.
+- `TestHolmAdjustment` against a known vector, including ties.
+- `TestMinimumDetectableDifference` against a hand-computed n=10 case.
+- `TestConfirmationJob` end to end with 1 seed and 1 s duration.
+- `TestConfirmationStore` save, load, latest, CSV header.
+- UAT gate fails if a beat evidence line, screenshot, or console check is missing.
 
-Out of scope: external slide decks, video, and any CDN dependency.
+## Definition of Done
 
-## Phase 21: Glycolysis and lactate
+- [ ] HYPOTHESES.md committed before the confirmation run, with falsification criteria.
+- [ ] Paired p-values and Holm adjustment visible in confirmation tables and reports.
+- [ ] MDE reported per family in METHODS.md.
+- [ ] Confirmation run saved and recorded separately from calibration in RESULTS.md.
+- [ ] Headline claims name their energy-transport assumption.
+- [ ] Four beats each show a server-computed evidence line; lay/expert toggle works by keyboard.
+- [ ] UAT screenshots four beats and fails without them; smoke covers confirmation.
+- [ ] `bash scripts/verify.sh` -> `verify: ok`; race pass; build clean.
 
-Add a second energy pathway so energy-transport conclusions can be tested against two supplies.
+## UAT and evidence
 
-Parameters (all `model_proxy` until a published value and unit are recorded):
-`glycolysis_rate`, `glucose_supply`, `lactate_clearance`. Per-bin glycolysis produces ATP at a
-rate that falls as local ATP rises, with a glucose supply and lactate clearance term.
+```bash
+bash scripts/verify.sh
+go run ./cmd/als-sim -addr 127.0.0.1:8080
+bash scripts/dashboard_smoke.sh
+bash scripts/dashboard_uat.sh
+```
 
-Experiment: 2x2 design, glycolysis on/off by PCr on/off, over the parking desert and the healthy
-and ALS-like presets, 10 seeds. Report distal ATP and survival with intervals.
+Check in the browser: confirmation panel runs and shows adjusted p; Explore tables show p and
+p-adjusted; About toggle swaps reading levels; Live beats 1 to 4 each show an evidence line;
+kymograph and heatmap have labeled axes; mobile layout keeps tabs and beats usable.
 
-Done when: `verify: ok`, dashboard parity for the three parameters and the glycolysis ATP
-fraction observable, and a recorded 2x2 table.
+## Verification ledger
 
-## Phase 22: Discrete microtubule breakage
-
-Replace the scalar broken flag with segment-level integrity and a breakage threshold, informed by
-the `cytosim_MT_breaking` reference (calibration only, no code import). Breakage propagates
-locally; repair follows STMN2. Observables: broken segment count and mean segment integrity.
-
-Experiment: compare segment breakage against the current flag model on the 10-seed comparison and
-the phase map. Done when the difference is reported with intervals and no determinism regression.
-
-## Phase 23: Activity-dependent transport
-
-Make demand halting and restart depend on local ATP and distance to the terminal instead of a fixed
-probability. This closes the loop opened in Phase 18. Done when the parking desert is re-run with
-the loop enabled and the result is compared to the fixed-probability model.
-
-## Cross-cutting rules
-
-- One branch and Draft PR per phase, `type(scope): summary`, merged before the next starts.
-- Dashboard parity in the same milestone for every new parameter and observable.
-- Every finding gets the practice you asked for: a known-ness check against the literature, a
-  short methodology and assumptions audit, and a 1 to 5 score for real, substantial, and novel.
-- No parameter default changes without a recorded before/after validation run.
-- Work docs: append only. After each merge, record commit, PR, and observed output.
-- Stale-doc cleanup: the Phase 18 notes in `.kilo/work/PROGRESS.md` still say "no PR yet"; append
-  the merge record in Phase 19.
-
-## Verification ledger (fill per phase)
-
-| Phase | Command | Expected | Observed |
+| Deliverable | Command | Expected | Observed |
 |---|---|---|---|
-| 19 | `POST /api/eda/pcr-grid` 4x4x3x10 | saved run with intervals | TODO |
-| 19 | horizon probe at 1000/2000/3000 um | table with intervals | TODO |
-| 19 | `bash scripts/verify.sh` | `verify: ok` | TODO |
-| 20 | `bash scripts/dashboard_uat.sh` | beats and screenshots pass | TODO |
-| 21 | 2x2 glycolysis x PCr | table with intervals | TODO |
-| 22 | segment breakage comparison | intervaled difference | TODO |
-| 23 | closed-loop parking desert | comparison recorded | TODO |
+| Pre-registration | `git log -- HYPOTHESES.md` | commit precedes confirmation | TODO |
+| p, Holm, MDE | `go test ./internal/sim -run 'TestPairedPValue|TestHolm|TestMinimumDetectable'` | pass | TODO |
+| Confirmation job | `POST /api/eda/confirmation` | saved run with adjusted p | TODO |
+| Confirmation exports | `GET /api/runs/{id}/confirmation.csv` | header present | TODO |
+| Presentation gate | `bash scripts/dashboard_uat.sh` | four beat screenshots | TODO |
+| Smoke | `bash scripts/dashboard_smoke.sh` | `dashboard smoke: ok` | TODO |
+| Full gate | `bash scripts/verify.sh` | `verify: ok` | TODO |
 
 ## Risks
 
-- Grid runtime may exceed the budget; mitigate with fewer seeds and state it.
-- PCr capacity and shuttle rate are not identifiable from these probes alone; report grids, not
-  point estimates.
-- Append-only work docs cause merge conflicts when phases run in parallel; merge phases
-  sequentially.
-- Presentation copy can drift from the data; every number must be rendered from the API.
+- Confirmation cost: 40 + 60 + 480 runs is about 2.5 minutes. If it exceeds 5 minutes, reduce the
+  grid confirmation to 5 seeds and say so in RESULTS.md.
+- Holm assumes a declared family. Do not redefine families after seeing results.
+- Copy can drift from data. Every number must come from the API or a saved run.
+- Append-only work docs conflict if this phase is parallelized with another; run it alone.
 
-## Open questions
+## Out of scope
 
-1. Results document format: `RESULTS.md` with tables plus CSV exports (recommended) or a generated
-   HTML report. Default: markdown, because the dashboard already exports CSV and Markdown.
-2. Grid seeds: 10 (recommended) or 20 if runtime allows and intervals are too wide.
-3. Glycolysis baseline: keep the pathway off by default so Phase 18 numbers reproduce exactly
-   (recommended), and enable it only in the 2x2 experiment.
+- No new biology in this phase. Phases 21 to 23 stay queued: glycolysis and lactate, discrete
+  microtubule breakage, activity-dependent transport.
+- No external slides, video, or CDN assets.
+
+## Second-run risk
+
+If the confirmation run contradicts a calibration claim, downgrade that claim in RESULTS.md and
+README, mark it unresolved in ISSUES.md, and do not build presentation copy on it. That is a
+successful phase outcome, not a failure.

@@ -522,3 +522,25 @@ Tier: T2 execution on the existing T3 design.
 - [SCORE] Real 5/5, substantial 4/5, novel 1/5, overall 2/5. Mechanism known; the intervaled
   crossover and the capacity trade-off are model-level contributions.
 - [NOTE] No commit or Draft PR yet for this branch.
+
+## 2026-12-08 Phase 20 Method Hardening and Presentation
+
+- [DONE] `HYPOTHESES.md` committed in `45c9589` before any confirmation run: H1 to H3, seeds
+  101 to 110 held out, three Holm families, MDE formula, falsification criteria.
+- [DONE] Paired p-values, Holm adjustment, and MDE in `internal/sim`; known-value tests pass.
+- [DONE] Held-out confirmation job: 160 runs in 40.0 s, decisions, adjusted p, MDE, CSV and
+  Markdown exports, Explore panel, saved run kind.
+- [OBSERVED] H1 supported: dual minus ALS-like +1.038 (adjusted p 0.0446), dual minus release
+  +1.190 (adjusted p 0.0115). Release minus ALS-like was -0.152, so the calibration estimate
+  for release alone did not replicate.
+- [OBSERVED] H2 supported: ATP-only 0.87 at 2000 um and 0.00 at 3000 um; finite PCr 1.64 and
+  1.61.
+- [OBSERVED] H3 unresolved: shuttle 0.5 minus 0.2 in ALS-like +0.009, adjusted p 1.0, inside
+  the 0.092 MDE. Calibration suggested an effect; confirmation did not reproduce it.
+- [DONE] `METHODS.md`, RESULTS confirmation section, README links, zero-variance p reported as
+  n/a.
+- [DONE] Presentation: beat evidence line from server paired effects, Plain language and
+  Technical About toggle, kymograph caption with units, UAT screenshots beat-1 to beat-4 plus
+  confirmation panel and About toggle.
+- [OBSERVED] `verify: ok`; race pass; `dashboard smoke: ok`; `dashboard uat: ok`.
+- [NOTE] No commit or Draft PR yet for this branch.

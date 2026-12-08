@@ -59,6 +59,8 @@ type PairedStats struct {
 	CIDiffLow        float64 `json:"ci95_low"`
 	CIDiffHigh       float64 `json:"ci95_high"`
 	PositiveFraction float64 `json:"positive_fraction"`
+	PValue           float64 `json:"p_value"`
+	PAdjusted        float64 `json:"p_adjusted"`
 }
 
 // BoundaryPoint is the interpolated STMN2 survival boundary for one SNPH level.
@@ -189,7 +191,150 @@ func PairedDiff(a, b []Sample) PairedStats {
 		out.CIDiffLow = out.MeanDiff
 		out.CIDiffHigh = out.MeanDiff
 	}
+	if n > 1 && out.SD > 0 {
+		t := out.MeanDiff / (out.SD / math.Sqrt(float64(n)))
+		out.PValue = studentTTwoSidedP(t, n-1)
+	}
 	return out
+}
+
+// HolmAdjust returns Holm-adjusted p-values in the input order.
+func HolmAdjust(p []float64) []float64 {
+	m := len(p)
+	out := make([]float64, m)
+	if m == 0 {
+		return out
+	}
+	idx := make([]int, m)
+	for i := range idx {
+		idx[i] = i
+	}
+	for i := 1; i < m; i++ {
+		for j := i; j > 0 && p[idx[j]] < p[idx[j-1]]; j-- {
+			idx[j], idx[j-1] = idx[j-1], idx[j]
+		}
+	}
+	prev := 0.0
+	for rank, id := range idx {
+		adj := p[id] * float64(m-rank)
+		if adj > 1 {
+			adj = 1
+		}
+		if adj < prev {
+			adj = prev
+		}
+		prev = adj
+		out[id] = adj
+	}
+	return out
+}
+
+// MinimumDetectableDifference returns the paired difference detectable at
+// alpha 0.05 and power 0.80 for n pairs with the given standard deviation.
+func MinimumDetectableDifference(sd float64, n int) float64 {
+	if n < 2 || sd <= 0 {
+		return 0
+	}
+	df := n - 1
+	return (tQuantile(0.975, df) + tQuantile(0.80, df)) * sd * math.Sqrt(2/float64(n))
+}
+
+func logBeta(a, b float64) float64 {
+	la, _ := math.Lgamma(a)
+	lb, _ := math.Lgamma(b)
+	lab, _ := math.Lgamma(a + b)
+	return lab - la - lb
+}
+
+func betaContinuedFraction(a, b, x float64) float64 {
+	const maxIter = 200
+	const eps = 3e-14
+	const fpMin = 1e-300
+	qab := a + b
+	qap := a + 1
+	qam := a - 1
+	c := 1.0
+	d := 1 - qab*x/qap
+	if math.Abs(d) < fpMin {
+		d = fpMin
+	}
+	d = 1 / d
+	h := d
+	for m := 1; m <= maxIter; m++ {
+		mf := float64(m)
+		m2 := 2 * mf
+		aa := mf * (b - mf) * x / ((qam + m2) * (a + m2))
+		d = 1 + aa*d
+		if math.Abs(d) < fpMin {
+			d = fpMin
+		}
+		c = 1 + aa/c
+		if math.Abs(c) < fpMin {
+			c = fpMin
+		}
+		d = 1 / d
+		h *= d * c
+		aa = -(a + mf) * (qab + mf) * x / ((a + m2) * (qap + m2))
+		d = 1 + aa*d
+		if math.Abs(d) < fpMin {
+			d = fpMin
+		}
+		c = 1 + aa/c
+		if math.Abs(c) < fpMin {
+			c = fpMin
+		}
+		d = 1 / d
+		del := d * c
+		h *= del
+		if math.Abs(del-1) < eps {
+			break
+		}
+	}
+	return h
+}
+
+func regularizedIncompleteBeta(a, b, x float64) float64 {
+	if x <= 0 {
+		return 0
+	}
+	if x >= 1 {
+		return 1
+	}
+	bt := math.Exp(logBeta(a, b) + a*math.Log(x) + b*math.Log(1-x))
+	if x < (a+1)/(a+b+2) {
+		return bt * betaContinuedFraction(a, b, x) / a
+	}
+	return 1 - bt*betaContinuedFraction(b, a, 1-x)/b
+}
+
+// studentTTwoSidedP returns the two-sided p-value for a t statistic at df.
+func studentTTwoSidedP(t float64, df int) float64 {
+	if df < 1 {
+		return 1
+	}
+	if t == 0 {
+		return 1
+	}
+	x := float64(df) / (float64(df) + t*t)
+	return regularizedIncompleteBeta(float64(df)/2, 0.5, x)
+}
+
+// tQuantile returns the t value with the given two-sided confidence for df.
+func tQuantile(conf float64, df int) float64 {
+	if df < 1 {
+		return 0
+	}
+	target := 2 * (1 - conf)
+	lo, hi := 0.0, 100.0
+	for i := 0; i < 200; i++ {
+		mid := (lo + hi) / 2
+		if studentTTwoSidedP(mid, df) > target {
+			lo = mid
+		} else {
+			hi = mid
+		}
+	}
+	return (lo + hi) / 2
 }
 
 // PhaseBoundary interpolates the STMN2 value where each SNPH row crosses 0.50
