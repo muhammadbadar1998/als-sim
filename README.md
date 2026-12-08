@@ -661,7 +661,8 @@ console errors and writes screenshots to `output/uat/`.
 Benchmarks are not part of the default gate. Run them with the commands in the performance section.
 `.github/workflows/ci.yml` runs the same verify script plus the probe behavioral suite on push and
 pull request. It ran green on PR #30: both `verify` jobs passed (2m26s and 2m35s), and the
-GitGuardian check passed.
+GitGuardian check passed. The follow-up docs commit `7f8e9fa` also passed both `verify` jobs
+(2m34s and 2m1s).
 
 ## Architecture
 

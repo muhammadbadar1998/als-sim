@@ -520,3 +520,5 @@ Verification ledger:
 - [DONE] README, OPTIMIZATIONS, and work trackers updated.
 - [OPEN] Phase 27 commit, push, and Draft PR; merge order #28, #29, #30.
 - [CORRECTED 2026-12-08] CI is green on PR #30; the earlier un-runnable note is superseded.
+- [DONE] Phase 27 committed `9d6f7f5` and `7f8e9fa`, pushed, Draft PR #30; CI green on both
+  commits. Merge order #28, #29, #30; PR #25 remains open.

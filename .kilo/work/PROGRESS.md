@@ -658,3 +658,5 @@ Tier: T2 execution on the existing T3 design.
 - [OPEN] Phase 27 commit, push, Draft PR.
 - [CORRECTED 2026-12-08] CI is green on PR #30 (verify 2m26s and 2m35s, GitGuardian pass). The
   earlier un-runnable note is superseded.
+- [DONE] Phase 27 committed `9d6f7f5` and `7f8e9fa`, pushed, Draft PR #30. CI green on both
+  commits (latest verify 2m34s and 2m1s). Merge order #28, #29, #30; PR #25 remains open.
