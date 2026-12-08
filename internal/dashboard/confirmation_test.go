@@ -54,6 +54,9 @@ func TestConfirmationJob(t *testing.T) {
 		if e.N != 2 || e.Family == "" || e.PValue < 0 || e.PAdjusted < e.PValue-1e-12 {
 			t.Fatalf("bad effect: %+v", e)
 		}
+		if e.SD > 0 && e.CI95LowAdj > e.CI95HighAdj {
+			t.Fatalf("adjusted interval inverted: %+v", e)
+		}
 	}
 	if len(res.Decisions) != 3 {
 		t.Fatalf("decisions: %d", len(res.Decisions))
@@ -91,6 +94,9 @@ func TestConfirmationSavedAndExported(t *testing.T) {
 	raw, _ := io.ReadAll(resp.Body)
 	if !strings.HasPrefix(string(raw), "family,effect,n,mean_diff") {
 		t.Fatalf("csv header: %q", string(raw))
+	}
+	if !strings.Contains(string(raw), "ci95_low_adj") || !strings.Contains(string(raw), "p_note") {
+		t.Fatalf("csv header missing v2 columns: %q", string(raw))
 	}
 	resp2, err := client.Get(ts.URL + "/api/runs/" + latest.ID + "/confirmation.md")
 	if err != nil {

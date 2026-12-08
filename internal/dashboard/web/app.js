@@ -4,6 +4,7 @@ const $ = (id) => document.getElementById(id);
 
 const state = {
   tab: 'live',
+  explore: 'ablation',
   status: null,
   telemetry: null,
   geometry: { lanes: 8, bins: 400 },
@@ -132,6 +133,41 @@ async function postJSON(url, body) {
 function initTabs() {
   document.querySelectorAll('.tab').forEach((btn) => {
     btn.addEventListener('click', () => selectTab(btn.dataset.tab));
+  });
+}
+
+const EXPLORE_GROUPS = ['ablation', 'sensitivity', 'energy', 'confirmation'];
+
+function exploreFromHash() {
+  const m = /#explore-([a-z]+)/.exec(location.hash || '');
+  return m && EXPLORE_GROUPS.includes(m[1]) ? m[1] : null;
+}
+
+function applyExploreGroup(name) {
+  if (!EXPLORE_GROUPS.includes(name)) name = 'ablation';
+  state.explore = name;
+  document.querySelectorAll('.explore-group').forEach((g) => {
+    g.hidden = g.dataset.exploreGroup !== name;
+  });
+  document.querySelectorAll('[data-explore]').forEach((b) => {
+    b.setAttribute('aria-pressed', b.dataset.explore === name ? 'true' : 'false');
+  });
+}
+
+function initExploreChips() {
+  document.querySelectorAll('[data-explore]').forEach((b) => {
+    b.addEventListener('click', () => {
+      applyExploreGroup(b.dataset.explore);
+      const hash = '#explore-' + b.dataset.explore;
+      if (location.hash !== hash) location.hash = hash;
+    });
+  });
+  applyExploreGroup(exploreFromHash() || state.explore);
+  window.addEventListener('hashchange', () => {
+    if (state.tab === 'explore') {
+      const h = exploreFromHash();
+      if (h) applyExploreGroup(h);
+    }
   });
 }
 
@@ -1337,7 +1373,7 @@ function setDemoBusy(busy) {
     'btn-validation-run', 'btn-eda-start', 'eda-seeds', 'eda-duration', 'eda-seed', 'eda-scenario',
     'btn-sens-start', 'sens-seeds', 'sens-duration', 'sens-seed',
     'btn-sens-global-start', 'sens-global-samples', 'sens-global-duration', 'sens-global-seed',
-    'btn-sens-sobol-start', 'sens-sobol-samples', 'sens-sobol-duration', 'sens-sobol-seed', 'sens-sobol-repeats',
+    'btn-sens-sobol-start', 'sens-sobol-samples', 'sens-sobol-duration', 'sens-sobol-seed', 'sens-sobol-repeats', 'sens-sobol-group',
     'btn-pcr-start', 'pcr-seeds', 'pcr-duration', 'pcr-seed', 'pcr-scenario',
     'btn-horizon-start', 'horizon-seeds', 'horizon-duration', 'horizon-seed',
     'btn-conf-start', 'conf-seeds', 'conf-duration', 'conf-seed',
@@ -3079,6 +3115,8 @@ function renderSobol() {
   if (!body) return;
   const res = state.sobol.result;
   const effects = res && Array.isArray(res.effects) ? res.effects : [];
+  const caption = $('sens-sobol-caption');
+  if (caption) caption.textContent = 'Parameter set: ' + (res && res.group ? res.group : 'mechanics') + '.';
   body.textContent = '';
   if (effects.length === 0) {
     emptyBody('sens-sobol-body', 5, 'No Sobol sensitivity run yet.');
@@ -3103,7 +3141,7 @@ function renderSobol() {
     body.appendChild(tr);
   });
   if (!state.sobol.running) {
-    setStatus('sens-sobol-state', 'Sobol sensitivity complete: ' + (res.base_samples || 0) + ' base samples, ' + (res.runs || 0) + ' runs.', 'ok');
+    setStatus('sens-sobol-state', 'Sobol sensitivity complete: ' + (res.group || 'mechanics') + ', ' + (res.base_samples || 0) + ' base samples, ' + (res.runs || 0) + ' runs.', 'ok');
   }
 }
 
@@ -3193,6 +3231,7 @@ async function startSobolSensitivity(ev) {
   const repeats = Math.min(4, Math.max(1, parseInt($('sens-sobol-repeats').value, 10) || 2));
   const duration = Math.min(600, Math.max(1, parseFloat($('sens-sobol-duration').value) || 120));
   const baseSeed = Math.max(1, parseInt($('sens-sobol-seed').value, 10) || 1);
+  const group = $('sens-sobol-group') ? $('sens-sobol-group').value : 'mechanics';
   closeSobolStream();
   state.sobol.id = null;
   state.sobol.applied = null;
@@ -3201,10 +3240,10 @@ async function startSobolSensitivity(ev) {
   try {
     setDemoBusy(true);
     state.sobol.running = true;
-    const job = await postJSON('/api/sensitivity/sobol', { base_samples: samples, repeats: repeats, base_seed: baseSeed, duration_s: duration });
+    const job = await postJSON('/api/sensitivity/sobol', { base_samples: samples, repeats: repeats, base_seed: baseSeed, duration_s: duration, group: group });
     state.sobol.id = job.id;
     subscribeSobol(job.id);
-    setStatus('sens-sobol-state', 'Running Sobol sensitivity: ' + samples + ' base samples x ' + repeats + ' shifts over key parameters...', null);
+    setStatus('sens-sobol-state', 'Running Sobol sensitivity (' + group + '): ' + samples + ' base samples x ' + repeats + ' shifts...', null);
   } catch (e) {
     state.sobol.running = false;
     setDemoBusy(false);
@@ -3579,6 +3618,7 @@ function renderConfirmation() {
         String(e.n || 0),
         (Number(e.mean_diff) >= 0 ? '+' : '') + fix(e.mean_diff, 3),
         '[' + fix(e.ci95_low, 3) + ', ' + fix(e.ci95_high, 3) + ']',
+        Number(e.sd) === 0 ? 'n/a' : '[' + fix(e.ci95_low_adj, 3) + ', ' + fix(e.ci95_high_adj, 3) + ']',
         Number(e.sd) === 0 ? 'n/a' : fix(e.p_value, 4),
         Number(e.sd) === 0 ? 'n/a' : fix(e.p_adjusted, 4),
       ];
@@ -3630,7 +3670,7 @@ async function loadConfirmation() {
 function startConfirmation(ev) {
   const seeds = Math.min(10, Math.max(1, parseInt($('conf-seeds').value, 10) || 10));
   const duration = Math.min(600, Math.max(1, parseFloat($('conf-duration').value) || 120));
-  const seed = Math.max(101, parseInt($('conf-seed').value, 10) || 101);
+  const seed = Math.max(101, parseInt($('conf-seed').value, 10) || 201);
   return startPanelJob(ev, 'conf', '/api/eda/confirmation', state.conf, { seeds: seeds, base_seed: seed, duration_s: duration }, 'Running held-out confirmation on seeds ' + seed + ' to ' + (seed + seeds - 1) + '...');
 }
 
@@ -4248,6 +4288,7 @@ function renderRunCompare(a, b) {
 
 function init() {
   initTabs();
+  initExploreChips();
   initControls();
   $('btn-apply').addEventListener('click', () => applyParams(collectParams(), 'params-state', 'Parameters applied.'));
   $('btn-defaults').addEventListener('click', async () => {

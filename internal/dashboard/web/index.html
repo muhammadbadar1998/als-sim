@@ -279,6 +279,13 @@
     </section>
 
     <section class="tabpanel hidden" id="tab-explore" role="tabpanel" aria-labelledby="tab-explore-btn">
+      <div class="explore-chips" role="group" aria-label="Explore sections">
+        <button class="chip" type="button" aria-pressed="true" data-explore="ablation">Ablation</button>
+        <button class="chip" type="button" aria-pressed="false" data-explore="sensitivity">Sensitivity</button>
+        <button class="chip" type="button" aria-pressed="false" data-explore="energy">Energy</button>
+        <button class="chip" type="button" aria-pressed="false" data-explore="confirmation">Confirmation</button>
+      </div>
+      <div class="explore-group" data-explore-group="ablation">
       <div class="panel">
         <div class="panel-head">
           <h2>Mechanism ablation</h2>
@@ -357,7 +364,9 @@
           </table>
         </div>
       </div>
+      </div>
 
+      <div class="explore-group" data-explore-group="sensitivity">
       <div class="panel">
         <div class="panel-head">
           <h2>Parameter sensitivity</h2>
@@ -419,8 +428,15 @@
           <h2>Sobol sensitivity</h2>
           <span class="hint">Variance-based indices.</span>
         </div>
-        <p class="hint">Saltelli A/B/AB sampling with scrambled Halton quasi-random points over the key mechanism parameters. With repeats above one, independent shifts are run and the table shows the median index plus the observed range. This is the stronger screening method; it is still within-model evidence.</p>
+        <p class="hint">Saltelli A/B/AB sampling with scrambled Halton quasi-random points over the selected parameter set. With repeats above one, independent shifts are run and the table shows the median index plus the observed range. The all set is capped by the 800-step job budget, so its base samples may be reduced and the result reports the real count. This is the stronger screening method; it is still within-model evidence.</p>
         <form id="sens-sobol-form" class="formgrid">
+          <label for="sens-sobol-group">Parameter set
+            <select id="sens-sobol-group">
+              <option value="mechanics">Mechanics (8 keys)</option>
+              <option value="energy">Energy buffers (7 keys)</option>
+              <option value="all">All parameters</option>
+            </select>
+          </label>
           <label for="sens-sobol-samples">Base samples<input id="sens-sobol-samples" type="number" min="16" max="64" step="1" value="32"></label>
           <label for="sens-sobol-repeats">Shift repeats<input id="sens-sobol-repeats" type="number" min="1" max="4" step="1" value="2"></label>
           <label for="sens-sobol-duration">Duration (s)<input id="sens-sobol-duration" type="number" min="1" max="600" step="1" value="120"></label>
@@ -436,13 +452,16 @@
           <button id="btn-sens-sobol-cancel" class="btn danger" type="button" hidden>Cancel Sobol sensitivity</button>
         </div>
         <div class="tablewrap">
+          <p class="hint" id="sens-sobol-caption">Parameter set: mechanics.</p>
           <table class="compare-table">
-            <thead><tr><th scope="col">Rank</th><th scope="col">Parameter</th><th scope="col">Evidence</th><th scope="col">First order (min to max)</th><th scope="col">Total effect (min to max)</th></tr></thead>
+            <thead><tr><th scope="col">Parameter</th><th scope="col">Absolute total</th><th scope="col">First-order median</th><th scope="col">First-order range</th><th scope="col">Total-effect median</th><th scope="col">Total-effect range</th><th scope="col">n</th></tr></thead>
             <tbody id="sens-sobol-body"></tbody>
           </table>
         </div>
       </div>
+      </div>
 
+      <div class="explore-group" data-explore-group="confirmation">
       <div class="panel">
         <div class="panel-head">
           <h2>Held-out confirmation</h2>
@@ -452,7 +471,7 @@
         <form id="conf-form" class="formgrid">
           <label for="conf-seeds">Seeds per cell<input id="conf-seeds" type="number" min="1" max="10" step="1" value="10"></label>
           <label for="conf-duration">Duration (s)<input id="conf-duration" type="number" min="1" max="600" step="1" value="120"></label>
-          <label for="conf-seed">First held-out seed<input id="conf-seed" type="number" min="101" step="1" value="101"></label>
+          <label for="conf-seed">First held-out seed<input id="conf-seed" type="number" min="101" step="1" value="201"></label>
           <button id="btn-conf-start" class="btn primary span-all" type="submit">Run confirmation</button>
         </form>
         <p class="status-line" id="conf-state" aria-live="polite">No confirmation run yet.</p>
@@ -473,7 +492,7 @@
         </div>
         <div class="tablewrap">
           <table class="compare-table">
-            <thead><tr><th scope="col">Family</th><th scope="col">Effect</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">95% CI</th><th scope="col">p</th><th scope="col">p adjusted</th></tr></thead>
+            <thead><tr><th scope="col">Family</th><th scope="col">Effect</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">95% CI</th><th scope="col">Adjusted 95% CI</th><th scope="col">p</th><th scope="col">p adjusted</th></tr></thead>
             <tbody id="conf-effect-body"></tbody>
           </table>
         </div>
@@ -484,7 +503,9 @@
           </table>
         </div>
       </div>
+      </div>
 
+      <div class="explore-group" data-explore-group="energy">
       <div class="panel">
         <div class="panel-head">
           <h2>Glycolysis 2x2</h2>
@@ -585,6 +606,7 @@
             <tbody id="horizon-body"></tbody>
           </table>
         </div>
+      </div>
       </div>
     </section>
 

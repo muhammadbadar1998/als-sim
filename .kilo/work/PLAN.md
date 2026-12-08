@@ -421,3 +421,16 @@ Verification ledger:
   Buffers overlap; not additive.
 - [OPEN] Next: Phase 22 discrete microtubule breakage.
 - [NOTE] No commit or Draft PR yet for this branch.
+
+## Refinement Phase Done 2026-12-08
+
+- [DONE] Analysis v2: Holm-adjusted intervals, zero-variance exclusion, held-out seeds 201 to 210.
+- [DONE] Confirmation v2 run: H1 unresolved (flip from v1), H2 supported, H3 unresolved.
+- [DONE] Count brittleness removed: tests, smoke, and UAT derive spec counts from ParamSpecs and
+  the calibration registry.
+- [DONE] Log-only bio probes behind the `probe` build tag, documented in METHODS.
+- [DONE] Explore section chips with aria-pressed and hash deep-link; UAT green.
+- [DONE] Sobol group selector (mechanics, energy, all) with cap-driven reduction; UAT green.
+- [DONE] UAT flake fixed: stable runs row count before Runs detail View.
+- [DONE] Docs debt: merge records appended here and in PROGRESS and ISSUES.
+- [OPEN] Next: Phase 22 discrete microtubule breakage, or review of the v2 H1 flip.

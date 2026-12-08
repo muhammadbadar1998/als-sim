@@ -229,6 +229,45 @@ func HolmAdjust(p []float64) []float64 {
 	return out
 }
 
+// HolmAlphas returns the Holm-adjusted per-test alpha for each p-value in input
+// order. For a family of size m, the effect with the r-th smallest p (r = 0 is
+// smallest) is tested at alpha / (m - r). The confidence for its adjusted interval
+// is 1 - that alpha, so earlier ranks get wider intervals than the raw 95%.
+func HolmAlphas(p []float64) []float64 {
+	m := len(p)
+	out := make([]float64, m)
+	if m == 0 {
+		return out
+	}
+	idx := make([]int, m)
+	for i := range idx {
+		idx[i] = i
+	}
+	for i := 1; i < m; i++ {
+		for j := i; j > 0 && p[idx[j]] < p[idx[j-1]]; j-- {
+			idx[j], idx[j-1] = idx[j-1], idx[j]
+		}
+	}
+	for rank, id := range idx {
+		out[id] = 0.05 / float64(m-rank)
+	}
+	return out
+}
+
+// AdjustedCI returns the two-sided confidence interval for a mean at the given
+// per-test alpha level. Its critical value is the t with two-sided p equal to
+// alphaAdj, so an alphaAdj of 0.05 reproduces the raw 95% interval and any
+// stricter alpha is wider. A degenerate contrast (n < 2 or sd <= 0) has no
+// interval and returns a point at the mean.
+func AdjustedCI(mean, sd float64, n int, alphaAdj float64) (low, high float64) {
+	if n < 2 || sd <= 0 || alphaAdj <= 0 {
+		return mean, mean
+	}
+	t := tQuantile(1-alphaAdj/2, n-1)
+	se := sd / math.Sqrt(float64(n))
+	return mean - t*se, mean + t*se
+}
+
 // MinimumDetectableDifference returns the paired difference detectable at
 // alpha 0.05 and power 0.80 for n pairs with the given standard deviation.
 func MinimumDetectableDifference(sd float64, n int) float64 {

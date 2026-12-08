@@ -8,6 +8,23 @@ const failures = [];
 const check = (cond, msg) => { if (!cond) failures.push(msg); };
 fs.mkdirSync(artifacts, { recursive: true });
 
+async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) {
+  let prev = -1;
+  let stable = 0;
+  let count = -1;
+  for (let i = 0; i < 60; i++) {
+    count = await page.locator(selector).count();
+    if (count >= minRows) {
+      if (count === prev) stable += 1;
+      else stable = 0;
+      prev = count;
+      if (stable >= polls) return count;
+    }
+    await page.waitForTimeout(waitMs);
+  }
+  return Math.max(prev, count);
+}
+
 (async () => {
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
@@ -119,9 +136,10 @@ fs.mkdirSync(artifacts, { recursive: true });
     check((await page.locator('#paired-body tr').count()) === 3, 'paired effect rows');
     const pairedText = (await page.locator('#paired-body').textContent()) || '';
     check(/ALS-like/.test(pairedText), 'paired effect labels missing');
-    const downloadPromise = page.waitForEvent('download');
-    await page.locator('#btn-compare-csv').click();
-    const download = await downloadPromise;
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('#btn-compare-csv').click(),
+    ]);
     check(download.suggestedFilename() === 'als-comparison.csv', 'comparison csv filename: ' + download.suggestedFilename());
     await page.screenshot({ path: path.join(artifacts, 'comparison.png'), fullPage: true });
 
@@ -169,12 +187,17 @@ fs.mkdirSync(artifacts, { recursive: true });
     await page.locator('[data-heat-mode="mean"]').click();
 
     await page.getByRole('tab', { name: 'Validation' }).click();
+    const specCount = await page.evaluate(async () => {
+      const r = await fetch('/api/params', { headers: { Accept: 'application/json' } });
+      const j = await r.json();
+      return (j.specs || []).length;
+    });
     let calRows = 0;
-    for (let i = 0; i < 50 && calRows !== 35; i++) {
+    for (let i = 0; i < 50 && calRows !== specCount; i++) {
       calRows = await page.locator('#calibration-body tr').count();
-      if (calRows !== 35) await page.waitForTimeout(200);
+      if (calRows !== specCount) await page.waitForTimeout(200);
     }
-    check(calRows === 45, 'calibration rows ' + calRows);
+    check(calRows === specCount, 'calibration rows ' + calRows + ' want ' + specCount);
     check((await page.locator('#repro-body tr').count()) === 4, 'repro rows');
     check((await page.locator('#validation-boundary-body tr').count()) === 5, 'validation boundary rows');
     check((await page.locator('#validation-paired-body tr').count()) === 3, 'validation paired rows');
@@ -197,6 +220,7 @@ fs.mkdirSync(artifacts, { recursive: true });
     const runsText = (await page.locator('#runs-body').textContent()) || '';
     check(/comparison/.test(runsText), 'comparison run missing');
     check(/sweep/.test(runsText), 'sweep run missing');
+    await waitStableRows(page, '#runs-body tr', 2);
     await page.locator('#runs-body tr').filter({ hasText: 'comparison' }).first().getByRole('button', { name: 'View' }).click({ timeout: 60000 });
     await page.waitForSelector('#run-detail-wrap', { state: 'visible', timeout: 15000 }).catch(() => {});
     check(await page.locator('#run-detail-wrap').isVisible(), 'run detail hidden');
@@ -221,6 +245,7 @@ fs.mkdirSync(artifacts, { recursive: true });
       if (replayRows < 3) await page.waitForTimeout(250);
     }
     check(replayRows >= 3, 'replayed run not saved: ' + replayRows);
+    await waitStableRows(page, '#runs-body tr', 3);
     await page.locator('#runs-body tr').filter({ hasText: 'comparison' }).first().getByRole('button', { name: 'View' }).click({ timeout: 60000 });
     await page.waitForTimeout(800);
     await page.waitForFunction(() => document.querySelectorAll('#run-detail-body tr').length === 4, null, { timeout: 15000 }).catch(() => {});
@@ -280,6 +305,17 @@ fs.mkdirSync(artifacts, { recursive: true });
     check(await page.locator('#eda-report').isVisible(), 'explore report link hidden');
     await page.screenshot({ path: path.join(artifacts, 'explore.png'), fullPage: true });
 
+    for (const group of ['sensitivity', 'energy', 'confirmation', 'ablation']) {
+      await page.locator('[data-explore="' + group + '"]').click();
+      const visibleGroups = await page.locator('.explore-group:not([hidden])').count();
+      check(visibleGroups === 1, group + ' visible groups ' + visibleGroups);
+      check(await page.locator('[data-explore-group="' + group + '"]').isVisible(), group + ' group hidden');
+      check((await page.locator('[data-explore="' + group + '"]').getAttribute('aria-pressed')) === 'true', group + ' aria-pressed');
+      check((await page.evaluate(() => location.hash)) === '#explore-' + group, group + ' hash');
+      await page.screenshot({ path: path.join(artifacts, 'explore-' + group + '.png'), fullPage: true });
+    }
+    await page.locator('[data-explore="confirmation"]').click();
+
     check(((await page.locator('#conf-state').textContent()) || '').includes('No confirmation run yet'), 'confirmation empty state');
     await page.fill('#conf-seeds', '1');
     await page.fill('#conf-duration', '1');
@@ -301,6 +337,7 @@ fs.mkdirSync(artifacts, { recursive: true });
     check((await linkStatus('#conf-report')) === 200, 'confirmation report link broken');
     await page.screenshot({ path: path.join(artifacts, 'confirmation.png'), fullPage: true });
 
+    await page.locator('[data-explore="energy"]').click();
     await page.fill('#gly-seeds', '1');
     await page.fill('#gly-duration', '1');
     await page.locator('#gly-form').evaluate((f) => f.requestSubmit());

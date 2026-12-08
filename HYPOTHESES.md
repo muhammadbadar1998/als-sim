@@ -97,3 +97,23 @@ A claim is not reported without naming its row in this table.
 - A claim with a failed confirmation is marked unresolved in RESULTS.md and README, and kept in
   the record. It is not deleted.
 - Presentation copy may use only confirmed claims. Exploratory panels must say so on screen.
+
+## Amendment 2026-12-08: analysis v2 (refinement phase)
+
+Written before any v2 run. This amendment is append-only; nothing above it is rewritten after
+seed 101 was run. v1 stays on record as historical.
+
+- Decisions use Holm-adjusted intervals, not raw intervals with adjusted p. A contrast is
+  supported only when its paired mean difference is positive, its Holm-adjusted p is below 0.05,
+  and its adjusted interval excludes zero. The adjusted interval is the two-sided interval at the
+  per-rank Holm significance alpha / (m - r), where m is the family size and r is the effect rank
+  by p-value (r = 0 for the smallest p); its critical value is the t with two-sided p equal to
+  alpha / (m - r). Every rank except the last is wider than the raw 95% interval; the last rank
+  equals it. Raw p-values and raw intervals are still reported but do not decide anything.
+- Zero-variance contrasts (paired sample SD = 0 across the held-out seeds) are excluded from
+  their Holm family and reported as not applicable. They cannot estimate a difference or a
+  p-value, and they must not consume a family slot.
+- Confirmation v2 uses held-out seeds 201 to 210. The v1 block (101 to 110) remains in RESULTS.md
+  as historical and is not merged into the v2 table. Common seeds still hold within a comparison.
+- The declared families F1, F2, and F3 are unchanged in their contrasts; only the decision rule
+  and the seed block differ between v1 and v2.

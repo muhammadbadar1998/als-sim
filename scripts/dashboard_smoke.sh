@@ -26,7 +26,10 @@ curl -fsS "$BASE/api/calibration" >"$TMP/calibration.json"
 grep -q '"entries"' "$TMP/calibration.json"
 grep -q '"stmn2"' "$TMP/calibration.json"
 grep -q '"source"' "$TMP/calibration.json"
-test "$(grep -o '"key":' "$TMP/calibration.json" | wc -l)" -eq 45
+spec_count="$(grep -o '"key":' "$TMP/params.json" | wc -l)"
+cal_count="$(grep -o '"key":' "$TMP/calibration.json" | wc -l)"
+test "$spec_count" -ge 1
+test "$cal_count" -eq "$spec_count"
 
 echo "runs"
 curl -fsS "$BASE/api/runs" >"$TMP/runs.json"

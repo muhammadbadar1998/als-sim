@@ -138,6 +138,8 @@ type PairedEffect struct {
 	MeanDiff         float64 `json:"mean_diff"`
 	CIDiffLow        float64 `json:"ci95_low"`
 	CIDiffHigh       float64 `json:"ci95_high"`
+	CI95LowAdj       float64 `json:"ci95_low_adj,omitempty"`
+	CI95HighAdj      float64 `json:"ci95_high_adj,omitempty"`
 	PositiveFraction float64 `json:"positive_fraction"`
 	SD               float64 `json:"sd"`
 	PValue           float64 `json:"p_value"`

@@ -39,6 +39,49 @@ func TestHolmAdjustment(t *testing.T) {
 	}
 }
 
+func TestHolmAlphas(t *testing.T) {
+	// Input order {0.04, 0.01, 0.03}: the smallest p (rank 0) is at index 1 and is
+	// tested at 0.05/3, the middle at 0.05/2, the largest at 0.05/1.
+	alphas := HolmAlphas([]float64{0.04, 0.01, 0.03})
+	want := []float64{0.05, 0.05 / 3, 0.05 / 2}
+	for i := range want {
+		if math.Abs(alphas[i]-want[i]) > 1e-12 {
+			t.Fatalf("alpha[%d]: got %v want %v", i, alphas[i], want[i])
+		}
+	}
+	if out := HolmAlphas(nil); len(out) != 0 {
+		t.Fatalf("empty alphas: %v", out)
+	}
+	// Alphas are monotone in the sorted-p order: earlier ranks are stricter.
+	sorted := []float64{0.05 / 3, 0.05 / 2, 0.05}
+	for i := 1; i < len(sorted); i++ {
+		if sorted[i] < sorted[i-1] {
+			t.Fatalf("alphas not monotone: %v", sorted)
+		}
+	}
+}
+
+func TestAdjustedCI(t *testing.T) {
+	// alphaAdj 0.05 reproduces the raw 95% interval: t(0.975, 9) = 2.2622, se =
+	// 0.3162, so the half-width is 0.7155 around mean 1.
+	rawLow, rawHigh := AdjustedCI(1, 1, 10, 0.05)
+	if math.Abs(rawLow-0.2845) > 0.001 || math.Abs(rawHigh-1.7155) > 0.001 {
+		t.Fatalf("raw-equivalent CI: [%v, %v]", rawLow, rawHigh)
+	}
+	// Rank 0 of a two-effect family is tested at alpha 0.025, so its interval is wider.
+	adjLow, adjHigh := AdjustedCI(1, 1, 10, 0.025)
+	if adjLow >= rawLow || adjHigh <= rawHigh {
+		t.Fatalf("adjusted CI not wider than raw: raw [%v, %v] adj [%v, %v]", rawLow, rawHigh, adjLow, adjHigh)
+	}
+	// Degenerate contrasts return a point interval.
+	if lo, hi := AdjustedCI(1, 0, 10, 0.025); lo != 1 || hi != 1 {
+		t.Fatalf("zero-sd CI: [%v, %v]", lo, hi)
+	}
+	if lo, hi := AdjustedCI(1, 1, 1, 0.025); lo != 1 || hi != 1 {
+		t.Fatalf("n<2 CI: [%v, %v]", lo, hi)
+	}
+}
+
 func TestMinimumDetectableDifference(t *testing.T) {
 	// sd=1, n=10: (2.2622 + 0.8834) * sqrt(0.2) = 1.407
 	mde := MinimumDetectableDifference(1, 10)

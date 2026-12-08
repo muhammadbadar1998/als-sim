@@ -396,6 +396,42 @@ var sobolKeys = []string{
 	bio.KeyFusionRate,
 }
 
+var sobolEnergyKeys = []string{
+	bio.KeyPCrShuttle,
+	bio.KeyPCrDiffusion,
+	bio.KeyPCrCapacity,
+	bio.KeyPCrDecay,
+	bio.KeyGlycolysisRate,
+	bio.KeyGlucoseSupply,
+	bio.KeyLactateClearance,
+}
+
+// sobolGroupKeys returns the parameter keys for a Sobol group. Mechanics is the
+// default mechanism set; energy covers the buffer and metabolism parameters; all
+// unions both, deduplicated.
+func sobolGroupKeys(group string) []string {
+	switch group {
+	case "energy":
+		return sobolEnergyKeys
+	case "all":
+		seen := make(map[string]bool, len(sobolKeys)+len(sobolEnergyKeys))
+		out := make([]string, 0, len(sobolKeys)+len(sobolEnergyKeys))
+		for _, key := range sobolKeys {
+			seen[key] = true
+			out = append(out, key)
+		}
+		for _, key := range sobolEnergyKeys {
+			if !seen[key] {
+				seen[key] = true
+				out = append(out, key)
+			}
+		}
+		return out
+	default:
+		return sobolKeys
+	}
+}
+
 // SobolEffect is one variance-based sensitivity index. With repeats above one the
 // headline values are medians across independent shifts, with observed ranges.
 type SobolEffect struct {
@@ -415,6 +451,7 @@ type SobolEffect struct {
 // SobolResult is the Saltelli sampling sensitivity summary.
 type SobolResult struct {
 	Method      string        `json:"method"`
+	Group       string        `json:"group"`
 	BaseSamples int           `json:"base_samples"`
 	Repeats     int           `json:"repeats"`
 	Runs        int           `json:"runs"`
@@ -422,14 +459,15 @@ type SobolResult struct {
 	Effects     []SobolEffect `json:"effects"`
 }
 
-func sobolSpecs() []engine.ParamSpec {
+func sobolSpecs(group string) []engine.ParamSpec {
 	all := sensitivitySpecs()
 	byKey := make(map[string]engine.ParamSpec, len(all))
 	for _, s := range all {
 		byKey[s.Key] = s
 	}
-	out := make([]engine.ParamSpec, 0, len(sobolKeys))
-	for _, key := range sobolKeys {
+	keys := sobolGroupKeys(group)
+	out := make([]engine.ParamSpec, 0, len(keys))
+	for _, key := range keys {
 		if s, ok := byKey[key]; ok {
 			out = append(out, s)
 		}
@@ -437,7 +475,7 @@ func sobolSpecs() []engine.ParamSpec {
 	return out
 }
 
-var haltonPrimes = []int{2, 3, 5, 7, 11, 13, 17, 19}
+var haltonPrimes = []int{2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53}
 
 func halton(index, base int) float64 {
 	f := 1.0
@@ -497,14 +535,15 @@ func sobolIndices(ya, yb []float64, yab [][]float64) (first, total []float64) {
 	return first, total
 }
 
-// SobolRequest builds one Saltelli A/B/AB screen with scrambled Halton points.
+// SobolRequest builds one Saltelli A/B/AB screen over the mechanics parameter set.
 func SobolRequest(baseSamples int, baseSeed int64, durationS float64) DemoRequest {
-	return SobolRequestRepeats(baseSamples, baseSeed, durationS, 1)
+	return SobolRequestRepeats(baseSamples, baseSeed, durationS, 1, "mechanics")
 }
 
-// SobolRequestRepeats builds repeats independent Saltelli screens. Base samples are
-// reduced when the repeat count would exceed the job step cap.
-func SobolRequestRepeats(baseSamples int, baseSeed int64, durationS float64, repeats int) DemoRequest {
+// SobolRequestRepeats builds repeats independent Saltelli screens over the given
+// group. Base samples are reduced when the repeat count would exceed the job step
+// cap.
+func SobolRequestRepeats(baseSamples int, baseSeed int64, durationS float64, repeats int, group string) DemoRequest {
 	if repeats < 1 {
 		repeats = 1
 	}
@@ -526,7 +565,10 @@ func SobolRequestRepeats(baseSamples int, baseSeed int64, durationS float64, rep
 	if durationS > sobolDurationMax {
 		durationS = sobolDurationMax
 	}
-	specs := sobolSpecs()
+	if group != "energy" && group != "all" {
+		group = "mechanics"
+	}
+	specs := sobolSpecs(group)
 	p := len(specs)
 	if p == 0 {
 		return DemoRequest{Label: "sensitivity-sobol"}
@@ -558,7 +600,7 @@ func SobolRequestRepeats(baseSamples int, baseSeed int64, durationS float64, rep
 		rseed := seed + uint64(r+1)*0x9e3779b97f4a7c15
 		a := qmcMatrix(rseed, 1, baseSamples, p, specs)
 		b := qmcMatrix(rseed+0x5f3759df, baseSamples+1, baseSamples, p, specs)
-		tag := "sobol:" + itoa(r) + ":"
+		tag := "sobol:" + group + ":" + itoa(r) + ":"
 		for i := 0; i < baseSamples; i++ {
 			appendSample("Sobol A "+itoa(i+1), tag+"A:"+itoa(i+1), a[i])
 		}
@@ -633,11 +675,11 @@ func sobolRepeats(steps []DemoStep) int {
 	seen := false
 	for _, s := range steps {
 		parts := strings.Split(s.Config, ":")
-		if len(parts) < 3 || parts[0] != "sobol" {
+		if len(parts) < 4 || parts[0] != "sobol" {
 			continue
 		}
 		r := 0
-		for _, ch := range parts[1] {
+		for _, ch := range parts[2] {
 			if ch < '0' || ch > '9' {
 				r = -1
 				break
@@ -658,11 +700,27 @@ func sobolRepeats(steps []DemoStep) int {
 	return maxRepeat + 1
 }
 
+func sobolGroupOf(steps []DemoStep) string {
+	for _, s := range steps {
+		parts := strings.Split(s.Config, ":")
+		if len(parts) < 3 || parts[0] != "sobol" {
+			continue
+		}
+		if parts[1] == "energy" || parts[1] == "all" {
+			return parts[1]
+		}
+		return "mechanics"
+	}
+	return "mechanics"
+}
+
 // SummarizeSobol computes Saltelli first-order and total-effect indices. Multi-repeat
 // screens report the median index across repeats and the observed range.
 func SummarizeSobol(steps []DemoStep, results []DemoResult) SobolResult {
+	group := sobolGroupOf(steps)
 	out := SobolResult{
 		Method:    "Saltelli variance-based Sobol indices with scrambled Halton quasi-random samples",
+		Group:     group,
 		Runs:      len(results),
 		Threshold: sim.SweepDefaultThreshold,
 	}
@@ -672,7 +730,7 @@ func SummarizeSobol(steps []DemoStep, results []DemoResult) SobolResult {
 	if results[0].Threshold > 0 {
 		out.Threshold = results[0].Threshold
 	}
-	specs := sobolSpecs()
+	specs := sobolSpecs(group)
 	p := len(specs)
 	if p == 0 {
 		return out

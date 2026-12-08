@@ -267,8 +267,8 @@ func TestParamsAPI(t *testing.T) {
 	if code := getJSON(t, client, ts.URL+"/api/params", &got); code != http.StatusOK {
 		t.Fatalf("params status: %d", code)
 	}
-	if len(got.Specs) != 45 {
-		t.Fatalf("specs: got %d want 45", len(got.Specs))
+	if len(got.Specs) != len(bio.New().ParamSpecs()) {
+		t.Fatalf("specs: got %d want %d", len(got.Specs), len(bio.New().ParamSpecs()))
 	}
 
 	var applied struct {
@@ -368,7 +368,7 @@ func TestPresetAPI(t *testing.T) {
 	if code := getJSON(t, client, ts.URL+"/api/preset", &preset); code != http.StatusOK {
 		t.Fatalf("preset status: %d", code)
 	}
-	if preset.Version == "" || len(preset.Specs) != 45 {
+	if preset.Version == "" || len(preset.Specs) != len(bio.New().ParamSpecs()) {
 		t.Fatalf("preset payload: %+v", preset)
 	}
 
