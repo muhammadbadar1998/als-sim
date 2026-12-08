@@ -682,3 +682,4 @@ Tier: T2 execution on the existing T3 design.
   starts only after merge and tag.
 - [2026-12-08] [DONE] Gates green: `verify: ok`, `dashboard smoke: ok`, `dashboard uat: ok`,
   `node check: ok`. Docs stale-phrase grep and em-dash grep returned no hits.
+- [DONE] Branch pushed; PR #25 closed as superseded with the porting comment.

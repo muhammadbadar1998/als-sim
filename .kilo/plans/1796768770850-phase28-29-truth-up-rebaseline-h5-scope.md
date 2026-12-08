@@ -349,7 +349,7 @@ Rows start as TODO and must hold observed output before the phase is called done
 | Deliverable | Command | Expected | Observed |
 |---|---|---|---|
 | Main synced | `git rev-parse main origin/main` | same commit after fetch | `b798534` on both after fetch |
-| PR #25 closed | `gh pr view 25 --json state` | `CLOSED` with porting comment | TODO |
+| PR #25 closed | `gh pr view 25 --json state` | `CLOSED` with porting comment | `CLOSED` with porting comment |
 | Frozen model | `bash scripts/golden_check.sh` | ok before runs | `ok` (2.061s) |
 | 9 x 9 x 10 phase map | `POST /api/sweep` with 28.3 body | 810 runs; run id; wall time recorded | 810 runs, 56 s, `sweep-1796769384231764937-sweep-1` |
 | Current comparison | Live key comparison, 10 seeds | 4 scenario means and paired effects recorded; v4 cited for the fifth arm | 9 s, `comparison-1796769780748485452-demo-1`; Healthy 4.504, ALS 0.843, Release 15.669, Dual 17.178 |
