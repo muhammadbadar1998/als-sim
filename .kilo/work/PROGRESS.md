@@ -443,3 +443,15 @@ Tier: T2 execution on the existing T3 design.
 - [NOTE] No commit or Draft PR yet for this branch.
 - [2026-12-07] [DONE] Commit `0d690f9` pushed to `feat/sobol-qmc`. Draft PR:
   https://github.com/muhammadbadar1998/als-sim/pull/15.
+
+## 2026-12-08 Phase 17 Performance Refresh
+
+- [DONE] Re-ran all benchmarks with motors, stress, and fission/fusion enabled, three runs each
+  (two for JSON).
+- [OBSERVED] Medians: `Step800` 20.2 us/op 0 allocs; `Observe800` 5.63 us/op 1 alloc 896 B;
+  `RunCell120s` 198.8 ms/op 120 allocs 136 KB; `KymoFrameJSON` 5.58 us/op; `TelemetryJSON`
+  1.91 us/op.
+- [OBSERVED] 9 x 9 x 10 sweep (810 runs, 120 s, 800 mitochondria) in 48.0 s with four workers,
+  under the 60 s budget.
+- [DONE] README performance table refreshed; older pre-mechanism records retained as history.
+- [NOTE] No code changes in this slice.

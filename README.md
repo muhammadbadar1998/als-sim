@@ -442,34 +442,36 @@ observations are model outputs, not validated biology.
 
 ## Performance and scale
 
-Benchmarks run with Go 1.26.8 on the development machine:
+Benchmarks run with Go 1.26.8 on the development machine (AMD Ryzen 5 8645HS). The table is
+the Phase 17 refresh with motor, stress, and fission/fusion all enabled.
 
 ```bash
-go test ./internal/bio -bench 'BenchmarkStep800|BenchmarkObserve800' -benchmem -run '^$'
-go test ./internal/sim -bench BenchmarkRunCell120s -benchmem -run '^$'
-go test ./internal/dashboard -bench 'BenchmarkKymoFrameJSON|BenchmarkTelemetryJSON' -benchmem -run '^$'
+go test ./internal/bio -bench 'BenchmarkStep800|BenchmarkObserve800' -benchmem -run '^$' -count=3
+go test ./internal/sim -bench BenchmarkRunCell120s -benchmem -run '^$' -count=3
+go test ./internal/dashboard -bench 'BenchmarkKymoFrameJSON|BenchmarkTelemetryJSON' -benchmem -run '^$' -count=2
 ```
 
-| Benchmark | Before | After |
+| Benchmark | Median result | Allocations |
 |---|---|---|
-| `Step800` | 18.68 us/op, 0 allocs | 14.09 us/op, 0 allocs |
-| `Observe800` | 4.45 us/op, 2 allocs, 864 B | 4.32 us/op, 1 alloc, 448 B |
-| `RunCell120s` | 219.1 ms/op, 89 allocs, 86.3 KB | 163.5 ms/op, 88 allocs, 85.9 KB |
-| `KymoFrameJSON` | 5.54 us/op, 2 allocs, 9544 B | 5.33 us/op, 2 allocs, 9544 B |
-| `TelemetryJSON` | 1.75 us/op, 2 allocs, 1008 B | 1.77 us/op, 2 allocs, 1008 B |
+| `Step800` | 20.2 us/op | 0 allocs |
+| `Observe800` | 5.63 us/op | 1 alloc, 896 B |
+| `RunCell120s` | 198.8 ms/op | 120 allocs, 136 KB |
+| `KymoFrameJSON` | 5.58 us/op | 2 allocs, 9544 B |
+| `TelemetryJSON` | 1.91 us/op | 2 allocs, 1184 B |
 
-The optimization removed a duplicate telemetry pass. `bio.Step` used to recompute mean track
-integrity, mean mitochondrial health, and jam density on every tick. `engine.ObserveState` now
-computes them at telemetry boundaries, and the sweep observes once at the end of each run. The
-per-sample jam-density scratch allocation is also gone.
+The earlier optimization removed a duplicate telemetry pass. `bio.Step` used to recompute mean
+track integrity, mean mitochondrial health, and jam density on every tick. `engine.ObserveState`
+now computes them at telemetry boundaries, and the sweep observes once at the end of each run.
+The per-sample jam-density scratch allocation is also gone.
 
-A 9 by 9 grid with 10 replicates (810 runs, 120 s, 800 mitochondria) completed in 40.0 s with four
-workers, under the 60 s scale budget. The sweep exposes progress, an ETA, and cancel for larger
-runs.
+A Phase 17 9 by 9 grid with 10 replicates (810 runs, 120 s, 800 mitochondria) completed in
+48.0 s with four workers, under the 60 s scale budget. This is slower than the pre-mechanism
+40.0 s record, as expected: every tick now runs the motor, stress, and fission/fusion models.
+The sweep exposes progress, an ETA, and cancel for larger runs.
 
-These benchmark numbers were recorded before Phase 12a, 12b, and 12c. The motor, stress, and
-fission/fusion mechanisms add work to every step. The Phase 12c 5 by 5 by 10 validation sweep
-(250 runs) completed in 15.0 s on the same machine with four workers.
+Older records: the pre-mechanism benchmark table and the 40.0 s sweep were recorded before
+Phase 12a, 12b, and 12c. The Phase 12c 5 by 5 by 10 validation sweep (250 runs) completed in
+15.0 s on the same machine.
 
 ## Experiment and program status
 
