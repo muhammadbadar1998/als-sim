@@ -874,6 +874,94 @@ func (s *Server) handleSensitivitySobol(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusAccepted, job.Snapshot())
 }
 
+func (s *Server) handleConfirmation(w http.ResponseWriter, r *http.Request) {
+	raw, err := readAll(r, 1<<20)
+	if err != nil && !errors.Is(err, io.EOF) {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	var req struct {
+		Seeds     int     `json:"seeds"`
+		BaseSeed  int64   `json:"base_seed"`
+		DurationS float64 `json:"duration_s"`
+	}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &req); err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+	}
+	job, err := s.demos.Start(ConfirmationRequest(req.Seeds, req.BaseSeed, req.DurationS))
+	if errors.Is(err, ErrDemoBusy) {
+		writeError(w, http.StatusConflict, err)
+		return
+	}
+	if err != nil {
+		s.log.Warn("confirmation rejected", "component", "demo", "event", "confirmation_reject",
+			"request_id", logging.RequestID(r.Context()), "err", err)
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	s.log.Info("confirmation started", "component", "demo", "event", "confirmation_start",
+		"request_id", logging.RequestID(r.Context()), "demo_id", job.id, "steps", len(job.Snapshot().Steps))
+	writeJSON(w, http.StatusAccepted, job.Snapshot())
+}
+
+func (s *Server) handleConfirmationLatest(w http.ResponseWriter, r *http.Request) {
+	s.handleLatestRunKind(w, r, RunKindConfirmation)
+}
+
+func (s *Server) handleRunConfirmationCSV(w http.ResponseWriter, r *http.Request) {
+	store, ok := s.runStore(w)
+	if !ok {
+		return
+	}
+	rec, err := store.Load(r.PathValue("id"))
+	if errors.Is(err, ErrRunNotFound) {
+		writeError(w, http.StatusNotFound, err)
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	if rec.Kind != RunKindConfirmation || rec.Confirmation == nil {
+		writeError(w, http.StatusConflict, fmt.Errorf("run is not a confirmation"))
+		return
+	}
+	raw, err := ConfirmationCSV(*rec.Confirmation)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", rec.ID+"-confirmation.csv"))
+	_, _ = w.Write(raw)
+}
+
+func (s *Server) handleRunConfirmationReport(w http.ResponseWriter, r *http.Request) {
+	store, ok := s.runStore(w)
+	if !ok {
+		return
+	}
+	rec, err := store.Load(r.PathValue("id"))
+	if errors.Is(err, ErrRunNotFound) {
+		writeError(w, http.StatusNotFound, err)
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	if rec.Kind != RunKindConfirmation || rec.Confirmation == nil {
+		writeError(w, http.StatusConflict, fmt.Errorf("run is not a confirmation"))
+		return
+	}
+	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", rec.ID+"-confirmation.md"))
+	_, _ = w.Write([]byte(ConfirmationReport(*rec.Confirmation)))
+}
+
 func (s *Server) handlePCrGrid(w http.ResponseWriter, r *http.Request) {
 	raw, err := readAll(r, 1<<20)
 	if err != nil && !errors.Is(err, io.EOF) {

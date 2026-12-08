@@ -195,4 +195,32 @@ done
 test "$horizon_done" -eq 1
 grep -q '"horizon"' "$TMP/horizon-status.json"
 
+echo "confirmation"
+curl -fsS -X POST "$BASE/api/eda/confirmation" \
+  -H 'Content-Type: application/json' \
+  -d '{"seeds":1,"base_seed":101,"duration_s":1}' >"$TMP/conf.json"
+CONF_ID="$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$TMP/conf.json")"
+test -n "$CONF_ID"
+conf_done=0
+for _ in $(seq 1 120); do
+  curl -fsS "$BASE/api/demo/$CONF_ID" >"$TMP/conf-status.json"
+  if grep -q '"status":"done"' "$TMP/conf-status.json"; then conf_done=1; break; fi
+  sleep 0.5
+done
+test "$conf_done" -eq 1
+grep -q '"confirmation"' "$TMP/conf-status.json"
+grep -q '"decisions"' "$TMP/conf-status.json"
+conf_run_id=""
+for _ in $(seq 1 40); do
+  if curl -fsS "$BASE/api/eda/confirmation/latest" >"$TMP/conf-latest.json"; then
+    conf_run_id="$(grep -o '"id":"[^"]*"' "$TMP/conf-latest.json" | head -n 1 | sed 's/"id":"//;s/"//')"
+    if [ -n "$conf_run_id" ]; then break; fi
+  fi
+  sleep 0.5
+done
+test -n "$conf_run_id"
+grep -q '"kind":"confirmation"' "$TMP/conf-latest.json"
+curl -fsS "$BASE/api/runs/$conf_run_id/confirmation.csv" >"$TMP/conf.csv"
+head -n 1 "$TMP/conf.csv" | grep -q 'family,effect,n,mean_diff'
+
 echo "dashboard smoke: ok"

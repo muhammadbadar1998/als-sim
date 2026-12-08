@@ -1,0 +1,439 @@
+package dashboard
+
+import (
+	"bytes"
+	"encoding/csv"
+	"fmt"
+	"math"
+	"sort"
+	"strings"
+
+	"github.com/muhammadbadar1998/als-sim/internal/bio"
+	"github.com/muhammadbadar1998/als-sim/internal/engine"
+	"github.com/muhammadbadar1998/als-sim/internal/sim"
+)
+
+const (
+	confirmationLabel   = "confirmation"
+	confirmationSeeds   = 10
+	confirmationBase    = 101
+	confirmationMaxSeed = 10
+	confirmationDurMax  = 600.0
+)
+
+var confirmationScenarios = []GridScenario{
+	{Key: "baseline", Label: "Healthy"},
+	{Key: "stmn2-loss-snph-brake", Label: "ALS-like"},
+	{Key: "stmn2-loss-snph-release", Label: "Release the brake"},
+	{Key: "dual-rescue", Label: "Dual rescue"},
+}
+
+var confirmationRates = []float64{0.2, 0.5}
+
+// ConfirmationGroup is one scenario group in the confirmation run.
+type ConfirmationGroup struct {
+	Key     string        `json:"key"`
+	Label   string        `json:"label"`
+	Stats   sim.CellStats `json:"stats"`
+	ATP     EDAQuantiles  `json:"distal_atp_quantiles"`
+	Verdict string        `json:"verdict"`
+}
+
+// ConfirmationDecision records a pre-registered decision outcome.
+type ConfirmationDecision struct {
+	ID      string `json:"id"`
+	Claim   string `json:"claim"`
+	Outcome string `json:"outcome"`
+	Reason  string `json:"reason"`
+}
+
+// ConfirmationResult is the held-out confirmation summary.
+type ConfirmationResult struct {
+	Seeds     int                    `json:"seeds"`
+	Runs      int                    `json:"runs"`
+	Threshold float64                `json:"threshold"`
+	Groups    []ConfirmationGroup    `json:"groups"`
+	Horizon   []HorizonCell          `json:"horizon_cells"`
+	Grid      []PCrGridCell          `json:"grid_cells"`
+	Effects   []PairedEffect         `json:"effects"`
+	Decisions []ConfirmationDecision `json:"decisions"`
+	MDE       []FamilyMDE            `json:"mde"`
+}
+
+// FamilyMDE records the minimum detectable difference per declared family.
+type FamilyMDE struct {
+	Family string  `json:"family"`
+	N      int     `json:"n"`
+	MaxSD  float64 `json:"max_sd"`
+	MDE    float64 `json:"mde"`
+}
+
+// ConfirmationRequest builds the held-out confirmation run on seeds 101 to 110.
+func ConfirmationRequest(seeds int, baseSeed int64, durationS float64) DemoRequest {
+	if seeds < 1 {
+		seeds = 1
+	}
+	if seeds > confirmationMaxSeed {
+		seeds = confirmationMaxSeed
+	}
+	if baseSeed <= 0 {
+		baseSeed = confirmationBase
+	}
+	if durationS <= 0 {
+		durationS = 120
+	}
+	if durationS > confirmationDurMax {
+		durationS = durationDur(durationS)
+	}
+	steps := make([]DemoStep, 0, len(confirmationScenarios)*seeds+len(horizonLengths)*len(horizonBuffers)*seeds+len(confirmationScenarios)*len(confirmationRates)*seeds)
+	for _, sc := range confirmationScenarios {
+		for k := 0; k < seeds; k++ {
+			steps = append(steps, DemoStep{
+				Label: sc.Label, Preset: sc.Key, Seed: baseSeed + int64(k), DurationS: durationS, Pace: 0,
+				Config: "conf:scenario:" + sc.Key,
+			})
+		}
+	}
+	for _, length := range horizonLengths {
+		for _, buffer := range horizonBuffers {
+			for k := 0; k < seeds; k++ {
+				steps = append(steps, DemoStep{
+					Label: "Parking desert " + buffer.Label, Preset: "baseline", Seed: baseSeed + int64(k), DurationS: durationS, Pace: 0,
+					Config: fmt.Sprintf("conf:horizon:len=%g:buffer=%s", length, buffer.Key),
+					Overrides: engine.Params{
+						bio.KeyAxonLength:     length,
+						bio.KeyDemandStopProb: 0.30,
+						bio.KeyDemandZoneUM:   100,
+						bio.KeyPCrShuttle:     buffer.Shuttle,
+						bio.KeyPCrCapacity:    buffer.Capacity,
+						bio.KeyPCrDecay:       0.01,
+					},
+				})
+			}
+		}
+	}
+	for _, sc := range pcrGridScenarios {
+		for _, rate := range confirmationRates {
+			for k := 0; k < seeds; k++ {
+				steps = append(steps, DemoStep{
+					Label: sc.Label, Preset: sc.Key, Seed: baseSeed + int64(k), DurationS: durationS, Pace: 0,
+					Config: fmt.Sprintf("conf:grid:cap=30:rate=%g:scenario=%s", rate, sc.Key),
+					Overrides: engine.Params{
+						bio.KeyPCrCapacity: 30,
+						bio.KeyPCrShuttle:  rate,
+					},
+				})
+			}
+		}
+	}
+	return DemoRequest{Label: confirmationLabel, Steps: steps}
+}
+
+func durationDur(d float64) float64 {
+	if d > confirmationDurMax {
+		return confirmationDurMax
+	}
+	return d
+}
+
+func confirmationNMJ() float64 { return sim.SweepDefaultNMJThreshold }
+
+func confirmationStats(group []DemoResult, threshold float64) (sim.CellStats, EDAQuantiles) {
+	samples := make([]sim.Sample, len(group))
+	atp := make([]float64, len(group))
+	for i, r := range group {
+		samples[i] = demoResultSample(r)
+		atp[i] = r.DistalATP
+	}
+	return sim.SummarizeSamples(samples, threshold, confirmationNMJ()), Quantiles(atp)
+}
+
+func confirmationVerdict(stats sim.CellStats, threshold float64) string {
+	if stats.N > 0 && stats.DistalATPMean >= threshold && stats.NMJHealthMean >= confirmationNMJ() {
+		return "Survives"
+	}
+	return "Collapse"
+}
+
+func groupByConfig(steps []DemoStep, results []DemoResult, prefix string) map[string][]DemoResult {
+	out := make(map[string][]DemoResult)
+	n := len(steps)
+	if len(results) < n {
+		n = len(results)
+	}
+	for i := 0; i < n; i++ {
+		if strings.HasPrefix(steps[i].Config, prefix) {
+			out[steps[i].Config] = append(out[steps[i].Config], results[i])
+		}
+	}
+	for key := range out {
+		sort.Slice(out[key], func(i, j int) bool { return out[key][i].Seed < out[key][j].Seed })
+	}
+	return out
+}
+
+// SummarizeConfirmation applies the pre-registered families and decisions.
+func SummarizeConfirmation(steps []DemoStep, results []DemoResult) ConfirmationResult {
+	out := ConfirmationResult{Runs: len(results), Threshold: sim.SweepDefaultThreshold}
+	if len(results) == 0 {
+		return out
+	}
+	if results[0].Threshold > 0 {
+		out.Threshold = results[0].Threshold
+	}
+	threshold := out.Threshold
+
+	groups := groupByConfig(steps, results, "conf:scenario:")
+	for _, sc := range confirmationScenarios {
+		group := groups["conf:scenario:"+sc.Key]
+		if len(group) == 0 {
+			continue
+		}
+		stats, atp := confirmationStats(group, threshold)
+		out.Groups = append(out.Groups, ConfirmationGroup{Key: sc.Key, Label: sc.Label, Stats: stats, ATP: atp, Verdict: confirmationVerdict(stats, threshold)})
+	}
+
+	horizonGroups := groupByConfig(steps, results, "conf:horizon:")
+	for _, length := range horizonLengths {
+		for _, buffer := range horizonBuffers {
+			key := fmt.Sprintf("conf:horizon:len=%g:buffer=%s", length, buffer.Key)
+			group := horizonGroups[key]
+			if len(group) == 0 {
+				continue
+			}
+			stats, atp := confirmationStats(group, threshold)
+			out.Horizon = append(out.Horizon, HorizonCell{LengthUM: length, Buffer: buffer.Key, BufferLabel: buffer.Label, Stats: stats, ATP: atp, Verdict: confirmationVerdict(stats, threshold)})
+		}
+	}
+
+	gridGroups := groupByConfig(steps, results, "conf:grid:")
+	for _, sc := range pcrGridScenarios {
+		for _, rate := range confirmationRates {
+			key := fmt.Sprintf("conf:grid:cap=30:rate=%g:scenario=%s", rate, sc.Key)
+			group := gridGroups[key]
+			if len(group) == 0 {
+				continue
+			}
+			stats, atp := confirmationStats(group, threshold)
+			out.Grid = append(out.Grid, PCrGridCell{Capacity: 30, ShuttleRate: rate, Scenario: sc.Key, ScenarioLabel: sc.Label, Stats: stats, ATP: atp, Verdict: confirmationVerdict(stats, threshold)})
+		}
+	}
+
+	// F1 scenario effects.
+	f1 := make([]PairedEffect, 0, 3)
+	als := groups["conf:scenario:stmn2-loss-snph-brake"]
+	release := groups["conf:scenario:stmn2-loss-snph-release"]
+	dual := groups["conf:scenario:dual-rescue"]
+	addEffect := func(label string, a, b []DemoResult) {
+		if len(a) == 0 || len(b) == 0 {
+			return
+		}
+		as := make([]sim.Sample, len(a))
+		bs := make([]sim.Sample, len(b))
+		for i := range a {
+			as[i] = demoResultSample(a[i])
+		}
+		for i := range b {
+			bs[i] = demoResultSample(b[i])
+		}
+		st := sim.PairedDiff(as, bs)
+		f1 = append(f1, PairedEffect{Label: label, N: st.N, MeanDiff: st.MeanDiff, SD: st.SD, CIDiffLow: st.CIDiffLow, CIDiffHigh: st.CIDiffHigh, PositiveFraction: st.PositiveFraction, PValue: st.PValue})
+	}
+	addEffect("Release minus ALS-like", release, als)
+	addEffect("Dual rescue minus ALS-like", dual, als)
+	addEffect("Dual rescue minus Release", dual, release)
+	out.Effects = append(out.Effects, applyHolm("F1 scenario effects", f1)...)
+
+	// F2 horizon supply effects, paired by seed.
+	f2 := make([]PairedEffect, 0, 3)
+	for _, length := range horizonLengths {
+		pcr := horizonGroups[fmt.Sprintf("conf:horizon:len=%g:buffer=finite-pcr", length)]
+		atpOnly := horizonGroups[fmt.Sprintf("conf:horizon:len=%g:buffer=atp-only", length)]
+		addEffectPair(&f2, fmt.Sprintf("Finite PCr minus ATP only at %g um", length), pcr, atpOnly)
+	}
+	out.Effects = append(out.Effects, applyHolm("F2 horizon supply", f2)...)
+
+	// F3 grid effects, paired by seed.
+	f3 := make([]PairedEffect, 0, 3)
+	for _, sc := range pcrGridScenarios {
+		hi := gridGroups[fmt.Sprintf("conf:grid:cap=30:rate=0.5:scenario=%s", sc.Key)]
+		lo := gridGroups[fmt.Sprintf("conf:grid:cap=30:rate=0.2:scenario=%s", sc.Key)]
+		addEffectPair(&f3, "Shuttle 0.5 minus 0.2, "+sc.Label, hi, lo)
+	}
+	out.Effects = append(out.Effects, applyHolm("F3 grid shuttle", f3)...)
+
+	out.Decisions = confirmationDecisions(out.Effects, out.Groups, out.Horizon, threshold)
+	out.MDE = confirmationMDE(out.Effects)
+	if len(out.Groups) > 0 && out.Groups[0].Stats.N > 0 {
+		out.Seeds = out.Groups[0].Stats.N
+	}
+	return out
+}
+
+func addEffectPair(dst *[]PairedEffect, label string, a, b []DemoResult) {
+	if len(a) == 0 || len(b) == 0 {
+		return
+	}
+	as := make([]sim.Sample, len(a))
+	bs := make([]sim.Sample, len(b))
+	for i := range a {
+		as[i] = demoResultSample(a[i])
+	}
+	for i := range b {
+		bs[i] = demoResultSample(b[i])
+	}
+	st := sim.PairedDiff(as, bs)
+	*dst = append(*dst, PairedEffect{Label: label, N: st.N, MeanDiff: st.MeanDiff, SD: st.SD, CIDiffLow: st.CIDiffLow, CIDiffHigh: st.CIDiffHigh, PositiveFraction: st.PositiveFraction, PValue: st.PValue})
+}
+
+func applyHolm(family string, effects []PairedEffect) []PairedEffect {
+	if len(effects) == 0 {
+		return effects
+	}
+	p := make([]float64, len(effects))
+	for i, e := range effects {
+		p[i] = e.PValue
+	}
+	adj := sim.HolmAdjust(p)
+	for i := range effects {
+		effects[i].PAdjusted = adj[i]
+		effects[i].Family = family
+	}
+	return effects
+}
+
+func findEffect(effects []PairedEffect, label string) (PairedEffect, bool) {
+	for _, e := range effects {
+		if e.Label == label {
+			return e, true
+		}
+	}
+	return PairedEffect{}, false
+}
+
+func confirmationDecisions(effects []PairedEffect, groups []ConfirmationGroup, horizon []HorizonCell, threshold float64) []ConfirmationDecision {
+	out := make([]ConfirmationDecision, 0, 3)
+	positive := func(label string) (bool, string) {
+		e, ok := findEffect(effects, label)
+		if !ok {
+			return false, "effect missing"
+		}
+		if e.MeanDiff > 0 && e.PAdjusted < 0.05 && e.CIDiffLow > 0 {
+			return true, "positive, Holm-adjusted p below 0.05, interval excludes zero"
+		}
+		return false, fmt.Sprintf("diff %+.3f, adjusted p %.4f, interval [%.3f, %.3f]", e.MeanDiff, e.PAdjusted, e.CIDiffLow, e.CIDiffHigh)
+	}
+	h1a, reasonA := positive("Dual rescue minus ALS-like")
+	h1b, reasonB := positive("Dual rescue minus Release")
+	if h1a && h1b {
+		out = append(out, ConfirmationDecision{ID: "H1", Claim: "Combination beats either single intervention", Outcome: "supported", Reason: reasonA + "; " + reasonB})
+	} else {
+		out = append(out, ConfirmationDecision{ID: "H1", Claim: "Combination beats either single intervention", Outcome: "unresolved", Reason: reasonA + "; " + reasonB})
+	}
+
+	h2ok := true
+	h2reason := []string{}
+	for _, length := range []float64{2000, 3000} {
+		atpMean, pcrMean := math.NaN(), math.NaN()
+		for _, c := range horizon {
+			if c.LengthUM == length && c.Buffer == "atp-only" {
+				atpMean = c.Stats.DistalATPMean
+			}
+			if c.LengthUM == length && c.Buffer == "finite-pcr" {
+				pcrMean = c.Stats.DistalATPMean
+			}
+		}
+		if math.IsNaN(atpMean) || math.IsNaN(pcrMean) || atpMean >= threshold || pcrMean < threshold {
+			h2ok = false
+		}
+		h2reason = append(h2reason, fmt.Sprintf("%g um: ATP-only %.2f, PCr %.2f", length, atpMean, pcrMean))
+	}
+	okEff, reasonEff := positive("Finite PCr minus ATP only at 3000 um")
+	if h2ok && okEff {
+		out = append(out, ConfirmationDecision{ID: "H2", Claim: "Finite PCr rescues long axons", Outcome: "supported", Reason: strings.Join(h2reason, "; ") + "; " + reasonEff})
+	} else {
+		out = append(out, ConfirmationDecision{ID: "H2", Claim: "Finite PCr rescues long axons", Outcome: "unresolved", Reason: strings.Join(h2reason, "; ") + "; " + reasonEff})
+	}
+
+	h3ok, h3reason := positive("Shuttle 0.5 minus 0.2, ALS-like")
+	if h3ok {
+		out = append(out, ConfirmationDecision{ID: "H3", Claim: "Shuttle rate helps impaired transport", Outcome: "supported", Reason: h3reason})
+	} else {
+		out = append(out, ConfirmationDecision{ID: "H3", Claim: "Shuttle rate helps impaired transport", Outcome: "unresolved", Reason: h3reason})
+	}
+	return out
+}
+
+func confirmationMDE(effects []PairedEffect) []FamilyMDE {
+	families := make(map[string][]PairedEffect)
+	order := []string{}
+	for _, e := range effects {
+		if _, ok := families[e.Family]; !ok {
+			order = append(order, e.Family)
+		}
+		families[e.Family] = append(families[e.Family], e)
+	}
+	out := make([]FamilyMDE, 0, len(order))
+	for _, fam := range order {
+		maxSD := 0.0
+		n := 0
+		for _, e := range families[fam] {
+			if e.N > n {
+				n = e.N
+			}
+			if e.SD > maxSD {
+				maxSD = e.SD
+			}
+		}
+		out = append(out, FamilyMDE{Family: fam, N: n, MaxSD: maxSD, MDE: sim.MinimumDetectableDifference(maxSD, n)})
+	}
+	return out
+}
+
+// ConfirmationCSV returns one row per effect with adjusted p-values.
+func ConfirmationCSV(res ConfirmationResult) ([]byte, error) {
+	var buf bytes.Buffer
+	w := csv.NewWriter(&buf)
+	if err := w.Write([]string{"family", "effect", "n", "mean_diff", "ci95_low", "ci95_high", "positive_fraction", "p_value", "p_adjusted"}); err != nil {
+		return nil, err
+	}
+	for _, e := range res.Effects {
+		pRaw, pAdj := csvFloat(e.PValue), csvFloat(e.PAdjusted)
+		if e.SD == 0 {
+			pRaw, pAdj = "n/a", "n/a"
+		}
+		if err := w.Write([]string{
+			e.Family, e.Label, fmt.Sprint(e.N), csvFloat(e.MeanDiff), csvFloat(e.CIDiffLow),
+			csvFloat(e.CIDiffHigh), csvFloat(e.PositiveFraction), pRaw, pAdj,
+		}); err != nil {
+			return nil, err
+		}
+	}
+	w.Flush()
+	return buf.Bytes(), w.Error()
+}
+
+// ConfirmationReport returns the Markdown confirmation export.
+func ConfirmationReport(res ConfirmationResult) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "# ALS Axon Lab confirmation report\n\n")
+	fmt.Fprintf(&b, "Held-out seeds 101 to 110. %d runs, %d seeds per cell. Model observations, not validated biology.\n\n", res.Runs, res.Seeds)
+	b.WriteString("## Decisions\n\n| ID | Claim | Outcome | Reason |\n|---|---|---|---|\n")
+	for _, d := range res.Decisions {
+		fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", d.ID, d.Claim, d.Outcome, d.Reason)
+	}
+	b.WriteString("\n## Effects\n\n| Family | Effect | n | Mean diff | 95% CI | p | p adjusted |\n|---|---|---:|---:|---|---:|---:|\n")
+	for _, e := range res.Effects {
+		if e.SD == 0 {
+			fmt.Fprintf(&b, "| %s | %s | %d | %+.3f | [%+.3f, %+.3f] | n/a | n/a |\n", e.Family, e.Label, e.N, e.MeanDiff, e.CIDiffLow, e.CIDiffHigh)
+			continue
+		}
+		fmt.Fprintf(&b, "| %s | %s | %d | %+.3f | [%+.3f, %+.3f] | %.4f | %.4f |\n", e.Family, e.Label, e.N, e.MeanDiff, e.CIDiffLow, e.CIDiffHigh, e.PValue, e.PAdjusted)
+	}
+	b.WriteString("\n## Minimum detectable difference\n\n| Family | n | Max SD | MDE |\n|---|---:|---:|---:|\n")
+	for _, m := range res.MDE {
+		fmt.Fprintf(&b, "| %s | %d | %.3f | %.3f |\n", m.Family, m.N, m.MaxSD, m.MDE)
+	}
+	b.WriteString("\n## Limitations\n\n- Proxy parameters, one-dimensional geometry, ten seeds per cell.\n- Confirmation guards against seed selection, not model misspecification.\n- A failed decision is reported, not hidden.\n")
+	return b.String()
+}

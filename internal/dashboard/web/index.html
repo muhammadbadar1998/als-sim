@@ -59,6 +59,7 @@
           <div class="demo-step" data-step="2"><span class="step-num">3</span><span>Release the brake</span></div>
           <div class="demo-step" data-step="3"><span class="step-num">4</span><span>Dual rescue</span></div>
         </div>
+        <p class="demo-evidence" id="demo-evidence">Run key comparison to fill the evidence line.</p>
         <p class="demo-narration" id="demo-narration">Step 1: healthy tracks and a moderate SNPH brake. Baseline for the goal test. Watch distal ATP stay above the survival threshold.</p>
 
         <div class="btnrow">
@@ -129,7 +130,7 @@
 
       <div class="grid two">
         <figure class="panel">
-          <figcaption>Axon lanes and cargo <span class="hint">track integrity shades, cargo state overlays</span></figcaption>
+          <figcaption>Axon lanes and cargo <span class="hint">x: axon position (um), y: time (s). Track integrity shades, cargo state overlays.</span></figcaption>
           <canvas id="axon" width="1000" height="160" aria-label="Current axon frame by lane and bin"></canvas>
           <div class="legend">
             <span><i class="swatch s-anterograde"></i>Anterograde</span>
@@ -442,6 +443,48 @@
 
       <div class="panel">
         <div class="panel-head">
+          <h2>Held-out confirmation</h2>
+          <span class="hint">Seeds 101 to 110, Holm adjusted.</span>
+        </div>
+        <p class="hint">Runs the pre-registered families on held-out seeds. Decisions follow <code>HYPOTHESES.md</code>. This panel is the only confirmatory view; every other panel is exploratory.</p>
+        <form id="conf-form" class="formgrid">
+          <label for="conf-seeds">Seeds per cell<input id="conf-seeds" type="number" min="1" max="10" step="1" value="10"></label>
+          <label for="conf-duration">Duration (s)<input id="conf-duration" type="number" min="1" max="600" step="1" value="120"></label>
+          <label for="conf-seed">First held-out seed<input id="conf-seed" type="number" min="101" step="1" value="101"></label>
+          <button id="btn-conf-start" class="btn primary span-all" type="submit">Run confirmation</button>
+        </form>
+        <p class="status-line" id="conf-state" aria-live="polite">No confirmation run yet.</p>
+        <div class="progresswrap">
+          <progress id="conf-progress" value="0" max="1" aria-label="Confirmation progress"></progress>
+          <span class="hint" id="conf-progress-label">idle</span>
+        </div>
+        <div class="btnrow">
+          <button id="btn-conf-cancel" class="btn danger" type="button" hidden>Cancel confirmation</button>
+          <a id="conf-csv" class="btn" href="#" hidden>Download confirmation CSV</a>
+          <a id="conf-report" class="btn" href="#" hidden>Download confirmation report</a>
+        </div>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">ID</th><th scope="col">Claim</th><th scope="col">Outcome</th><th scope="col">Reason</th></tr></thead>
+            <tbody id="conf-decision-body"></tbody>
+          </table>
+        </div>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">Family</th><th scope="col">Effect</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">95% CI</th><th scope="col">p</th><th scope="col">p adjusted</th></tr></thead>
+            <tbody id="conf-effect-body"></tbody>
+          </table>
+        </div>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">Family</th><th scope="col">n</th><th scope="col">Max SD</th><th scope="col">Minimum detectable difference</th></tr></thead>
+            <tbody id="conf-mde-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
           <h2>Phosphocreatine grid</h2>
           <span class="hint">Capacity by shuttle rate, with intervals.</span>
         </div>
@@ -558,6 +601,23 @@
 
     <section class="tabpanel hidden" id="tab-about" role="tabpanel" aria-labelledby="tab-about-btn">
       <div class="panel">
+        <div class="btnrow" role="group" aria-label="About reading level">
+          <button id="about-lay" class="btn" type="button" aria-pressed="true">Plain language</button>
+          <button id="about-expert" class="btn" type="button" aria-pressed="false">Technical</button>
+        </div>
+        <div id="about-lay-copy">
+          <h2>What this app shows, in plain language</h2>
+          <p>A nerve cell has a very long cable. The far end, where it talks to muscle, needs energy all the time. Batteries called mitochondria have to be carried down the cable and parked near that far end. This app simulates that cable, the carrying motors, and the parking brake.</p>
+          <p>It asks one question: if the cable is damaged and the parking brake is stuck, does fixing both together work better than fixing either one alone? The answer on screen is computed by the simulation, not written by hand.</p>
+        </div>
+        <div id="about-expert-copy" hidden>
+          <h2>What this app shows, technically</h2>
+          <p>A deterministic, seeded mesoscale model of fast axonal transport in a one-dimensional multi-lane microtubule domain, with per-bin ATP and stress fields, mobile mitochondria with health, size, fission, and fusion, explicit motor kinetics, and SNPH anchoring. The primary readout is distal NMJ ATP at 120 s against a 1.50 ATP survival threshold and a 0.50 NMJ health gate.</p>
+          <p>The core test is a 2x2 intervention logic: STMN2-mediated track repair and SNPH-mediated brake release, singly and combined. Paired seed differences, bootstrap boundary intervals, and Holm-adjusted confirmation tests carry the inferential load.</p>
+        </div>
+      </div>
+
+      <div class="panel" id="about-details">
         <h2>What this app shows</h2>
         <p>ALS Axon Lab is a deterministic simulator of fast axonal transport in a single motor neuron, built to test one question: when microtubule repair (STMN2) and mitochondrial anchoring (SNPH) both change, does the combination beat either change alone for energy delivery at the distal neuromuscular junction?</p>
         <p>It is a mesoscale model, not a clinical tool. Every number on screen comes from the engine, the sweep runner, or the work trackers. Nothing is mocked or prewritten.</p>

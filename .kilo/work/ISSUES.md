@@ -161,3 +161,10 @@
 - [2026-12-08] [RESOLVED] **Horizon vs axon length.** ATP-only collapses at 2000 and 3000 um;
   finite PCr survives. Crossover between 1 and 2 mm. Recorded in `RESULTS.md`.
 - [OPEN] **Phase 19 PR.** Branch `feat/pcr-grid` ready; needs commit and Draft PR.
+- [2026-12-08] [NOTE] **H3 unresolved on held-out seeds.** Shuttle 0.2 to 0.5 changes ALS-like
+  distal ATP by +0.009 (adjusted p 1.0), inside the 0.092 MDE. Treat as exploratory.
+- [2026-12-08] [NOTE] **Release-only did not replicate.** Confirmation release minus ALS-like is
+  -0.152 ATP. Do not present release alone as beneficial.
+- [2026-12-08] [DONE] **Phase 20 implementation.** Confirmation, Holm, MDE, METHODS, evidence
+  lines, About toggle, UAT gates. No PR yet.
+- [OPEN] **Phase 21 planning.** Glycolysis and lactate per the roadmap plan.
