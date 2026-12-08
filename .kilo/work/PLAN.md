@@ -519,3 +519,4 @@ Verification ledger:
 - [DONE] GitHub Actions CI workflow (verify plus probe); un-runnable here, local gates green.
 - [DONE] README, OPTIMIZATIONS, and work trackers updated.
 - [OPEN] Phase 27 commit, push, and Draft PR; merge order #28, #29, #30.
+- [CORRECTED 2026-12-08] CI is green on PR #30; the earlier un-runnable note is superseded.

@@ -99,3 +99,5 @@
   commit, and date.
 - [DONE] CI workflow runs `verify.sh` plus the probe suite. GitHub Actions is un-runnable in this
   environment; the local gates are green.
+- [CORRECTED 2026-12-08] CI is green on PR #30. Both `verify` jobs passed (2m26s and 2m35s), and
+  GitGuardian passed. The earlier un-runnable note is superseded.

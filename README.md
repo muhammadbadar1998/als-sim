@@ -660,8 +660,8 @@ console errors and writes screenshots to `output/uat/`.
 
 Benchmarks are not part of the default gate. Run them with the commands in the performance section.
 `.github/workflows/ci.yml` runs the same verify script plus the probe behavioral suite on push and
-pull request. GitHub Actions could not be executed in this environment, so the workflow is marked
-un-runnable here rather than claimed green.
+pull request. It ran green on PR #30: both `verify` jobs passed (2m26s and 2m35s), and the
+GitGuardian check passed.
 
 ## Architecture
 

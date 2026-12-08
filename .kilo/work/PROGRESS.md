@@ -656,3 +656,5 @@ Tier: T2 execution on the existing T3 design.
 - [DONE] CI workflow; YAML validated. GitHub Actions is un-runnable here.
 - [DONE] README performance/build/verify sections and work trackers updated.
 - [OPEN] Phase 27 commit, push, Draft PR.
+- [CORRECTED 2026-12-08] CI is green on PR #30 (verify 2m26s and 2m35s, GitGuardian pass). The
+  earlier un-runnable note is superseded.
