@@ -150,3 +150,25 @@ Append-only. Written after the calibration gate, before the branch ships.
   pre-fix model and stay on record as historical; they are not used for current claims.
 - The STMN2 x SNPH hypothesis question remains testable through relative sweep differences; this
   amendment does not change the decision rules from the analysis-v2 amendment.
+
+## Amendment 2026-12-08: confirmation v3 on the corrected model
+
+Append-only. Written before any v3 run. The corrected engine (velocity de-compounding, load-gated
+breakage, activity-dependent transport, calibration audit) makes the pre-fix v1/v2 confirmation
+families historical; v3 is the only current-claims source.
+
+- Confirmation v3 uses held-out seeds 301 to 310. No parameter, default, or analysis choice may be
+  changed after seeing them.
+- The declared families F1, F2, and F3 and their exact contrasts are unchanged from the Phase 20
+  table. The decision rules are the analysis-v2 rules: a contrast is supported when the paired
+  mean difference is positive, the Holm-adjusted p is below 0.05, and the adjusted interval
+  excludes zero; zero-variance contrasts are excluded from their family and reported as not
+  applicable.
+- Type-I budget: alpha 0.05 per family (Holm within family). Type-II: the MDE is reported per
+  family with n = 10; a contrast inside its MDE is recorded as unresolved, not as evidence of
+  absence.
+- Corroborative statistics are added but never decide: Cohen's d per contrast and a seeded
+  bootstrap 95% CI (10 000 resamples) on the paired differences.
+- A decision log is recorded before the run: rule, seed block, thresholds, families, and each
+  decision with its evidence. The v3 outcomes in RESULTS.md are flagged as the current claims;
+  v1 and v2 stay on record as historical and are never merged with v3.
