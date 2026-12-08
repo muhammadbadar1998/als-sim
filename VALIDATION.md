@@ -345,6 +345,30 @@ several totals share interaction variance. Treat Sobol here as a prioritization 
 calibration, not as a precise variance apportionment. The next rigor iteration should use
 quasi-random Sobol sequences and larger base samples.
 
+## Revised quasi-random Sobol screen
+
+The Sobol sampler was revised from independent LHS matrices to scrambled Halton
+quasi-random points. The estimator was rechecked with a dominant-variable regression test.
+A 64-base-sample screen completed 640 runs in 150.3 s using the Healthy preset.
+
+| Rank | Parameter | Evidence class | First order | Total effect |
+|---:|---|---|---:|---:|
+| 1 | `track_catastrophe` | `reference_informed` | +0.100 | +0.665 |
+| 2 | `track_repair` | `reference_informed` | -0.261 | +0.623 |
+| 3 | `fusion_rate` | `reference_informed` | -0.114 | +0.309 |
+| 4 | `fission_rate` | `reference_informed` | -0.113 | +0.249 |
+| 5 | `stmn2` | `model_proxy` | -0.113 | +0.225 |
+| 6 | `snph_anchor` | `model_proxy` | +0.719 | +0.195 |
+| 7 | `snph_release` | `model_proxy` | -0.055 | +0.116 |
+| 8 | `stress_production` | `model_proxy` | +0.128 | +0.031 |
+
+First-order indices sum to 0.292, lower than the LHS screen, and several first-order
+estimates are negative. The total-effect ranking is therefore still a prioritization
+screen, not a precise apportionment. It does shift the emphasis toward the track and
+fission/fusion pathway: the top four total effects are all `reference_informed` parameters.
+The next rigor iteration should repeat the screen with independent shifts and larger base
+samples before using Sobol totals to rank mechanisms.
+
 ## Bootstrap phase-boundary intervals
 
 Sweep boundary points now include bootstrap 95% CIs from 1000 deterministic binomial
