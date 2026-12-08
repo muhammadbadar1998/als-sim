@@ -154,3 +154,10 @@
   never better than mobile cargo. Recorded in `VALIDATION.md`.
 - [OPEN] **PCr capacity and shuttle grid.** Run capacity 5/15/30/60 and shuttle 0.2/0.5/1/2 1/s
   with common seeds and bootstrap intervals.
+
+- [2026-12-08] [RESOLVED] **PCr capacity and shuttle grid.** 4x4x3x10 grid with intervals run;
+  results in `RESULTS.md`. ALS-like survival rises with shuttle rate; capacity helps weak
+  scenarios and taxes strong ones.
+- [2026-12-08] [RESOLVED] **Horizon vs axon length.** ATP-only collapses at 2000 and 3000 um;
+  finite PCr survives. Crossover between 1 and 2 mm. Recorded in `RESULTS.md`.
+- [OPEN] **Phase 19 PR.** Branch `feat/pcr-grid` ready; needs commit and Draft PR.

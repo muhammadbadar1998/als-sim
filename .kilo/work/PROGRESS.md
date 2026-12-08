@@ -505,3 +505,20 @@ Tier: T2 execution on the existing T3 design.
   versus 0.852 (0/5) without a shuttle, but below no-parking 1.942 (5/5). Claim narrowed.
 - [DONE] Dashboard parity committed as `240408b`: demand-stopped stat card and CSV columns.
 - [NOTE] Commit for the finite-pool slice follows; no PR yet.
+
+## 2026-12-08 Phase 19 Evidence Consolidation
+
+- [DONE] PCr capacity x shuttle grid (4x4x3x10 = 480 runs, 120 s) with 95% intervals, saved
+  runs, CSV, and Markdown reports; Explore heatmap and table.
+- [OBSERVED] ALS-like survival rises with shuttle rate: 2/10 at cap 5 rate 0.2, 8/10 at rate
+  0.5 to 1, 8 to 10/10 at higher capacities. Dual rescue stays highest in every cell.
+- [OBSERVED] Capacity is not free: healthy mean falls 1.94 to 1.71 and dual rescue 2.59 to 2.15
+  as capacity rises from 5 to 60 at rate 1.
+- [DONE] Horizon versus axon length (3x2x10 = 60 runs) with intervals.
+- [OBSERVED] ATP-only: 7.14 ATP at 1000 um, 0.57 (0/10) at 2000 um, 0.00 (0/10) at 3000 um.
+  Finite PCr: 6.54, 1.56 (10/10), 1.58 (10/10). Crossover between 1 and 2 mm.
+- [DONE] `RESULTS.md` written from the saved runs; README links it.
+- [OBSERVED] `verify: ok`; `dashboard smoke: ok`; `dashboard uat: ok`.
+- [SCORE] Real 5/5, substantial 4/5, novel 1/5, overall 2/5. Mechanism known; the intervaled
+  crossover and the capacity trade-off are model-level contributions.
+- [NOTE] No commit or Draft PR yet for this branch.

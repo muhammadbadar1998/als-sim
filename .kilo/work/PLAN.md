@@ -394,3 +394,14 @@ Verification ledger:
 - [OBSERVED] `Step800` 20.2 us/op, `RunCell120s` 198.8 ms/op, both within the scale budget.
 - [OPEN] Next: Phase 18, one new literature-grounded biology hypothesis, needs a plan.
 - [NOTE] README refreshed; no code changes in this slice.
+
+## Phase 19 Evidence Consolidation Done 2026-12-08
+
+- [DONE] PCr grid job and horizon job, saved runs, CSV and Markdown exports, Explore heatmap.
+- [OBSERVED] Grid: 480 runs. ALS-like survival improves with shuttle rate; capacity helps weak
+  scenarios and taxes strong ones. Dual rescue remains highest in every cell.
+- [OBSERVED] Horizon: ATP-only collapses at 2 and 3 mm; finite PCr survives. Crossover between
+  1 and 2 mm.
+- [DONE] `RESULTS.md` records both tables with intervals and limitations.
+- [OPEN] Next: Phase 20 presentation workstream per the roadmap plan.
+- [NOTE] No commit or Draft PR yet for this branch.

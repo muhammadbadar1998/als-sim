@@ -874,6 +874,195 @@ func (s *Server) handleSensitivitySobol(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusAccepted, job.Snapshot())
 }
 
+func (s *Server) handlePCrGrid(w http.ResponseWriter, r *http.Request) {
+	raw, err := readAll(r, 1<<20)
+	if err != nil && !errors.Is(err, io.EOF) {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	var req struct {
+		Seeds     int     `json:"seeds"`
+		BaseSeed  int64   `json:"base_seed"`
+		DurationS float64 `json:"duration_s"`
+	}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &req); err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+	}
+	job, err := s.demos.Start(PCrGridRequest(req.Seeds, req.BaseSeed, req.DurationS))
+	if errors.Is(err, ErrDemoBusy) {
+		writeError(w, http.StatusConflict, err)
+		return
+	}
+	if err != nil {
+		s.log.Warn("pcr grid rejected", "component", "demo", "event", "pcr_grid_reject",
+			"request_id", logging.RequestID(r.Context()), "err", err)
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	s.log.Info("pcr grid started", "component", "demo", "event", "pcr_grid_start",
+		"request_id", logging.RequestID(r.Context()), "demo_id", job.id, "steps", len(job.Snapshot().Steps))
+	writeJSON(w, http.StatusAccepted, job.Snapshot())
+}
+
+func (s *Server) handleHorizon(w http.ResponseWriter, r *http.Request) {
+	raw, err := readAll(r, 1<<20)
+	if err != nil && !errors.Is(err, io.EOF) {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	var req struct {
+		Seeds     int     `json:"seeds"`
+		BaseSeed  int64   `json:"base_seed"`
+		DurationS float64 `json:"duration_s"`
+	}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &req); err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+	}
+	job, err := s.demos.Start(HorizonRequest(req.Seeds, req.BaseSeed, req.DurationS))
+	if errors.Is(err, ErrDemoBusy) {
+		writeError(w, http.StatusConflict, err)
+		return
+	}
+	if err != nil {
+		s.log.Warn("horizon probe rejected", "component", "demo", "event", "horizon_reject",
+			"request_id", logging.RequestID(r.Context()), "err", err)
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	s.log.Info("horizon probe started", "component", "demo", "event", "horizon_start",
+		"request_id", logging.RequestID(r.Context()), "demo_id", job.id, "steps", len(job.Snapshot().Steps))
+	writeJSON(w, http.StatusAccepted, job.Snapshot())
+}
+
+func (s *Server) handleLatestRunKind(w http.ResponseWriter, r *http.Request, kind RunKind) {
+	store, ok := s.runStore(w)
+	if !ok {
+		return
+	}
+	rec, found := store.LatestKind(kind)
+	if !found {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	writeJSON(w, http.StatusOK, rec)
+}
+
+func (s *Server) handlePCrGridLatest(w http.ResponseWriter, r *http.Request) {
+	s.handleLatestRunKind(w, r, RunKindPCrGrid)
+}
+
+func (s *Server) handleHorizonLatest(w http.ResponseWriter, r *http.Request) {
+	s.handleLatestRunKind(w, r, RunKindHorizon)
+}
+
+func (s *Server) handleRunPCrGridCSV(w http.ResponseWriter, r *http.Request) {
+	store, ok := s.runStore(w)
+	if !ok {
+		return
+	}
+	rec, err := store.Load(r.PathValue("id"))
+	if errors.Is(err, ErrRunNotFound) {
+		writeError(w, http.StatusNotFound, err)
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	if rec.Kind != RunKindPCrGrid || rec.PCrGrid == nil {
+		writeError(w, http.StatusConflict, fmt.Errorf("run is not a pcr grid"))
+		return
+	}
+	raw, err := PCrGridCSV(*rec.PCrGrid)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", rec.ID+"-pcr-grid.csv"))
+	_, _ = w.Write(raw)
+}
+
+func (s *Server) handleRunPCrGridReport(w http.ResponseWriter, r *http.Request) {
+	store, ok := s.runStore(w)
+	if !ok {
+		return
+	}
+	rec, err := store.Load(r.PathValue("id"))
+	if errors.Is(err, ErrRunNotFound) {
+		writeError(w, http.StatusNotFound, err)
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	if rec.Kind != RunKindPCrGrid || rec.PCrGrid == nil {
+		writeError(w, http.StatusConflict, fmt.Errorf("run is not a pcr grid"))
+		return
+	}
+	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", rec.ID+"-pcr-grid.md"))
+	_, _ = w.Write([]byte(PCrGridReport(*rec.PCrGrid)))
+}
+
+func (s *Server) handleRunHorizonCSV(w http.ResponseWriter, r *http.Request) {
+	store, ok := s.runStore(w)
+	if !ok {
+		return
+	}
+	rec, err := store.Load(r.PathValue("id"))
+	if errors.Is(err, ErrRunNotFound) {
+		writeError(w, http.StatusNotFound, err)
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	if rec.Kind != RunKindHorizon || rec.Horizon == nil {
+		writeError(w, http.StatusConflict, fmt.Errorf("run is not a horizon probe"))
+		return
+	}
+	raw, err := HorizonCSV(*rec.Horizon)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", rec.ID+"-horizon.csv"))
+	_, _ = w.Write(raw)
+}
+
+func (s *Server) handleRunHorizonReport(w http.ResponseWriter, r *http.Request) {
+	store, ok := s.runStore(w)
+	if !ok {
+		return
+	}
+	rec, err := store.Load(r.PathValue("id"))
+	if errors.Is(err, ErrRunNotFound) {
+		writeError(w, http.StatusNotFound, err)
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	if rec.Kind != RunKindHorizon || rec.Horizon == nil {
+		writeError(w, http.StatusConflict, fmt.Errorf("run is not a horizon probe"))
+		return
+	}
+	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", rec.ID+"-horizon.md"))
+	_, _ = w.Write([]byte(HorizonReport(*rec.Horizon)))
+}
+
 func (s *Server) handleEDALatest(w http.ResponseWriter, r *http.Request) {
 	store, ok := s.runStore(w)
 	if !ok {

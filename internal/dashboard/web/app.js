@@ -57,6 +57,8 @@ const state = {
     applied: null,
     result: null,
   },
+  grid: { id: null, es: null, timer: null, running: false, applied: null, result: null, runId: null, loaded: false, scenario: 'baseline' },
+  horizon: { id: null, es: null, timer: null, running: false, applied: null, result: null, runId: null, loaded: false },
   demo: {
     id: null,
     es: null,
@@ -1322,6 +1324,8 @@ function setDemoBusy(busy) {
     'btn-sens-start', 'sens-seeds', 'sens-duration', 'sens-seed',
     'btn-sens-global-start', 'sens-global-samples', 'sens-global-duration', 'sens-global-seed',
     'btn-sens-sobol-start', 'sens-sobol-samples', 'sens-sobol-duration', 'sens-sobol-seed', 'sens-sobol-repeats',
+    'btn-pcr-start', 'pcr-seeds', 'pcr-duration', 'pcr-seed', 'pcr-scenario',
+    'btn-horizon-start', 'horizon-seeds', 'horizon-duration', 'horizon-seed',
   ];
   for (const id of ids) {
     const el = $(id);
@@ -1340,6 +1344,10 @@ function setDemoBusy(busy) {
   if (sensGlobalCancel) sensGlobalCancel.hidden = !busy;
   const sobolCancel = $('btn-sens-sobol-cancel');
   if (sobolCancel) sobolCancel.hidden = !busy;
+  for (const id of ['btn-pcr-cancel', 'btn-horizon-cancel']) {
+    const el = $(id);
+    if (el) el.hidden = !busy;
+  }
   updateDemoButtons();
 }
 
@@ -1909,6 +1917,20 @@ async function resumeActiveDemo() {
     if (r.status === 204 || !r.ok) return;
     const st = await r.json();
     if (!st || !st.id) return;
+    if (st.label === 'pcr-grid' || st.label === 'horizon') {
+      const target = st.label === 'pcr-grid' ? state.grid : state.horizon;
+      target.id = st.id;
+      target.running = st.status === 'running';
+      setDemoBusy(target.running);
+      jobProgress(st.label === 'pcr-grid' ? 'pcr' : 'horizon', st);
+      if (st.status === 'running') {
+        watchJob(target, st.id, st.label === 'pcr-grid' ? 'pcr' : 'horizon');
+      } else if (target.applied !== st.id) {
+        target.applied = st.id;
+        applyJobResult(target, st);
+      }
+      return;
+    }
     if (st.label === 'sensitivity-sobol') {
       state.sobol.id = st.id;
       state.sobol.running = st.status === 'running';
@@ -2330,6 +2352,11 @@ async function refreshEDALinks(attempts) {
 }
 
 async function loadExplore() {
+  if (!state.grid.loaded) {
+    state.grid.loaded = true;
+    state.horizon.loaded = true;
+    loadGridAndHorizon();
+  }
   if (state.eda.loaded || state.eda.running) {
     renderEDA();
     return;
@@ -3153,6 +3180,319 @@ async function cancelSobolSensitivity() {
   }
 }
 
+
+function jobProgress(prefix, p) {
+  if (!p) return;
+  const bar = $(prefix + '-progress');
+  const label = $(prefix + '-progress-label');
+  const total = Math.max(1, Number(p.total) || 1);
+  const done = Math.max(0, Number(p.done) || 0);
+  if (bar) {
+    bar.max = 1;
+    bar.value = p.status === 'done' ? 1 : Math.min(1, done / total);
+  }
+  if (label) {
+    if (p.status === 'done') label.textContent = 'complete';
+    else if (p.status === 'cancelled') label.textContent = 'cancelled';
+    else if (p.status === 'error') label.textContent = 'error';
+    else label.textContent = 'step ' + Math.min(total, done + 1) + ' of ' + total;
+  }
+}
+
+function watchJob(target, id, prefix) {
+  if (target.timer) clearInterval(target.timer);
+  if (target.es) target.es.close();
+  const es = new EventSource('/api/demo/' + encodeURIComponent(id) + '/events');
+  target.es = es;
+  es.addEventListener('progress', (ev) => {
+    try {
+      jobProgress(prefix, JSON.parse(ev.data));
+    } catch (e) {
+      /* ignore malformed frame */
+    }
+  });
+  const statusId = prefix + '-state';
+  target.timer = setInterval(async () => {
+    try {
+      const st = await getJSON('/api/demo/' + encodeURIComponent(id));
+      if (target.id !== id) return;
+      jobProgress(prefix, st);
+      if (st.status === 'running') return;
+      if (target.timer) clearInterval(target.timer);
+      if (target.es) target.es.close();
+      target.timer = null;
+      target.es = null;
+      if (target.applied === st.id) return;
+      target.applied = st.id;
+      target.running = false;
+      setDemoBusy(false);
+      applyJobResult(target, st);
+      if (st.status === 'done') setStatus(statusId, 'Complete: ' + (st.total || st.done || 0) + ' runs.', 'ok');
+      else if (st.status === 'cancelled') setStatus(statusId, 'Cancelled.', null);
+      else setStatus(statusId, 'Error: ' + (st.error || 'unknown'), 'error');
+    } catch (e) {
+      setStatus(statusId, 'Status unavailable: ' + e.message, 'error');
+    }
+  }, 700);
+}
+
+function applyJobResult(target, st) {
+  if (st.pcr_grid) target.result = st.pcr_grid;
+  if (st.horizon) target.result = st.horizon;
+  renderJobs();
+}
+
+function setJobLinks(prefix, runId) {
+  const file = prefix === 'pcr' ? 'pcr-grid' : prefix;
+  const links = [
+    [prefix + '-csv', runId ? '/api/runs/' + encodeURIComponent(runId) + '/' + file + '.csv' : null],
+    [prefix + '-report', runId ? '/api/runs/' + encodeURIComponent(runId) + '/' + file + '.md' : null],
+  ];
+  for (const [id, href] of links) {
+    const el = $(id);
+    if (!el) continue;
+    if (href) {
+      el.href = href;
+      el.hidden = false;
+    } else {
+      el.removeAttribute('href');
+      el.hidden = true;
+    }
+  }
+}
+
+async function startPanelJob(ev, prefix, endpoint, stateObj, body, labelText) {
+  if (ev) ev.preventDefault();
+  if (stateObj.running || state.demo.running) return;
+  if (stateObj.timer) clearInterval(stateObj.timer);
+  if (stateObj.es) stateObj.es.close();
+  stateObj.id = null;
+  stateObj.applied = null;
+  stateObj.result = null;
+  setJobLinks(prefix, null);
+  renderJobs();
+  try {
+    setDemoBusy(true);
+    stateObj.running = true;
+    const job = await postJSON(endpoint, body);
+    stateObj.id = job.id;
+    watchJob(stateObj, job.id, prefix);
+    setStatus(prefix + '-state', labelText, null);
+  } catch (e) {
+    stateObj.running = false;
+    setDemoBusy(false);
+    setStatus(prefix + '-state', 'Failed to start: ' + e.message, 'error');
+  }
+}
+
+async function cancelPanelJob(prefix, stateObj) {
+  if (!stateObj.id) return;
+  try {
+    await postJSON('/api/demo/' + encodeURIComponent(stateObj.id) + '/cancel', {});
+    setStatus(prefix + '-state', 'Cancelling...', null);
+  } catch (e) {
+    setStatus(prefix + '-state', 'Cancel failed: ' + e.message, 'error');
+  }
+}
+
+function renderJobs() {
+  renderPCrGrid();
+  renderHorizon();
+}
+
+function gridScenarios(res) {
+  const out = [];
+  const seen = new Set();
+  for (const c of res.cells || []) {
+    if (!seen.has(c.scenario)) {
+      seen.add(c.scenario);
+      out.push({ key: c.scenario, label: c.scenario_label || c.scenario });
+    }
+  }
+  return out;
+}
+
+function renderPCrGrid() {
+  const body = $('pcr-body');
+  const res = state.grid.result;
+  const cells = res && Array.isArray(res.cells) ? res.cells : [];
+  if (body) {
+    body.textContent = '';
+    if (cells.length === 0) emptyBody('pcr-body', 8, 'No PCr grid yet.');
+    else for (const c of cells) {
+      const st = c.stats || {};
+      const n = Number(st.n) || 0;
+      const tr = document.createElement('tr');
+      const vals = [
+        fix(c.capacity, 0),
+        fix(c.shuttle_rate, 1),
+        c.scenario_label || c.scenario,
+        String(n),
+        fix(st.distal_atp_mean, 2),
+        n > 1 ? '[' + fix(st.distal_atp_ci95_low, 2) + ', ' + fix(st.distal_atp_ci95_high, 2) + ']' : '-',
+        n > 0 ? (Number(st.survival_count) || 0) + '/' + n : '-',
+      ];
+      for (const v of vals) {
+        const td = document.createElement('td');
+        td.className = 'num';
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      const verdict = document.createElement('td');
+      verdict.textContent = c.verdict;
+      verdict.className = c.verdict === 'Survives' ? 'verdict-ok' : 'verdict-bad';
+      tr.appendChild(verdict);
+      body.appendChild(tr);
+    }
+  }
+  const sel = $('pcr-scenario');
+  if (sel && cells.length > 0) {
+    const scenarios = gridScenarios(res);
+    if (sel.options.length !== scenarios.length) {
+      sel.textContent = '';
+      for (const sc of scenarios) {
+        const opt = document.createElement('option');
+        opt.value = sc.key;
+        opt.textContent = sc.label;
+        sel.appendChild(opt);
+      }
+    }
+    if (!scenarios.some((sc) => sc.key === state.grid.scenario)) state.grid.scenario = scenarios[0].key;
+    sel.value = state.grid.scenario;
+  }
+  drawPCrHeatmap();
+  if (!state.grid.running && cells.length === 0) setStatus('pcr-state', 'No PCr grid yet.', null);
+}
+
+function drawPCrHeatmap() {
+  const cv = $('pcr-heatmap');
+  if (!cv) return;
+  cv.width = 1000;
+  cv.height = 320;
+  const ctx = cv.getContext('2d');
+  if (!ctx) return;
+  ctx.fillStyle = '#0b0e11';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  const res = state.grid.result;
+  const cells = (res && res.cells ? res.cells : []).filter((c) => c.scenario === state.grid.scenario);
+  if (cells.length === 0) {
+    ctx.fillStyle = '#a7b3bf';
+    ctx.font = '14px system-ui, sans-serif';
+    ctx.fillText('No PCr grid yet.', 16, 28);
+    cv.setAttribute('aria-label', 'PCr grid heatmap with no completed run.');
+    return;
+  }
+  const caps = res.capacities || [];
+  const rates = res.shuttle_rates || [];
+  const left = 110;
+  const top = 34;
+  const cellW = Math.min(150, (cv.width - left - 120) / Math.max(1, rates.length));
+  const cellH = 54;
+  let max = 0.1;
+  for (const c of cells) max = Math.max(max, Number(c.stats?.distal_atp_mean) || 0);
+  ctx.fillStyle = '#e7ebef';
+  ctx.font = '13px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  rates.forEach((r, j) => ctx.fillText(fix(r, 1) + '/s', left + cellW * j + cellW / 2, top - 12));
+  ctx.textAlign = 'left';
+  ctx.fillText('shuttle rate', left, 16);
+  caps.forEach((cap, i) => {
+    const y = top + i * cellH;
+    ctx.fillStyle = '#e7ebef';
+    ctx.textAlign = 'right';
+    ctx.fillText(fix(cap, 0), left - 10, y + cellH / 2 + 4);
+    ctx.textAlign = 'left';
+    rates.forEach((r, j) => {
+      const c = cells.find((x) => Number(x.capacity) === Number(cap) && Number(x.shuttle_rate) === Number(r));
+      const x = left + j * cellW;
+      const v = c ? Number(c.stats?.distal_atp_mean) || 0 : 0;
+      const t = Math.max(0, Math.min(1, v / (max * 1.15)));
+      const red = Math.round(30 + 200 * t);
+      const green = Math.round(70 + 110 * t);
+      const blue = Math.round(120 - 40 * t);
+      ctx.fillStyle = 'rgb(' + red + ',' + green + ',' + blue + ')';
+      ctx.fillRect(x + 1, y + 1, cellW - 2, cellH - 2);
+      ctx.fillStyle = '#0b0e11';
+      ctx.font = '12px ui-monospace, monospace';
+      ctx.fillText(c ? fix(v, 2) : '-', x + 8, y + cellH / 2 + 4);
+    });
+  });
+  ctx.fillStyle = '#a7b3bf';
+  ctx.font = '12px system-ui, sans-serif';
+  ctx.fillText('rows: pool capacity (ATP per bin), columns: shuttle rate. Cell value: mean distal ATP. Brighter is higher.', left, cv.height - 10);
+  cv.setAttribute('aria-label', 'Heatmap of mean distal ATP by pool capacity and shuttle rate for ' + (state.grid.scenario || 'the selected scenario') + '.');
+}
+
+function renderHorizon() {
+  const body = $('horizon-body');
+  const res = state.horizon.result;
+  const cells = res && Array.isArray(res.cells) ? res.cells : [];
+  if (!body) return;
+  body.textContent = '';
+  if (cells.length === 0) {
+    emptyBody('horizon-body', 7, 'No horizon probe yet.');
+    if (!state.horizon.running) setStatus('horizon-state', 'No horizon probe yet.', null);
+    return;
+  }
+  for (const c of cells) {
+    const st = c.stats || {};
+    const n = Number(st.n) || 0;
+    const tr = document.createElement('tr');
+    const vals = [
+      fix(c.axon_length_um, 0),
+      c.buffer_label || c.buffer,
+      String(n),
+      fix(st.distal_atp_mean, 2),
+      n > 1 ? '[' + fix(st.distal_atp_ci95_low, 2) + ', ' + fix(st.distal_atp_ci95_high, 2) + ']' : '-',
+      n > 0 ? (Number(st.survival_count) || 0) + '/' + n : '-',
+    ];
+    for (const v of vals) {
+      const td = document.createElement('td');
+      td.className = 'num';
+      td.textContent = v;
+      tr.appendChild(td);
+    }
+    const verdict = document.createElement('td');
+    verdict.textContent = c.verdict;
+    verdict.className = c.verdict === 'Survives' ? 'verdict-ok' : 'verdict-bad';
+    tr.appendChild(verdict);
+    body.appendChild(tr);
+  }
+}
+
+async function loadGridAndHorizon() {
+  for (const [kind, target, prefix] of [['pcr-grid', state.grid, 'pcr'], ['horizon', state.horizon, 'horizon']]) {
+    try {
+      const r = await fetch('/api/eda/' + kind + '/latest', { headers: { Accept: 'application/json' } });
+      if (r.status === 204 || !r.ok) continue;
+      const rec = await r.json();
+      const payload = kind === 'pcr-grid' ? rec.pcr_grid : rec.horizon;
+      if (!payload) continue;
+      target.result = payload;
+      target.runId = rec.id;
+      target.applied = 'stored';
+      setJobLinks(prefix, rec.id);
+    } catch (e) {
+      /* keep empty state */
+    }
+  }
+  renderJobs();
+}
+
+function startPCrGrid(ev) {
+  const seeds = Math.min(10, Math.max(1, parseInt($('pcr-seeds').value, 10) || 10));
+  const duration = Math.min(600, Math.max(1, parseFloat($('pcr-duration').value) || 120));
+  const seed = Math.max(1, parseInt($('pcr-seed').value, 10) || 1);
+  return startPanelJob(ev, 'pcr', '/api/eda/pcr-grid', state.grid, { seeds: seeds, base_seed: seed, duration_s: duration }, 'Running PCr grid: 4 capacities by 4 shuttle rates by 3 scenarios...');
+}
+
+function startHorizon(ev) {
+  const seeds = Math.min(10, Math.max(1, parseInt($('horizon-seeds').value, 10) || 10));
+  const duration = Math.min(600, Math.max(1, parseFloat($('horizon-duration').value) || 120));
+  const seed = Math.max(1, parseInt($('horizon-seed').value, 10) || 1);
+  return startPanelJob(ev, 'horizon', '/api/eda/horizon', state.horizon, { seeds: seeds, base_seed: seed, duration_s: duration }, 'Running horizon probe: 3 axon lengths by 2 supply modes...');
+}
+
 const RUN_KIND_SWEEP = 'sweep';
 const RUN_KIND_COMPARISON = 'comparison';
 
@@ -3721,6 +4061,14 @@ function init() {
   $('btn-sens-global-cancel').addEventListener('click', cancelGlobalSensitivity);
   $('sens-sobol-form').addEventListener('submit', startSobolSensitivity);
   $('btn-sens-sobol-cancel').addEventListener('click', cancelSobolSensitivity);
+  $('pcr-form').addEventListener('submit', startPCrGrid);
+  $('btn-pcr-cancel').addEventListener('click', () => cancelPanelJob('pcr', state.grid));
+  $('pcr-scenario').addEventListener('change', (ev) => {
+    state.grid.scenario = ev.target.value;
+    drawPCrHeatmap();
+  });
+  $('horizon-form').addEventListener('submit', startHorizon);
+  $('btn-horizon-cancel').addEventListener('click', () => cancelPanelJob('horizon', state.horizon));
   $('eda-scenario').addEventListener('change', (ev) => {
     state.eda.scenario = ev.target.value;
     drawEDADistribution();
@@ -3740,6 +4088,7 @@ function init() {
   renderSensitivity();
   renderGlobalSensitivity();
   renderSobol();
+  renderJobs();
   setDemoStep(0);
   updateThresholdLabels();
   loadInitial();

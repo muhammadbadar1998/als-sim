@@ -26,7 +26,7 @@ curl -fsS "$BASE/api/calibration" >"$TMP/calibration.json"
 grep -q '"entries"' "$TMP/calibration.json"
 grep -q '"stmn2"' "$TMP/calibration.json"
 grep -q '"source"' "$TMP/calibration.json"
-test "$(grep -o '"key":' "$TMP/calibration.json" | wc -l)" -eq 35
+test "$(grep -o '"key":' "$TMP/calibration.json" | wc -l)" -eq 42
 
 echo "runs"
 curl -fsS "$BASE/api/runs" >"$TMP/runs.json"
@@ -152,5 +152,47 @@ curl -fsS "$BASE/api/runs/$eda_run_id/eda.md" >"$TMP/eda.md"
 grep -q 'Ablation' "$TMP/eda.md"
 curl -fsS "$BASE/api/runs/$eda_run_id/runs.csv" >"$TMP/eda-runs.csv"
 head -n 1 "$TMP/eda-runs.csv" | grep -q 'scenario,preset,config'
+
+echo "pcr grid"
+curl -fsS -X POST "$BASE/api/eda/pcr-grid" \
+  -H 'Content-Type: application/json' \
+  -d '{"seeds":1,"base_seed":1,"duration_s":1}' >"$TMP/grid.json"
+GRID_ID="$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$TMP/grid.json")"
+test -n "$GRID_ID"
+grid_done=0
+for _ in $(seq 1 120); do
+  curl -fsS "$BASE/api/demo/$GRID_ID" >"$TMP/grid-status.json"
+  if grep -q '"status":"done"' "$TMP/grid-status.json"; then grid_done=1; break; fi
+  sleep 0.5
+done
+test "$grid_done" -eq 1
+grep -q '"pcr_grid"' "$TMP/grid-status.json"
+grid_run_id=""
+for _ in $(seq 1 40); do
+  if curl -fsS "$BASE/api/eda/pcr-grid/latest" >"$TMP/grid-latest.json"; then
+    grid_run_id="$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$TMP/grid-latest.json")"
+    if [ -n "$grid_run_id" ]; then break; fi
+  fi
+  sleep 0.5
+done
+test -n "$grid_run_id"
+grep -q '"kind":"pcr-grid"' "$TMP/grid-latest.json"
+curl -fsS "$BASE/api/runs/$grid_run_id/pcr-grid.csv" >"$TMP/grid.csv"
+head -n 1 "$TMP/grid.csv" | grep -q 'capacity,shuttle_rate,scenario'
+
+echo "horizon"
+curl -fsS -X POST "$BASE/api/eda/horizon" \
+  -H 'Content-Type: application/json' \
+  -d '{"seeds":1,"base_seed":1,"duration_s":1}' >"$TMP/horizon.json"
+HORIZON_ID="$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$TMP/horizon.json")"
+test -n "$HORIZON_ID"
+horizon_done=0
+for _ in $(seq 1 120); do
+  curl -fsS "$BASE/api/demo/$HORIZON_ID" >"$TMP/horizon-status.json"
+  if grep -q '"status":"done"' "$TMP/horizon-status.json"; then horizon_done=1; break; fi
+  sleep 0.5
+done
+test "$horizon_done" -eq 1
+grep -q '"horizon"' "$TMP/horizon-status.json"
 
 echo "dashboard smoke: ok"

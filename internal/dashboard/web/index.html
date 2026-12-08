@@ -439,6 +439,72 @@
           </table>
         </div>
       </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Phosphocreatine grid</h2>
+          <span class="hint">Capacity by shuttle rate, with intervals.</span>
+        </div>
+        <p class="hint">Four pool capacities and four shuttle rates across three scenarios, common seeds. Each cell reports the seed mean, 95% interval, and survival fraction. The grid is the result; a single cell is not.</p>
+        <form id="pcr-form" class="formgrid">
+          <label for="pcr-seeds">Seeds per cell<input id="pcr-seeds" type="number" min="1" max="10" step="1" value="10"></label>
+          <label for="pcr-duration">Duration (s)<input id="pcr-duration" type="number" min="1" max="600" step="1" value="120"></label>
+          <label for="pcr-seed">Base seed<input id="pcr-seed" type="number" min="1" step="1" value="1"></label>
+          <button id="btn-pcr-start" class="btn primary span-all" type="submit">Run PCr grid</button>
+        </form>
+        <p class="status-line" id="pcr-state" aria-live="polite">No PCr grid yet.</p>
+        <div class="progresswrap">
+          <progress id="pcr-progress" value="0" max="1" aria-label="PCr grid progress"></progress>
+          <span class="hint" id="pcr-progress-label">idle</span>
+        </div>
+        <div class="btnrow">
+          <button id="btn-pcr-cancel" class="btn danger" type="button" hidden>Cancel PCr grid</button>
+          <a id="pcr-csv" class="btn" href="#" hidden>Download grid CSV</a>
+          <a id="pcr-report" class="btn" href="#" hidden>Download grid report</a>
+        </div>
+        <div class="eda-scenario-row">
+          <label class="field inline" for="pcr-scenario">Scenario
+            <select id="pcr-scenario" aria-label="Scenario for PCr heatmap"></select>
+          </label>
+        </div>
+        <canvas id="pcr-heatmap" width="1000" height="320" aria-label="Distal ATP heatmap by capacity and shuttle rate"></canvas>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">Capacity</th><th scope="col">Shuttle rate</th><th scope="col">Scenario</th><th scope="col">n</th><th scope="col">Mean ATP</th><th scope="col">95% CI</th><th scope="col">Survival</th><th scope="col">Verdict</th></tr></thead>
+            <tbody id="pcr-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Delivery horizon</h2>
+          <span class="hint">Axon length by energy supply.</span>
+        </div>
+        <p class="hint">Parking desert at three axon lengths, ATP only versus a finite phosphocreatine pool, common seeds. Reports the seed mean, 95% interval, and survival.</p>
+        <form id="horizon-form" class="formgrid">
+          <label for="horizon-seeds">Seeds per cell<input id="horizon-seeds" type="number" min="1" max="10" step="1" value="10"></label>
+          <label for="horizon-duration">Duration (s)<input id="horizon-duration" type="number" min="1" max="600" step="1" value="120"></label>
+          <label for="horizon-seed">Base seed<input id="horizon-seed" type="number" min="1" step="1" value="1"></label>
+          <button id="btn-horizon-start" class="btn primary span-all" type="submit">Run horizon probe</button>
+        </form>
+        <p class="status-line" id="horizon-state" aria-live="polite">No horizon probe yet.</p>
+        <div class="progresswrap">
+          <progress id="horizon-progress" value="0" max="1" aria-label="Horizon probe progress"></progress>
+          <span class="hint" id="horizon-progress-label">idle</span>
+        </div>
+        <div class="btnrow">
+          <button id="btn-horizon-cancel" class="btn danger" type="button" hidden>Cancel horizon probe</button>
+          <a id="horizon-csv" class="btn" href="#" hidden>Download horizon CSV</a>
+          <a id="horizon-report" class="btn" href="#" hidden>Download horizon report</a>
+        </div>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">Axon length</th><th scope="col">Supply</th><th scope="col">n</th><th scope="col">Mean ATP</th><th scope="col">95% CI</th><th scope="col">Survival</th><th scope="col">Verdict</th></tr></thead>
+            <tbody id="horizon-body"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <section class="tabpanel hidden" id="tab-runs" role="tabpanel" aria-labelledby="tab-runs-btn">

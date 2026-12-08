@@ -444,6 +444,13 @@ sampling uncertainty on the current grid; they do not make the boundary continuo
 The remaining methodology steps are stronger global sensitivity and a benchmark refresh with
 all mechanisms enabled.
 
+## Results
+
+[`RESULTS.md`](./RESULTS.md) records the stabilized Phase 19 experiments with intervals: the
+phosphocreatine capacity and shuttle grid, and the delivery horizon across 1000, 2000, and
+3000 um axons. Headline: a finite PCr buffer is a length-dependent insurance, costing about
+0.6 ATP at 1 mm and rescuing the terminal from 0.00 to 1.58 ATP at 3 mm.
+
 ## Build and run
 
 ```bash
