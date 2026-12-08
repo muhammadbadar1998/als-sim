@@ -1373,7 +1373,7 @@ function setDemoBusy(busy) {
     'btn-validation-run', 'btn-eda-start', 'eda-seeds', 'eda-duration', 'eda-seed', 'eda-scenario',
     'btn-sens-start', 'sens-seeds', 'sens-duration', 'sens-seed',
     'btn-sens-global-start', 'sens-global-samples', 'sens-global-duration', 'sens-global-seed',
-    'btn-sens-sobol-start', 'sens-sobol-samples', 'sens-sobol-duration', 'sens-sobol-seed', 'sens-sobol-repeats',
+    'btn-sens-sobol-start', 'sens-sobol-samples', 'sens-sobol-duration', 'sens-sobol-seed', 'sens-sobol-repeats', 'sens-sobol-group',
     'btn-pcr-start', 'pcr-seeds', 'pcr-duration', 'pcr-seed', 'pcr-scenario',
     'btn-horizon-start', 'horizon-seeds', 'horizon-duration', 'horizon-seed',
     'btn-conf-start', 'conf-seeds', 'conf-duration', 'conf-seed',
@@ -3115,6 +3115,8 @@ function renderSobol() {
   if (!body) return;
   const res = state.sobol.result;
   const effects = res && Array.isArray(res.effects) ? res.effects : [];
+  const caption = $('sens-sobol-caption');
+  if (caption) caption.textContent = 'Parameter set: ' + (res && res.group ? res.group : 'mechanics') + '.';
   body.textContent = '';
   if (effects.length === 0) {
     emptyBody('sens-sobol-body', 5, 'No Sobol sensitivity run yet.');
@@ -3139,7 +3141,7 @@ function renderSobol() {
     body.appendChild(tr);
   });
   if (!state.sobol.running) {
-    setStatus('sens-sobol-state', 'Sobol sensitivity complete: ' + (res.base_samples || 0) + ' base samples, ' + (res.runs || 0) + ' runs.', 'ok');
+    setStatus('sens-sobol-state', 'Sobol sensitivity complete: ' + (res.group || 'mechanics') + ', ' + (res.base_samples || 0) + ' base samples, ' + (res.runs || 0) + ' runs.', 'ok');
   }
 }
 
@@ -3229,6 +3231,7 @@ async function startSobolSensitivity(ev) {
   const repeats = Math.min(4, Math.max(1, parseInt($('sens-sobol-repeats').value, 10) || 2));
   const duration = Math.min(600, Math.max(1, parseFloat($('sens-sobol-duration').value) || 120));
   const baseSeed = Math.max(1, parseInt($('sens-sobol-seed').value, 10) || 1);
+  const group = $('sens-sobol-group') ? $('sens-sobol-group').value : 'mechanics';
   closeSobolStream();
   state.sobol.id = null;
   state.sobol.applied = null;
@@ -3237,10 +3240,10 @@ async function startSobolSensitivity(ev) {
   try {
     setDemoBusy(true);
     state.sobol.running = true;
-    const job = await postJSON('/api/sensitivity/sobol', { base_samples: samples, repeats: repeats, base_seed: baseSeed, duration_s: duration });
+    const job = await postJSON('/api/sensitivity/sobol', { base_samples: samples, repeats: repeats, base_seed: baseSeed, duration_s: duration, group: group });
     state.sobol.id = job.id;
     subscribeSobol(job.id);
-    setStatus('sens-sobol-state', 'Running Sobol sensitivity: ' + samples + ' base samples x ' + repeats + ' shifts over key parameters...', null);
+    setStatus('sens-sobol-state', 'Running Sobol sensitivity (' + group + '): ' + samples + ' base samples x ' + repeats + ' shifts...', null);
   } catch (e) {
     state.sobol.running = false;
     setDemoBusy(false);

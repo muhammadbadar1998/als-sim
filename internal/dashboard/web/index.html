@@ -428,8 +428,15 @@
           <h2>Sobol sensitivity</h2>
           <span class="hint">Variance-based indices.</span>
         </div>
-        <p class="hint">Saltelli A/B/AB sampling with scrambled Halton quasi-random points over the key mechanism parameters. With repeats above one, independent shifts are run and the table shows the median index plus the observed range. This is the stronger screening method; it is still within-model evidence.</p>
+        <p class="hint">Saltelli A/B/AB sampling with scrambled Halton quasi-random points over the selected parameter set. With repeats above one, independent shifts are run and the table shows the median index plus the observed range. The all set is capped by the 800-step job budget, so its base samples may be reduced and the result reports the real count. This is the stronger screening method; it is still within-model evidence.</p>
         <form id="sens-sobol-form" class="formgrid">
+          <label for="sens-sobol-group">Parameter set
+            <select id="sens-sobol-group">
+              <option value="mechanics">Mechanics (8 keys)</option>
+              <option value="energy">Energy buffers (7 keys)</option>
+              <option value="all">All parameters</option>
+            </select>
+          </label>
           <label for="sens-sobol-samples">Base samples<input id="sens-sobol-samples" type="number" min="16" max="64" step="1" value="32"></label>
           <label for="sens-sobol-repeats">Shift repeats<input id="sens-sobol-repeats" type="number" min="1" max="4" step="1" value="2"></label>
           <label for="sens-sobol-duration">Duration (s)<input id="sens-sobol-duration" type="number" min="1" max="600" step="1" value="120"></label>
@@ -445,8 +452,9 @@
           <button id="btn-sens-sobol-cancel" class="btn danger" type="button" hidden>Cancel Sobol sensitivity</button>
         </div>
         <div class="tablewrap">
+          <p class="hint" id="sens-sobol-caption">Parameter set: mechanics.</p>
           <table class="compare-table">
-            <thead><tr><th scope="col">Rank</th><th scope="col">Parameter</th><th scope="col">Evidence</th><th scope="col">First order (min to max)</th><th scope="col">Total effect (min to max)</th></tr></thead>
+            <thead><tr><th scope="col">Parameter</th><th scope="col">Absolute total</th><th scope="col">First-order median</th><th scope="col">First-order range</th><th scope="col">Total-effect median</th><th scope="col">Total-effect range</th><th scope="col">n</th></tr></thead>
             <tbody id="sens-sobol-body"></tbody>
           </table>
         </div>

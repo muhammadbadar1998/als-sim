@@ -219,27 +219,85 @@ func TestSummarizeSobolDominantVariable(t *testing.T) {
 }
 
 func TestSobolRepeatsLayout(t *testing.T) {
-	req := dashboard.SobolRequestRepeats(16, 1, 1, 2)
+	req := dashboard.SobolRequestRepeats(16, 1, 1, 2, "mechanics")
 	if len(req.Steps) != 2*16*10 {
 		t.Fatalf("steps: got %d want 320", len(req.Steps))
 	}
-	if req.Steps[0].Config[:8] != "sobol:0:" {
+	if !strings.HasPrefix(req.Steps[0].Config, "sobol:mechanics:0:") {
 		t.Fatalf("first repeat tag: %q", req.Steps[0].Config)
 	}
-	if req.Steps[160].Config[:8] != "sobol:1:" {
+	if !strings.HasPrefix(req.Steps[160].Config, "sobol:mechanics:1:") {
 		t.Fatalf("second repeat tag: %q", req.Steps[160].Config)
 	}
 }
 
+func TestSobolEnergyGroup(t *testing.T) {
+	req := dashboard.SobolRequestRepeats(16, 1, 1, 1, "energy")
+	// 7 energy keys: 16 * (7 + 2) = 144 steps.
+	if len(req.Steps) != 144 {
+		t.Fatalf("steps: got %d want 144", len(req.Steps))
+	}
+	if req.Steps[0].Config[:13] != "sobol:energy:" {
+		t.Fatalf("energy tag: %q", req.Steps[0].Config)
+	}
+	keys := map[string]bool{}
+	for _, s := range req.Steps {
+		if strings.HasPrefix(s.Config, "sobol:energy:0:AB:") {
+			parts := strings.Split(s.Config, ":")
+			keys[parts[4]] = true
+		}
+	}
+	if len(keys) != 7 {
+		t.Fatalf("energy keys: %d", len(keys))
+	}
+	for _, key := range []string{"pcr_shuttle", "glycolysis_rate", "lactate_clearance"} {
+		if !keys[key] {
+			t.Fatalf("missing energy key %q", key)
+		}
+	}
+	res := dashboard.SummarizeSobol(req.Steps, make([]dashboard.DemoResult, len(req.Steps)))
+	if res.Group != "energy" {
+		t.Fatalf("group: %q", res.Group)
+	}
+}
+
+func TestSobolAllGroupCap(t *testing.T) {
+	req := dashboard.SobolRequestRepeats(64, 1, 1, 4, "all")
+	// 15 keys, block 17: 800 / (4 * 17) = 11 base samples, 4 * 11 * 17 = 748 steps.
+	if len(req.Steps) > 800 {
+		t.Fatalf("steps over cap: %d", len(req.Steps))
+	}
+	if len(req.Steps) != 4*11*17 {
+		t.Fatalf("steps: got %d want %d", len(req.Steps), 4*11*17)
+	}
+	res := dashboard.SummarizeSobol(req.Steps, make([]dashboard.DemoResult, len(req.Steps)))
+	if res.Group != "all" || res.BaseSamples != 11 {
+		t.Fatalf("result: %+v", res)
+	}
+	if len(res.Effects) != 15 {
+		t.Fatalf("effects: %d", len(res.Effects))
+	}
+}
+
+func TestSobolUnknownGroupDefaultsToMechanics(t *testing.T) {
+	req := dashboard.SobolRequestRepeats(16, 1, 1, 1, "bogus")
+	if len(req.Steps) != 160 {
+		t.Fatalf("steps: got %d want 160", len(req.Steps))
+	}
+	if !strings.HasPrefix(req.Steps[0].Config, "sobol:mechanics:0:") {
+		t.Fatalf("default tag: %q", req.Steps[0].Config)
+	}
+}
+
 func TestSummarizeSobolRepeatsMedian(t *testing.T) {
-	req := dashboard.SobolRequestRepeats(16, 1, 1, 2)
+	req := dashboard.SobolRequestRepeats(16, 1, 1, 2, "mechanics")
 	results := make([]dashboard.DemoResult, len(req.Steps))
 	for i := range req.Steps {
 		ov := req.Steps[i].Overrides
 		results[i] = dashboard.DemoResult{DistalATP: 10 * ov["stmn2"], Threshold: 1.5}
 	}
 	res := dashboard.SummarizeSobol(req.Steps, results)
-	if res.Repeats != 2 || res.BaseSamples != 16 {
+	if res.Repeats != 2 || res.BaseSamples != 16 || res.Group != "mechanics" {
 		t.Fatalf("layout: %+v", res)
 	}
 	if len(res.Effects) != 8 || res.Effects[0].Key != "stmn2" {
@@ -271,6 +329,9 @@ func TestSobolJob(t *testing.T) {
 	if st.Sobol == nil {
 		t.Fatal("missing sobol payload")
 	}
+	if st.Sobol.Group != "mechanics" {
+		t.Fatalf("default group: %q", st.Sobol.Group)
+	}
 	if len(st.Sobol.Effects) != 8 {
 		t.Fatalf("effects: %d", len(st.Sobol.Effects))
 	}
@@ -278,6 +339,28 @@ func TestSobolJob(t *testing.T) {
 		if st.Sobol.Effects[i].AbsoluteTotal > st.Sobol.Effects[i-1].AbsoluteTotal+1e-12 {
 			t.Fatalf("effects not ranked: %+v", st.Sobol.Effects)
 		}
+	}
+}
+
+func TestSobolJobEnergyGroup(t *testing.T) {
+	ts := newTestServer(t)
+	client := ts.Client()
+	var started dashboard.DemoStatus
+	code := postJSON(t, client, ts.URL+"/api/sensitivity/sobol", map[string]any{
+		"base_samples": 16, "base_seed": 1, "duration_s": 1, "group": "energy",
+	}, &started)
+	if code != http.StatusAccepted {
+		t.Fatalf("sobol energy start: %d", code)
+	}
+	st := waitDemoStatus(t, client, ts.URL, started.ID)
+	if st.Status != "done" {
+		t.Fatalf("status: %s (%s)", st.Status, st.Error)
+	}
+	if st.Sobol == nil || st.Sobol.Group != "energy" {
+		t.Fatalf("energy result: %+v", st.Sobol)
+	}
+	if len(st.Sobol.Effects) != 7 {
+		t.Fatalf("energy effects: %d", len(st.Sobol.Effects))
 	}
 }
 
