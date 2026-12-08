@@ -239,6 +239,8 @@ function applyTelemetry(t) {
   setText($('stat-fused'), String(t.fused || 0));
   setText($('stat-fissioned'), String(t.fissioned || 0));
   setText($('stat-breaks'), String(t.break_events || 0));
+  setText($('stat-activity'), (Number(t.activity_state) || 0).toFixed(2));
+  setText($('stat-docked'), String(t.docked_count || 0));
   setText($('stat-count'), String(t.mito_count || 0));
   setSurvival(t);
   pushSeries('atp', t.distal_atp);
@@ -1692,6 +1694,8 @@ function applyDemoResults(st) {
       dying_back: s.stats.dying_back_mean,
       mean_track_integrity: s.stats.track_integrity_mean,
       break_fraction: s.stats.break_fraction_mean,
+      activity_state: s.stats.activity_state_mean,
+      docked_count: s.stats.docked_count_mean,
       jam_density: s.stats.jam_density_mean,
       verdict: s.verdict,
     }));
@@ -1929,7 +1933,7 @@ function downloadCompareCSV() {
     return;
   }
   const num = (v) => (Number.isFinite(Number(v)) ? Number(v).toFixed(4) : '');
-  const lines = ['scenario,n,distal_atp,ci_low,ci_high,survival_count,survival_fraction,survival_ci_low,survival_ci_high,motor_atp,attached_fraction,mean_stress,mean_size,fused,fissioned,nmj_health,dying_back,track_integrity,break_fraction,jam_density,verdict'];
+  const lines = ['scenario,n,distal_atp,ci_low,ci_high,survival_count,survival_fraction,survival_ci_low,survival_ci_high,motor_atp,attached_fraction,mean_stress,mean_size,fused,fissioned,nmj_health,dying_back,track_integrity,break_fraction,activity_state,docked_count,jam_density,verdict'];
   for (const r of state.compareRows) {
     lines.push([
       JSON.stringify(r.label),
@@ -1951,6 +1955,8 @@ function downloadCompareCSV() {
       num(r.dying_back),
       num(r.mean_track_integrity),
       num(r.break_fraction),
+      num(r.activity_state),
+      r.docked_count == null ? '' : r.docked_count,
       num(r.jam_density),
       r.verdict,
     ].join(','));

@@ -123,7 +123,7 @@ func TestSummarizeEDAKnownValues(t *testing.T) {
 	if d.PositiveFraction != 1 {
 		t.Fatalf("positive fraction: %+v", d)
 	}
-	if len(res.Correlations) != 7 {
+	if len(res.Correlations) != 9 {
 		t.Fatalf("correlations: %+v", res.Correlations)
 	}
 	for _, c := range res.Correlations {
@@ -180,7 +180,7 @@ func TestAblationJob(t *testing.T) {
 	if len(st.EDA.Deltas) != 16 {
 		t.Fatalf("deltas: %d", len(st.EDA.Deltas))
 	}
-	if len(st.EDA.Correlations) != 7 {
+	if len(st.EDA.Correlations) != 9 {
 		t.Fatalf("correlations: %d", len(st.EDA.Correlations))
 	}
 	for _, c := range st.EDA.Correlations {

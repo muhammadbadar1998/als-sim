@@ -464,3 +464,14 @@ Verification ledger:
   loop with Phase 22 load-gated breakage; four new live params; observables and dashboard parity;
   extended calibration gate.
 - [OPEN] Awaiting user approval before any engine change.
+
+## Phase 23 Done 2026-12-08
+
+- [DONE] Plan approved (`d34253e`) and implemented: distal activity signal (`activity_rate`,
+  `activity_decay`) modulating docking (`activity_stop_prob`), SNPH hold (`activity_anchor_bonus`),
+  and motor-attach suppression; `activity_state` and `docked_count` observables with dashboard
+  parity and sweep stats.
+- [OBSERVED] Extended gate (seeds 1-10, 120 s): Healthy 11.66, ALS-like 10.33, Release 13.64,
+  Dual rescue 15.16, all 10/10. Activity is a mild distal modulator; accepted per the plan Q3
+  default, recorded in VALIDATION.md.
+- [OPEN] Gates and Draft PR pending.

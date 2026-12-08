@@ -160,6 +160,10 @@ its source in `.kilo/work/PROGRESS.md` or `.kilo/work/ISSUES.md`.
 | `track_catastrophe` | Base catastrophe rate | 0.005 | 1/s | live |
 | `track_repair` | Base repair rate | 0.010 | 1/s | live |
 | `break_threshold` | Track break load threshold | 3 | cargo per bin | live |
+| `activity_rate` | Distal activity rate | 2.0 | 1/s | live |
+| `activity_decay` | Distal activity decay | 0.5 | 1/s | live |
+| `activity_stop_prob` | Activity docking probability | 0.05 | fraction | live |
+| `activity_anchor_bonus` | Activity SNPH hold | 0.30 | fraction | live |
 | `axon_length` | Axon length `L` | 2000 | um | restart |
 | `lanes` | Parallel microtubule lanes `N` | 8 | count | restart |
 | `mito_count` | Initial mitochondrial population | 800 | count | restart |
@@ -211,7 +215,7 @@ claim of validation:
 |---|---|---|
 | `literature_range` | A published value or range with a recorded source. | `stmn2` (about 50-85% depletion range, Klim 2019 / Melamed 2019), `snph_anchor` (about 0.5-0.8 stationary fraction, Kang 2008), `kinesin_fast`, `kinesin_slow`, `dynein_fast`, `dynein_slow` (motile pool 0.1-2.0 um/s, Ebbing 2008 / EMBO J 2022 / Kang 2008) |
 | `reference_informed` | Informed by a named reference mechanism, but the numeric value is not measured. | `track_catastrophe`, `track_repair`, `motor_atp_cost`, `fission_rate`, `fusion_rate`, `fusion_rescue`, `health_decay`, `atp_diffusion`, `pcr_diffusion` |
-| `model_proxy` | An authored proxy for a process that is not measured in these units. | `snph_release`, `recycle_threshold`, `demand_stop_prob`, `demand_restart`, `demand_zone_um`, `break_threshold`, `motor_attach`, `motor_detach`, all `stress_*`, `fission_health`, `fusion_distance`, `mito_size_max`, `dying_back_rate`, `spawn_rate` |
+| `model_proxy` | An authored proxy for a process that is not measured in these units. | `snph_release`, `recycle_threshold`, `demand_stop_prob`, `demand_restart`, `demand_zone_um`, `break_threshold`, `activity_rate`, `activity_decay`, `activity_stop_prob`, `activity_anchor_bonus`, `motor_attach`, `motor_detach`, all `stress_*`, `fission_health`, `fusion_distance`, `mito_size_max`, `dying_back_rate`, `spawn_rate` |
 | `output_unit` | Part of the model's ATP bookkeeping and survival definition. | `atp_production`, `atp_decay`, `nmj_demand`, `nmj_survival_threshold` |
 | `configuration_range` | A setup range for geometry or population size, not a biological measurement. | `axon_length`, `lanes`, `mito_count` |
 
