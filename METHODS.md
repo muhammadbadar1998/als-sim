@@ -57,15 +57,18 @@ content hash, and raw per-run CSV. Confirmation and exploratory outputs are sepa
 
 ## Decision outcomes
 
-- H1 combination beats single intervention: supported on v1 (seeds 101 to 110), unresolved on v2
-  (seeds 201 to 210) under the adjusted-interval rule. The raw dual-rescue-minus-ALS-like interval
-  is positive on v2 but the Holm-adjusted interval crosses zero.
-- H2 finite PCr rescues long axons: supported on both v1 and v2.
-- H3 shuttle rate helps impaired transport: unresolved on both v1 and v2; the held-out effect is
-  within the MDE.
+- H1 combination beats single intervention: supported on v1 (101-110), unresolved on v2
+  (201-210), unresolved on v3 (301-310) on the corrected engine. On v3 release alone beats the
+  ALS-like state (+4.620, adjusted p 0.0289), but dual minus ALS-like (+2.527) is inside its MDE
+  7.716 and its adjusted interval crosses zero.
+- H2 finite PCr rescues long axons: supported on v1, v2, and v3.
+- H3 shuttle rate helps impaired transport: unresolved on v1-v3; on v3 the shuttle contrasts are
+  exactly zero-variance, consistent with the mechanism analysis where the energy-buffer parameters
+  are within noise of zero on the corrected model.
 
-Presentation and README claims may use H2. H1 is unresolved under the current v2 rule and H3 stays
-exploratory until a larger design is pre-registered.
+v3 is the only current-claims block (seed block 301-310, corrected engine, pre-registered decision
+log). Presentation and README claims may use H2. H1 is unresolved and H3 is not testable on v3.
+Corroborative statistics (Cohen's d, seeded bootstrap CI) are reported but never decide.
 
 ## Glycolysis extension (exploratory)
 

@@ -211,3 +211,10 @@
   activity signal, activity docking and SNPH hold, `activity_state`/`docked_count` observables,
   dashboard parity. Extended gate: all scenarios sustain; activity is a mild distal modulator; no
   ALS-like deficit restored (accepted per the plan Q3 default).
+- [2026-12-08] [DONE] **Phase 24 method hardening.** v3 confirmation (H1 unresolved, H2 supported,
+  H3 zero-variance), golden gate, behavioral gap recorded, full-Sobol mechanism ranking, evidence
+  lint. Branch `feat/phase24-method-hardening`.
+- [2026-12-08] [NOTE] **Sobol estimator fixed.** The earlier total-effect estimator used the wrong
+  hybrid and produced negative totals; corrected to Saltelli 2010 / Jansen 1999.
+- [2026-12-08] [OPEN] **Stationary-pool gap.** The model reproduces velocity but not the ~62%
+  stationary pool; a mid-axon SNPH docking mechanism is a future biology phase.

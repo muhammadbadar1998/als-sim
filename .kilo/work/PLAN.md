@@ -475,3 +475,14 @@ Verification ledger:
   Dual rescue 15.16, all 10/10. Activity is a mild distal modulator; accepted per the plan Q3
   default, recorded in VALIDATION.md.
 - [OPEN] Gates and Draft PR pending.
+
+## Phase 24 Scientific Method Hardening Done 2026-12-08
+
+- [DONE] Confirmation v3 pre-registered and run on the corrected engine (seeds 301-310): H1
+  unresolved, H2 supported, H3 zero-variance unresolved. v3 is the only current-claims block.
+- [DONE] Inference hardening: Cohen's d + seeded bootstrap CI (corroborative), decision log.
+- [DONE] Golden determinism gate wired into verify.sh with a mutation proof.
+- [DONE] Behavioral suite surfaced the stationary-pool gap (recorded, not hidden).
+- [DONE] Full Sobol group + corrected variance estimator + recorded mechanism ranking.
+- [DONE] Evidence-class enforcement lint.
+- [OPEN] Gates and Draft PR pending.
