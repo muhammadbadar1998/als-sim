@@ -229,16 +229,7 @@ func SummarizeConfirmation(steps []DemoStep, results []DemoResult) ConfirmationR
 		if len(a) == 0 || len(b) == 0 {
 			return
 		}
-		as := make([]sim.Sample, len(a))
-		bs := make([]sim.Sample, len(b))
-		for i := range a {
-			as[i] = demoResultSample(a[i])
-		}
-		for i := range b {
-			bs[i] = demoResultSample(b[i])
-		}
-		st := sim.PairedDiff(as, bs)
-		f1 = append(f1, PairedEffect{Label: label, N: st.N, MeanDiff: st.MeanDiff, SD: st.SD, CIDiffLow: st.CIDiffLow, CIDiffHigh: st.CIDiffHigh, PositiveFraction: st.PositiveFraction, PValue: st.PValue})
+		f1 = append(f1, pairedEffect(label, a, b))
 	}
 	addEffect("Release minus ALS-like", release, als)
 	addEffect("Dual rescue minus ALS-like", dual, als)
@@ -284,16 +275,35 @@ func addEffectPair(dst *[]PairedEffect, label string, a, b []DemoResult) {
 	if len(a) == 0 || len(b) == 0 {
 		return
 	}
+	*dst = append(*dst, pairedEffect(label, a, b))
+}
+
+// pairedEffect builds the paired effect with Cohen's d and a seeded bootstrap
+// 95% CI (corroborative; never a decision input).
+func pairedEffect(label string, a, b []DemoResult) PairedEffect {
 	as := make([]sim.Sample, len(a))
 	bs := make([]sim.Sample, len(b))
+	diffs := make([]float64, len(a))
 	for i := range a {
 		as[i] = demoResultSample(a[i])
-	}
-	for i := range b {
 		bs[i] = demoResultSample(b[i])
+		diffs[i] = a[i].DistalATP - b[i].DistalATP
 	}
 	st := sim.PairedDiff(as, bs)
-	*dst = append(*dst, PairedEffect{Label: label, N: st.N, MeanDiff: st.MeanDiff, SD: st.SD, CIDiffLow: st.CIDiffLow, CIDiffHigh: st.CIDiffHigh, PositiveFraction: st.PositiveFraction, PValue: st.PValue})
+	low, high := sim.SeededBootstrapCI(diffs, 0x9e3779b97f4a7c15, 10000)
+	return PairedEffect{
+		Label:            label,
+		N:                st.N,
+		MeanDiff:         st.MeanDiff,
+		SD:               st.SD,
+		CohensD:          st.CohensD,
+		CIDiffLow:        st.CIDiffLow,
+		CIDiffHigh:       st.CIDiffHigh,
+		BootstrapCILow:   low,
+		BootstrapCIHigh:  high,
+		PositiveFraction: st.PositiveFraction,
+		PValue:           st.PValue,
+	}
 }
 
 func applyHolm(family string, effects []PairedEffect) []PairedEffect {
@@ -410,20 +420,22 @@ func confirmationMDE(effects []PairedEffect) []FamilyMDE {
 func ConfirmationCSV(res ConfirmationResult) ([]byte, error) {
 	var buf bytes.Buffer
 	w := csv.NewWriter(&buf)
-	if err := w.Write([]string{"family", "effect", "n", "mean_diff", "ci95_low", "ci95_high", "ci95_low_adj", "ci95_high_adj", "positive_fraction", "p_value", "p_adjusted", "p_note"}); err != nil {
+	if err := w.Write([]string{"family", "effect", "n", "mean_diff", "cohens_d", "ci95_low", "ci95_high", "ci95_low_adj", "ci95_high_adj", "bootstrap_ci_low", "bootstrap_ci_high", "positive_fraction", "p_value", "p_adjusted", "p_note"}); err != nil {
 		return nil, err
 	}
 	for _, e := range res.Effects {
+		d, bLow, bHigh := csvFloat(e.CohensD), csvFloat(e.BootstrapCILow), csvFloat(e.BootstrapCIHigh)
 		pRaw, pAdj := csvFloat(e.PValue), csvFloat(e.PAdjusted)
 		lowAdj, highAdj := csvFloat(e.CI95LowAdj), csvFloat(e.CI95HighAdj)
 		note := ""
 		if e.SD == 0 {
+			d, bLow, bHigh = "", "", ""
 			pRaw, pAdj, lowAdj, highAdj = "", "", "", ""
 			note = "not applicable, zero variance"
 		}
 		if err := w.Write([]string{
-			e.Family, e.Label, fmt.Sprint(e.N), csvFloat(e.MeanDiff), csvFloat(e.CIDiffLow),
-			csvFloat(e.CIDiffHigh), lowAdj, highAdj, csvFloat(e.PositiveFraction), pRaw, pAdj, note,
+			e.Family, e.Label, fmt.Sprint(e.N), csvFloat(e.MeanDiff), d, csvFloat(e.CIDiffLow),
+			csvFloat(e.CIDiffHigh), lowAdj, highAdj, bLow, bHigh, csvFloat(e.PositiveFraction), pRaw, pAdj, note,
 		}); err != nil {
 			return nil, err
 		}
@@ -445,13 +457,13 @@ func ConfirmationReport(res ConfirmationResult) string {
 	for _, d := range res.Decisions {
 		fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", d.ID, d.Claim, d.Outcome, d.Reason)
 	}
-	b.WriteString("\n## Effects\n\n| Family | Effect | n | Mean diff | 95% CI | Adjusted 95% CI | p | p adjusted |\n|---|---|---:|---:|---|---:|---:|---:|\n")
+	b.WriteString("\n## Effects\n\n| Family | Effect | n | Mean diff | d | 95% CI | Adjusted 95% CI | Bootstrap CI | p | p adjusted |\n|---|---|---:|---:|---:|---|---:|---:|---:|---:|\n")
 	for _, e := range res.Effects {
 		if e.SD == 0 {
-			fmt.Fprintf(&b, "| %s | %s | %d | %+.3f | [%+.3f, %+.3f] | n/a | n/a | n/a |\n", e.Family, e.Label, e.N, e.MeanDiff, e.CIDiffLow, e.CIDiffHigh)
+			fmt.Fprintf(&b, "| %s | %s | %d | %+.3f | n/a | [%+.3f, %+.3f] | n/a | n/a | n/a | n/a |\n", e.Family, e.Label, e.N, e.MeanDiff, e.CIDiffLow, e.CIDiffHigh)
 			continue
 		}
-		fmt.Fprintf(&b, "| %s | %s | %d | %+.3f | [%+.3f, %+.3f] | [%+.3f, %+.3f] | %.4f | %.4f |\n", e.Family, e.Label, e.N, e.MeanDiff, e.CIDiffLow, e.CIDiffHigh, e.CI95LowAdj, e.CI95HighAdj, e.PValue, e.PAdjusted)
+		fmt.Fprintf(&b, "| %s | %s | %d | %+.3f | %.3f | [%+.3f, %+.3f] | [%+.3f, %+.3f] | [%+.3f, %+.3f] | %.4f | %.4f |\n", e.Family, e.Label, e.N, e.MeanDiff, e.CohensD, e.CIDiffLow, e.CIDiffHigh, e.CI95LowAdj, e.CI95HighAdj, e.BootstrapCILow, e.BootstrapCIHigh, e.PValue, e.PAdjusted)
 	}
 	b.WriteString("\n## Minimum detectable difference\n\n| Family | n | Max SD | MDE |\n|---|---:|---:|---:|\n")
 	for _, m := range res.MDE {

@@ -3626,8 +3626,10 @@ function renderConfirmation() {
         e.label,
         String(e.n || 0),
         (Number(e.mean_diff) >= 0 ? '+' : '') + fix(e.mean_diff, 3),
+        Number(e.sd) === 0 ? 'n/a' : fix(e.cohens_d, 3),
         '[' + fix(e.ci95_low, 3) + ', ' + fix(e.ci95_high, 3) + ']',
         Number(e.sd) === 0 ? 'n/a' : '[' + fix(e.ci95_low_adj, 3) + ', ' + fix(e.ci95_high_adj, 3) + ']',
+        Number(e.sd) === 0 ? 'n/a' : '[' + fix(e.bootstrap_ci_low, 3) + ', ' + fix(e.bootstrap_ci_high, 3) + ']',
         Number(e.sd) === 0 ? 'n/a' : fix(e.p_value, 4),
         Number(e.sd) === 0 ? 'n/a' : fix(e.p_adjusted, 4),
       ];

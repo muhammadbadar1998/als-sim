@@ -61,8 +61,7 @@ func TestHolmAlphas(t *testing.T) {
 	}
 }
 
-func TestAdjustedCI(t *testing.T) {
-	// alphaAdj 0.05 reproduces the raw 95% interval: t(0.975, 9) = 2.2622, se =
+func TestAdjustedCI(t *testing.T) { // alphaAdj 0.05 reproduces the raw 95% interval: t(0.975, 9) = 2.2622, se =
 	// 0.3162, so the half-width is 0.7155 around mean 1.
 	rawLow, rawHigh := AdjustedCI(1, 1, 10, 0.05)
 	if math.Abs(rawLow-0.2845) > 0.001 || math.Abs(rawHigh-1.7155) > 0.001 {
@@ -99,5 +98,40 @@ func TestTQuantileMatchesTable(t *testing.T) {
 	}
 	if q := tQuantile(0.80, 9); math.Abs(q-0.8834) > 0.005 {
 		t.Fatalf("t quantile 0.80 df 9: got %v", q)
+	}
+}
+
+func TestPairedDiffCohensD(t *testing.T) {
+	a := []Sample{{DistalATP: 2}, {DistalATP: 3}, {DistalATP: 4}}
+	b := []Sample{{DistalATP: 1}, {DistalATP: 1}, {DistalATP: 1}}
+	st := PairedDiff(a, b)
+	if math.Abs(st.MeanDiff-2) > 1e-12 || math.Abs(st.SD-1) > 1e-12 {
+		t.Fatalf("paired stats: %+v", st)
+	}
+	if math.Abs(st.CohensD-2) > 1e-12 {
+		t.Fatalf("cohens d: got %v want 2", st.CohensD)
+	}
+	// Zero-variance contrast has no effect size.
+	flat := PairedDiff(a, a)
+	if flat.CohensD != 0 {
+		t.Fatalf("zero-sd cohens d: %v", flat.CohensD)
+	}
+}
+
+func TestSeededBootstrapCI(t *testing.T) {
+	diffs := []float64{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
+	lo, hi := SeededBootstrapCI(diffs, 0x5eed, 10000)
+	if lo >= hi {
+		t.Fatalf("bootstrap interval inverted: [%v, %v]", lo, hi)
+	}
+	if lo > 4 || hi < 7 {
+		t.Fatalf("bootstrap interval off: [%v, %v] (mean 5.5)", lo, hi)
+	}
+	lo2, hi2 := SeededBootstrapCI(diffs, 0x5eed, 10000)
+	if lo != lo2 || hi != hi2 {
+		t.Fatalf("bootstrap not deterministic: [%v, %v] vs [%v, %v]", lo, hi, lo2, hi2)
+	}
+	if l, h := SeededBootstrapCI(nil, 0x5eed, 100); l != 0 || h != 0 {
+		t.Fatalf("empty bootstrap: [%v, %v]", l, h)
 	}
 }
