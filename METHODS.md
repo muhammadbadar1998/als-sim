@@ -93,6 +93,25 @@ go test -tags probe ./internal/bio
 
 They are reproduction commands, not pass/fail claims; `verify.sh` stays untagged.
 
+## Golden determinism gate
+
+`internal/golden` fingerprints a fixed matrix (the four preset scenarios at seeds 1-2 plus two
+sweep-grid cells) as the state signature plus final telemetry, committed in
+`internal/golden/testdata/golden.json`. `verify.sh` runs `scripts/golden_check.sh`, so any silent
+engine change that alters any fingerprinted run fails the gate. This exists because the
+velocity-compounding bug silently changed every recorded number; the gate catches that class of
+change.
+
+Deliberate engine changes bump the golden file and must record the cause in the calibration change
+log (see CALIBRATION.md and the phase records):
+
+```
+GOLDEN_UPDATE=1 go test ./internal/golden -run TestGoldenUpdate
+go test ./internal/golden -run TestGoldenGate   # confirms the new file is reproducible
+```
+
+A bump without a recorded engine change in the change log is a process violation.
+
 ## Activity-dependent transport (Phase 23)
 
 - The distal activity signal is a Poisson firing proxy: arrivals at `activity_rate` into a state
