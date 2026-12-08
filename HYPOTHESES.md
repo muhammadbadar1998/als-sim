@@ -1,0 +1,99 @@
+# Pre-registered hypotheses (Phase 20)
+
+Status: frozen before any confirmation run. Written 2026-12-08. Amendments are append-only and
+timestamped; nothing above an amendment may be rewritten after seed 101 is run.
+
+This file is the decision contract for Phase 20. It declares what will be measured, on which
+seeds, with which correction, and what result would refute each claim.
+
+## Fixed design
+
+- Simulator: this repository at the commit that adds this file.
+- Primary endpoint: mean distal NMJ ATP at 120 s of simulated time.
+- Secondary endpoints: survival fraction (mean ATP at least 1.50 and mean NMJ health at least
+  0.50), and mean NMJ health.
+- Calibration seeds: 1 to 10. These were used for Phase 13 to Phase 19 and may not be presented
+  as confirmation.
+- Confirmation seeds: 101 to 110. They are held out. No parameter, default, or analysis choice may
+  be changed after seeing them.
+- Common seeds across configurations within a comparison, so paired differences are valid.
+- Multiplicity: two-sided paired t tests, Holm adjustment within each declared family below,
+  alpha 0.05.
+- Power: minimum detectable effect reported as (t(0.975, df) + t(0.80, df)) * sd * sqrt(2/n) for
+  each paired family with n = 10.
+
+## Declared families
+
+| Family | Contrasts | Size |
+|---|---|---|
+| F1 scenario effects | Release minus ALS-like; Dual rescue minus ALS-like; Dual rescue minus Release | 3 |
+| F2 horizon supply | Finite PCr minus ATP-only at 1000, 2000, and 3000 um | 3 |
+| F3 grid shuttle | Shuttle 0.5 minus 0.2 within each scenario, capacity fixed at 30 | 3 |
+
+No other comparisons are confirmatory. Everything else in the dashboard is exploratory and must be
+labeled as such.
+
+## Hypotheses and decision rules
+
+### H1. The combination beats either single intervention
+
+Statement: with all existing mechanisms at their calibrated defaults, dual rescue produces higher
+mean distal ATP than ALS-like and than release-only.
+
+Decision: H1 is supported only if, on confirmation seeds, the paired differences for
+"Dual rescue minus ALS-like" and "Dual rescue minus Release" are positive and their Holm-adjusted
+95% intervals exclude zero. If either interval includes zero, H1 is unresolved.
+
+Falsified if: either adjusted interval includes zero, or the sign is negative on confirmation.
+
+### H2. A finite PCr buffer rescues long axons that ATP-only transport cannot supply
+
+Statement: in the parking desert (stopping probability 0.30 in the last 100 um), ATP-only supply
+falls below the survival threshold at 2000 and 3000 um, while finite PCr (capacity 30 per bin,
+shuttle 1 1/s, decay 0.01 1/s) stays at or above it. The crossover lies between 1000 and 2000 um.
+
+Decision: H2 is supported only if, on confirmation seeds: ATP-only mean is below 1.50 at 2000 and
+3000 um; finite PCr mean is at least 1.50 at 2000 and 3000 um; and the finite-PCr-minus-ATP-only
+paired difference has a positive Holm-adjusted interval at 2000 and 3000 um.
+
+Falsified if: ATP-only stays at or above 1.50 at 2000 um, or finite PCr falls below 1.50 at
+3000 um, or a required adjusted interval includes zero.
+
+### H3. Shuttle rate matters more than pool capacity when transport is impaired
+
+Statement: in the ALS-like scenario at capacity 30, the paired increase in mean distal ATP from
+shuttle 0.2 to 0.5 1/s is positive.
+
+Decision: H3 is supported only if the paired difference is positive on confirmation and its
+Holm-adjusted interval excludes zero.
+
+Falsified if: the difference is negative, or its adjusted interval includes zero.
+
+## Assumption declarations
+
+| Claim | Energy transport assumption | Mechanism assumptions |
+|---|---|---|
+| H1 | ATP-only, no PCr shuttle (pcr_shuttle 0), as in the Phase 13 comparison | Motors, stress, fission/fusion at defaults |
+| H2 | Both arms compared: ATP-only versus finite PCr | Demand halting 0.30 inside 100 um |
+| H3 | Finite PCr arm of the grid | Same as H2 |
+
+A claim is not reported without naming its row in this table.
+
+## Threats to validity, declared in advance
+
+1. Proxy parameters. PCr capacity, shuttle rate, decay, and demand-stop probability are not
+   measured values. Supported claims are about model behavior, not biology.
+2. One-dimensional geometry and Fickian diffusion. Real axons have buffering, organelle
+   trafficking, and microdomains this model does not represent.
+3. Ten seeds per cell. Intervals are wide; MDE is reported so small effects are not overread.
+4. Confirmation uses the same simulator version. This guards against seed selection, not against
+   model misspecification.
+5. Holm control is valid only within the declared families. Any new comparison is exploratory.
+
+## Reporting rules
+
+- Calibration and confirmation tables are reported separately and labeled.
+- Adjusted p-values are shown next to unadjusted ones.
+- A claim with a failed confirmation is marked unresolved in RESULTS.md and README, and kept in
+  the record. It is not deleted.
+- Presentation copy may use only confirmed claims. Exploratory panels must say so on screen.
