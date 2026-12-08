@@ -91,7 +91,16 @@ Long log-only probes (the demand-site horizon and phosphocreatine experiments) r
 go test -tags probe ./internal/bio
 ```
 
-They are reproduction commands, not pass/fail claims; `verify.sh` stays untagged.
+They are reproduction commands, not pass/fail claims; `verify.sh` stays untagged. The behavioral
+suite runs under the same tag:
+
+```
+go test -tags probe ./internal/bio -run TestBehavior
+```
+
+It gates motile velocity (0.568 um/s against the published 0.5 +/- 0.4 um/s band, passes) and
+records the stationary-pool deviation (0.1% anchored against the published ~62%) as a surfaced
+gap, not a hidden one; see CALIBRATION.md "Behavioral gaps".
 
 ## Golden determinism gate
 

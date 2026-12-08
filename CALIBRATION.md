@@ -70,3 +70,21 @@ model runs 800 (100 per lane across 8 lanes) to keep jamming possible, a documen
 4. The four-scenario 10-seed rerun that exercises the `snph_anchor` change, the Phase 22
    load-threshold breakage, and the motor velocity de-compounding fix must run together; until then
    the numbers in `VALIDATION.md` remain the current calibration.
+
+## Behavioral gaps (2026-12-08, probe suite)
+
+The corrected model reproduces motile transport velocity but not the stationary pool at the
+defaults, measured by `go test -tags probe ./internal/bio -run TestBehavior`:
+
+| Phenotype | Published (Kang 2008) | Model (10 seeds, 120 s) | Status |
+|---|---|---|---|
+| Motile velocity | 0.5 +/- 0.4 um/s | 0.568 um/s | gate passes |
+| Motile fraction | 38 +/- 16% | 99.2% | recorded deviation |
+| SNPH stationary pool | ~62% | 0.1% | recorded deviation |
+| Density (per lane, per 10 um) | 1.7 +/- 0.4 | 0.50 (0.29x) | recorded deviation |
+
+Reasoning: the model's SNPH anchoring propensity applies at initialization and at the axon end
+only; mid-axon docking happens only through the demand zone and activity, so an anchored cargo is
+released (0.15 1/s) and recycled rather than forming a persistent stationary pool. Reproducing
+the stationary/motile balance needs a mid-axon SNPH docking mechanism, which is a new biology
+phase, not a calibration target. Until then the deviation is recorded, not hidden.
