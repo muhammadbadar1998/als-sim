@@ -385,3 +385,5 @@ Verification ledger:
   entirely above zero (+0.684, 0.642 to 0.726); `stmn2` and `fusion_rate` intervals include zero.
 - [OPEN] Next: batched job execution for larger designs, then the Phase 17 benchmark refresh.
 - [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-08] [DONE] Commit `f8ae72f` pushed to `feat/sobol-stability`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/16.

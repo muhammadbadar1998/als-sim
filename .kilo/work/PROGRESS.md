@@ -456,3 +456,5 @@ Tier: T2 execution on the existing T3 design.
 - [FINDING] Multi-shift ranges are wider and more honest than single-shift rankings. Present
   Sobol as a screen with uncertainty, not a variance apportionment.
 - [NOTE] No commit or Draft PR yet for this branch.
+- [2026-12-08] [DONE] Commit `f8ae72f` pushed to `feat/sobol-stability`. Draft PR:
+  https://github.com/muhammadbadar1998/als-sim/pull/16.
