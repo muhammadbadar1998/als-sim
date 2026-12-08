@@ -37,6 +37,7 @@ func NewState(g Geometry, capacity int) *State {
 			ATPTemp:    make([]float32, g.Bins),
 			PCr:        make([]float32, g.Bins),
 			PCrTemp:    make([]float32, g.Bins),
+			Lactate:    make([]float32, g.Bins),
 			Stress:     make([]float32, g.Bins),
 			StressTemp: make([]float32, g.Bins),
 			Occupancy:  make([]int16, cells),
@@ -148,11 +149,12 @@ func (s *State) RemoveCargo(i int) {
 // copies; no pointer graph is serialized.
 func (s *State) Clone() *State {
 	out := &State{
-		Time:     s.Time,
-		Step:     s.Step,
-		Geometry: s.Geometry,
-		Obs:      s.Obs,
-		Seed:     s.Seed,
+		Time:          s.Time,
+		Step:          s.Step,
+		Geometry:      s.Geometry,
+		Obs:           s.Obs,
+		GlycolysisATP: s.GlycolysisATP,
+		Seed:          s.Seed,
 		Cargo: CargoSoA{
 			X:        append([]float32(nil), s.Cargo.X...),
 			Lane:     append([]uint8(nil), s.Cargo.Lane...),
@@ -175,6 +177,7 @@ func (s *State) Clone() *State {
 			ATPTemp:    append([]float32(nil), s.Fields.ATPTemp...),
 			PCr:        append([]float32(nil), s.Fields.PCr...),
 			PCrTemp:    append([]float32(nil), s.Fields.PCrTemp...),
+			Lactate:    append([]float32(nil), s.Fields.Lactate...),
 			Stress:     append([]float32(nil), s.Fields.Stress...),
 			StressTemp: append([]float32(nil), s.Fields.StressTemp...),
 			Occupancy:  append([]int16(nil), s.Fields.Occupancy...),
@@ -223,6 +226,10 @@ func (s *State) Signature() [32]byte {
 	for i := range s.Fields.PCr {
 		f32(s.Fields.PCr[i])
 	}
+	for i := range s.Fields.Lactate {
+		f32(s.Fields.Lactate[i])
+	}
+	f32(s.GlycolysisATP)
 	for i := range s.Fields.Stress {
 		f32(s.Fields.Stress[i])
 	}

@@ -230,6 +230,7 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 	}
 
 	m.stepFissionFusion(s, rng, dt)
+	m.stepGlycolysis(s, dtf)
 	m.stepATP(s, dtf)
 	m.stepNMJ(s, dtf)
 	m.stepStress(s, dtf)
@@ -358,6 +359,34 @@ func (m *Module) updateTracks(s *engine.State, rng *engine.RNG, elapsed float32)
 		}
 		s.Tracks.Integrity[i] = engine.Clamp01(s.Tracks.Integrity[i])
 	}
+}
+
+func (m *Module) stepGlycolysis(s *engine.State, dt float32) {
+	rate := float32(m.p.GlycolysisRate)
+	if rate <= 0 || len(s.Fields.Lactate) != len(s.Fields.ATP) || dt <= 0 {
+		s.GlycolysisATP = 0
+		return
+	}
+	supply := float32(m.p.GlucoseSupply)
+	clearance := float32(m.p.LactateClearance) * dt
+	total := float32(0)
+	for i := range s.Fields.ATP {
+		deficit := 1 / (1 + s.Fields.ATP[i])
+		produced := rate * supply * deficit * dt / (1 + s.Fields.Lactate[i])
+		if produced < 0 {
+			produced = 0
+		}
+		s.Fields.ATP[i] += produced
+		s.Fields.Lactate[i] += produced * 0.5
+		if clearance > 0 {
+			s.Fields.Lactate[i] -= clearance * s.Fields.Lactate[i]
+			if s.Fields.Lactate[i] < 0 {
+				s.Fields.Lactate[i] = 0
+			}
+		}
+		total += produced
+	}
+	s.GlycolysisATP = total / dt
 }
 
 func (m *Module) stepATP(s *engine.State, dt float32) {

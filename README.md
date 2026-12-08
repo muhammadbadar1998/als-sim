@@ -459,6 +459,11 @@ phosphocreatine capacity and shuttle grid, and the delivery horizon across 1000,
 3000 um axons. Headline: a finite PCr buffer is a length-dependent insurance, costing about
 0.6 ATP at 1 mm and rescuing the terminal from 0.00 to 1.58 ATP at 3 mm.
 
+
+Glycolysis was added after the confirmation phase. The exploratory 2x2 shows that glycolysis
+alone raises distal ATP by about 0.48 but does not rescue survival, while a finite PCr shuttle
+raises it by about 1.07 and survives. The two buffers overlap. See RESULTS.md.
+
 ## Build and run
 
 ```bash

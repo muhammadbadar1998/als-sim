@@ -123,6 +123,8 @@
         <article class="stat"><span class="stat-label">Mean stress</span><span class="stat-value mono" id="stat-stress">0.000</span></article>
         <article class="stat"><span class="stat-label">Mean size</span><span class="stat-value mono" id="stat-size">1.000</span></article>
         <article class="stat"><span class="stat-label">Demand-stopped</span><span class="stat-value mono" id="stat-demand">0</span></article>
+        <article class="stat"><span class="stat-label">Glycolysis ATP</span><span class="stat-value mono" id="stat-glycolysis">0.000</span></article>
+        <article class="stat"><span class="stat-label">Mean lactate</span><span class="stat-value mono" id="stat-lactate">0.000</span></article>
         <article class="stat"><span class="stat-label">Fusion events</span><span class="stat-value mono" id="stat-fused">0</span></article>
         <article class="stat"><span class="stat-label">Fission events</span><span class="stat-value mono" id="stat-fissioned">0</span></article>
         <article class="stat"><span class="stat-label">Mitochondria</span><span class="stat-value mono" id="stat-count">0</span></article>
@@ -479,6 +481,42 @@
           <table class="compare-table">
             <thead><tr><th scope="col">Family</th><th scope="col">n</th><th scope="col">Max SD</th><th scope="col">Minimum detectable difference</th></tr></thead>
             <tbody id="conf-mde-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Glycolysis 2x2</h2>
+          <span class="hint">Exploratory. Glycolysis by PCr in the parking desert.</span>
+        </div>
+        <p class="hint">Parking desert at 2000 um, stopping probability 0.30 in the last 100 um. Glycolysis off or on (1.5 ATP/s per bin) by PCr off or on, Healthy and ALS-like, common seeds. Exploratory, not pre-registered.</p>
+        <form id="gly-form" class="formgrid">
+          <label for="gly-seeds">Seeds per cell<input id="gly-seeds" type="number" min="1" max="10" step="1" value="10"></label>
+          <label for="gly-duration">Duration (s)<input id="gly-duration" type="number" min="1" max="600" step="1" value="120"></label>
+          <label for="gly-seed">Base seed<input id="gly-seed" type="number" min="1" step="1" value="1"></label>
+          <button id="btn-gly-start" class="btn primary span-all" type="submit">Run glycolysis 2x2</button>
+        </form>
+        <p class="status-line" id="gly-state" aria-live="polite">No glycolysis run yet.</p>
+        <div class="progresswrap">
+          <progress id="gly-progress" value="0" max="1" aria-label="Glycolysis progress"></progress>
+          <span class="hint" id="gly-progress-label">idle</span>
+        </div>
+        <div class="btnrow">
+          <button id="btn-gly-cancel" class="btn danger" type="button" hidden>Cancel glycolysis run</button>
+          <a id="gly-csv" class="btn" href="#" hidden>Download glycolysis CSV</a>
+          <a id="gly-report" class="btn" href="#" hidden>Download glycolysis report</a>
+        </div>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">Glycolysis</th><th scope="col">PCr</th><th scope="col">Scenario</th><th scope="col">n</th><th scope="col">Mean ATP</th><th scope="col">95% CI</th><th scope="col">Survival</th><th scope="col">Verdict</th></tr></thead>
+            <tbody id="gly-body"></tbody>
+          </table>
+        </div>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">Effect</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">95% CI</th><th scope="col">p</th></tr></thead>
+            <tbody id="gly-effect-body"></tbody>
           </table>
         </div>
       </div>

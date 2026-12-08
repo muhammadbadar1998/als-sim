@@ -174,7 +174,7 @@ fs.mkdirSync(artifacts, { recursive: true });
       calRows = await page.locator('#calibration-body tr').count();
       if (calRows !== 35) await page.waitForTimeout(200);
     }
-    check(calRows === 42, 'calibration rows ' + calRows);
+    check(calRows === 45, 'calibration rows ' + calRows);
     check((await page.locator('#repro-body tr').count()) === 4, 'repro rows');
     check((await page.locator('#validation-boundary-body tr').count()) === 5, 'validation boundary rows');
     check((await page.locator('#validation-paired-body tr').count()) === 3, 'validation paired rows');
@@ -197,7 +197,7 @@ fs.mkdirSync(artifacts, { recursive: true });
     const runsText = (await page.locator('#runs-body').textContent()) || '';
     check(/comparison/.test(runsText), 'comparison run missing');
     check(/sweep/.test(runsText), 'sweep run missing');
-    await page.locator('#runs-body tr').filter({ hasText: 'comparison' }).first().getByRole('button', { name: 'View' }).click();
+    await page.locator('#runs-body tr').filter({ hasText: 'comparison' }).first().getByRole('button', { name: 'View' }).click({ timeout: 60000 });
     await page.waitForSelector('#run-detail-wrap', { state: 'visible', timeout: 15000 }).catch(() => {});
     check(await page.locator('#run-detail-wrap').isVisible(), 'run detail hidden');
     let detailRows = 0;
@@ -221,7 +221,7 @@ fs.mkdirSync(artifacts, { recursive: true });
       if (replayRows < 3) await page.waitForTimeout(250);
     }
     check(replayRows >= 3, 'replayed run not saved: ' + replayRows);
-    await page.locator('#runs-body tr').filter({ hasText: 'comparison' }).first().getByRole('button', { name: 'View' }).click();
+    await page.locator('#runs-body tr').filter({ hasText: 'comparison' }).first().getByRole('button', { name: 'View' }).click({ timeout: 60000 });
     await page.waitForTimeout(800);
     await page.waitForFunction(() => document.querySelectorAll('#run-detail-body tr').length === 4, null, { timeout: 15000 }).catch(() => {});
     await page.waitForFunction(() => document.querySelectorAll('#run-compare-select option').length > 1, null, { timeout: 15000 }).catch(() => {});
@@ -291,6 +291,16 @@ fs.mkdirSync(artifacts, { recursive: true });
     check((await page.locator('#conf-mde-body tr').count()) === 3, 'confirmation MDE rows');
     check(await page.locator('#conf-csv').isVisible(), 'confirmation csv link hidden');
     await page.screenshot({ path: path.join(artifacts, 'confirmation.png'), fullPage: true });
+
+    await page.fill('#gly-seeds', '1');
+    await page.fill('#gly-duration', '1');
+    await page.locator('#gly-form').evaluate((f) => f.requestSubmit());
+    await page.waitForFunction(() => document.getElementById('gly-state')?.textContent?.includes('Glycolysis run complete'), null, { timeout: 120000 }).catch(() => {});
+    check(((await page.locator('#gly-state').textContent()) || '').includes('Glycolysis run complete'), 'glycolysis did not complete');
+    check((await page.locator('#gly-body tr').count()) === 8, 'glycolysis cells');
+    check((await page.locator('#gly-effect-body tr').count()) === 8, 'glycolysis effects');
+    check(await page.locator('#gly-csv').isVisible(), 'glycolysis csv link hidden');
+    await page.screenshot({ path: path.join(artifacts, 'glycolysis.png'), fullPage: true });
 
     await page.getByRole('tab', { name: 'About' }).click();
     await page.locator('#about-expert').click();

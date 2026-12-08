@@ -26,7 +26,7 @@ curl -fsS "$BASE/api/calibration" >"$TMP/calibration.json"
 grep -q '"entries"' "$TMP/calibration.json"
 grep -q '"stmn2"' "$TMP/calibration.json"
 grep -q '"source"' "$TMP/calibration.json"
-test "$(grep -o '"key":' "$TMP/calibration.json" | wc -l)" -eq 42
+test "$(grep -o '"key":' "$TMP/calibration.json" | wc -l)" -eq 45
 
 echo "runs"
 curl -fsS "$BASE/api/runs" >"$TMP/runs.json"
@@ -194,6 +194,22 @@ for _ in $(seq 1 120); do
 done
 test "$horizon_done" -eq 1
 grep -q '"horizon"' "$TMP/horizon-status.json"
+
+echo "glycolysis"
+curl -fsS -X POST "$BASE/api/eda/glycolysis" \
+  -H 'Content-Type: application/json' \
+  -d '{"seeds":1,"base_seed":1,"duration_s":1}' >"$TMP/gly.json"
+GLY_ID="$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$TMP/gly.json")"
+test -n "$GLY_ID"
+gly_done=0
+for _ in $(seq 1 120); do
+  curl -fsS "$BASE/api/demo/$GLY_ID" >"$TMP/gly-status.json"
+  if grep -q '"status":"done"' "$TMP/gly-status.json"; then gly_done=1; break; fi
+  sleep 0.5
+done
+test "$gly_done" -eq 1
+grep -q '"glycolysis"' "$TMP/gly-status.json"
+grep -q '"cells"' "$TMP/gly-status.json"
 
 echo "confirmation"
 curl -fsS -X POST "$BASE/api/eda/confirmation" \

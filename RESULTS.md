@@ -151,3 +151,38 @@ What changed against calibration:
 
 The presentation may use H1 and H2 only. H3 is an exploratory calibration observation, not a confirmed result.
 
+## Glycolysis and PCr 2x2 (exploratory)
+
+Parking desert at 2000 um, stopping probability 0.30 in the last 100 um. Glycolysis off or on (1.5 ATP/s per bin), PCr off or on (capacity 30, shuttle 1 1/s, decay 0.01 1/s). Healthy and ALS-like presets, seeds 1 to 10, 80 runs in 21.0 s. Exploratory, not pre-registered.
+
+| Glycolysis | PCr | Scenario | n | Mean ATP | 95% CI | Survival | Verdict |
+|---|---|---|---|---|---|---|---|
+| off | off | Healthy | 10 | 0.57 | [0.27, 0.88] | 0/10 | Collapse |
+| off | off | ALS-like | 10 | 0.50 | [0.33, 0.67] | 0/10 | Collapse |
+| off | on | Healthy | 10 | 1.56 | [1.51, 1.62] | 10/10 | Survives |
+| off | on | ALS-like | 10 | 1.58 | [1.53, 1.62] | 10/10 | Survives |
+| on | off | Healthy | 10 | 1.05 | [0.78, 1.32] | 2/10 | Collapse |
+| on | off | ALS-like | 10 | 0.99 | [0.84, 1.14] | 0/10 | Collapse |
+| on | on | Healthy | 10 | 1.67 | [1.60, 1.73] | 9/10 | Survives |
+| on | on | ALS-like | 10 | 1.63 | [1.56, 1.70] | 10/10 | Survives |
+
+| Effect | n | Mean diff | 95% CI | p |
+|---|---:|---:|---|---:|
+| Glycolysis on minus off, PCr off, Healthy | 10 | +0.477 | [+0.437, +0.516] | 0.0000 |
+| Glycolysis on minus off, PCr on, Healthy | 10 | +0.104 | [+0.029, +0.179] | 0.0121 |
+| PCr on minus off, glycolysis off, Healthy | 10 | +0.990 | [+0.683, +1.296] | 0.0000 |
+| PCr on minus off, glycolysis on, Healthy | 10 | +0.617 | [+0.330, +0.903] | 0.0009 |
+| Glycolysis on minus off, PCr off, ALS-like | 10 | +0.487 | [+0.462, +0.512] | 0.0000 |
+| Glycolysis on minus off, PCr on, ALS-like | 10 | +0.054 | [-0.035, +0.144] | 0.2043 |
+| PCr on minus off, glycolysis off, ALS-like | 10 | +1.074 | [+0.909, +1.240] | 0.0000 |
+| PCr on minus off, glycolysis on, ALS-like | 10 | +0.641 | [+0.494, +0.789] | 0.0000 |
+
+Reading the 2x2:
+
+1. PCr is the dominant rescue. Turning PCr on raises distal ATP by +1.074 in ALS-like and +0.990 in Healthy when glycolysis is off.
+2. Glycolysis alone is not enough to survive the parking desert. It adds +0.477 (Healthy) and +0.487 (ALS-like) ATP, but survival stays 2/10 in Healthy and 0/10 in ALS-like.
+3. The two buffers overlap. With PCr on, glycolysis adds only +0.104 in Healthy and +0.054 in ALS-like, and the ALS-like interval crosses zero.
+4. The PCr effect shrinks when glycolysis is on (+1.074 to +0.641 in ALS-like), consistent with partial substitution rather than additivity.
+
+This is exploratory evidence that local glycolytic ATP cannot replace spatial energy transport at this calibration, while a phosphocreatine shuttle can. It does not enter the pre-registered confirmation set.
+
