@@ -14,8 +14,8 @@ func TestConfirmationRequestShape(t *testing.T) {
 	if req.Label != "confirmation" {
 		t.Fatalf("label: %q", req.Label)
 	}
-	if len(req.Steps) != 4*2+3*2*2+3*2*2 {
-		t.Fatalf("steps: got %d want 32", len(req.Steps))
+	if len(req.Steps) != 5*2+3*2*2+3*2*2+2 {
+		t.Fatalf("steps: got %d want 36", len(req.Steps))
 	}
 	seen := map[string]bool{}
 	for _, s := range req.Steps {
@@ -24,7 +24,7 @@ func TestConfirmationRequestShape(t *testing.T) {
 		}
 		seen[s.Config] = true
 	}
-	if len(seen) != 4+6+6 {
+	if len(seen) != 5+6+6+1 {
 		t.Fatalf("configs: %d", len(seen))
 	}
 }
@@ -44,10 +44,10 @@ func TestConfirmationJob(t *testing.T) {
 		t.Fatalf("confirmation status=%s err=%s", st.Status, st.Error)
 	}
 	res := st.Confirmation
-	if len(res.Groups) != 4 || len(res.Horizon) != 6 || len(res.Grid) != 6 {
+	if len(res.Groups) != 6 || len(res.Horizon) != 6 || len(res.Grid) != 6 {
 		t.Fatalf("groups=%d horizon=%d grid=%d", len(res.Groups), len(res.Horizon), len(res.Grid))
 	}
-	if len(res.Effects) != 9 {
+	if len(res.Effects) != 12 {
 		t.Fatalf("effects: %d", len(res.Effects))
 	}
 	for _, e := range res.Effects {
@@ -64,7 +64,7 @@ func TestConfirmationJob(t *testing.T) {
 			t.Fatalf("degenerate effect not excluded: %+v", e)
 		}
 	}
-	if len(res.Decisions) != 3 {
+	if len(res.Decisions) != 4 {
 		t.Fatalf("decisions: %d", len(res.Decisions))
 	}
 	for _, d := range res.Decisions {
@@ -72,7 +72,7 @@ func TestConfirmationJob(t *testing.T) {
 			t.Fatalf("decision outcome: %+v", d)
 		}
 	}
-	if len(res.MDE) != 3 {
+	if len(res.MDE) != 4 {
 		t.Fatalf("mde families: %d", len(res.MDE))
 	}
 }
