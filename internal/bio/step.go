@@ -177,7 +177,7 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 			curBin := bin
 			ti := s.TrackIndex(lane, curBin)
 			if s.Tracks.Broken[ti] != 0 {
-				speed *= 0.2
+				speed = 0
 				if rng.Float64() < p.MotorDetach*dt {
 					s.Cargo.Attached[i] = 0
 					s.Cargo.Vel[i] = 0
@@ -353,7 +353,20 @@ func (m *Module) updateTracks(s *engine.State, rng *engine.RNG, elapsed float32)
 	kCat := p.TrackCatastrophe * (1 + 2*(1-p.STMN2))
 	kRep := p.TrackRepair * p.STMN2
 	threshold := float32(p.BreakThreshold)
-	hasOcc := len(s.Fields.Occupancy) == len(s.Tracks.Integrity)
+	lanes := s.Geometry.Lanes
+	bins := s.Geometry.Bins
+	clear(m.load)
+	for i := range s.Cargo.X {
+		lane := int(s.Cargo.Lane[i])
+		if lane >= lanes {
+			lane = lanes - 1
+		}
+		bin := s.BinOf(s.Cargo.X[i])
+		if bin >= bins {
+			bin = bins - 1
+		}
+		m.load[lane*bins+bin]++
+	}
 	for i := range s.Tracks.Integrity {
 		if s.Tracks.Broken[i] != 0 {
 			if rng.Float64() < kRep*float64(elapsed) {
@@ -363,14 +376,16 @@ func (m *Module) updateTracks(s *engine.State, rng *engine.RNG, elapsed float32)
 				s.Tracks.Integrity[i] *= 1 - 0.02*elapsed
 			}
 		} else {
-			load := float32(0)
-			if hasOcc {
-				load = float32(s.Fields.Occupancy[i])
-			}
-			if load >= threshold && rng.Float64() < kCat*float64(load-threshold+1)*float64(elapsed) {
-				s.Tracks.Broken[i] = 1
-				s.Tracks.Integrity[i] = 0.15
-				s.Obs.BreakEvents++
+			load := float32(m.load[i])
+			if load >= threshold {
+				excess := load / threshold
+				if rng.Float64() < kCat*float64(excess*excess)*float64(elapsed) {
+					s.Tracks.Broken[i] = 1
+					s.Tracks.Integrity[i] = 0.15
+					s.Obs.BreakEvents++
+				} else {
+					s.Tracks.Integrity[i] += float32(kRep*float64(elapsed)) * (1 - s.Tracks.Integrity[i])
+				}
 			} else {
 				s.Tracks.Integrity[i] += float32(kRep*float64(elapsed)) * (1 - s.Tracks.Integrity[i])
 			}

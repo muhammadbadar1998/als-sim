@@ -123,7 +123,7 @@ func (m *Module) ParamSpecs() []engine.ParamSpec {
 		floatSpec(KeySTMN2, "STMN2 expression", "Track integrity", "Microtubules", "fraction", 0.35, 0, 1, 0.01, engine.ApplyLive),
 		floatSpec(KeyTrackCatastrophe, "Track catastrophe rate", "Track integrity", "Microtubules", "1/s", 0.005, 0, 0.1, 0.001, engine.ApplyLive),
 		floatSpec(KeyTrackRepair, "Track repair rate", "Track integrity", "Microtubules", "1/s", 0.010, 0, 0.1, 0.001, engine.ApplyLive),
-		intSpec(KeyBreakThreshold, "Track break load threshold", "Track integrity", "Microtubules", "cargo per bin", 5, 1, 64, engine.ApplyLive),
+		intSpec(KeyBreakThreshold, "Track break load threshold", "Track integrity", "Microtubules", "cargo per bin", 3, 1, 64, engine.ApplyLive),
 		floatSpec(KeySNPHAnchor, "SNPH anchoring propensity", "Anchoring", "Syntaphilin", "fraction", 0.62, 0, 1, 0.01, engine.ApplyLive),
 		floatSpec(KeySNPHRelease, "SNPH release rate", "Anchoring", "Syntaphilin", "1/s", 0.15, 0, 1, 0.01, engine.ApplyLive),
 		floatSpec(KeyRecycleThreshold, "Retrograde clearance threshold", "Anchoring", "Syntaphilin", "fraction", 0.25, 0, 1, 0.01, engine.ApplyLive),

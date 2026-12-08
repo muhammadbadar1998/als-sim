@@ -134,3 +134,19 @@ Written before the rerun that combines these changes. Append-only; nothing above
 - The four-scenario 10-seed comparison (seeds 1 to 10, 120 s) is re-run once under these three
   changes; the observed means and the baseline sustaining the 1.50 threshold decide whether any
   output-unit parameter needs another retune.
+
+## Amendment 2026-12-08: corrected-model baseline
+
+Append-only. Written after the calibration gate, before the branch ships.
+
+- The gate ran the four preset scenarios with seeds 1 to 10 at 120 s under the corrected model
+  (velocity de-compounding, load-gated breakage with `break_threshold` 3 and quadratic load
+  scaling, `snph_anchor` 0.62). All four scenarios sustain distal ATP above 1.50: Healthy 13.48,
+  ALS-like 10.91, Release 13.09, Dual rescue 15.41 (10/10 each).
+- The pre-fix ALS-like collapse was substantially an artifact of the velocity-compounding bug,
+  which multiplied the track factor each tick and froze cargo on damaged stretches. The corrected
+  model removes that amplification, so the four-scenario effect sizes are now small. The
+  confirmation families F1, F2, and F3 and the v1/v2 results in RESULTS.md were run on the
+  pre-fix model and stay on record as historical; they are not used for current claims.
+- The STMN2 x SNPH hypothesis question remains testable through relative sweep differences; this
+  amendment does not change the decision rules from the analysis-v2 amendment.

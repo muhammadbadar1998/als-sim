@@ -159,7 +159,7 @@ its source in `.kilo/work/PROGRESS.md` or `.kilo/work/ISSUES.md`.
 | `recycle_threshold` | Health below which retrograde clearance is favored | 0.25 | fraction | live |
 | `track_catastrophe` | Base catastrophe rate | 0.005 | 1/s | live |
 | `track_repair` | Base repair rate | 0.010 | 1/s | live |
-| `break_threshold` | Track break load threshold | 5 | cargo per bin | live |
+| `break_threshold` | Track break load threshold | 3 | cargo per bin | live |
 | `axon_length` | Axon length `L` | 2000 | um | restart |
 | `lanes` | Parallel microtubule lanes `N` | 8 | count | restart |
 | `mito_count` | Initial mitochondrial population | 800 | count | restart |
@@ -223,6 +223,10 @@ uncertain.
 Starting functional forms:
 
 - Catastrophe: `kCat = track_catastrophe * (1 + 2 * (1 - stmn2))`.
+- Track breakage: load-gated. A lane-bin breaks when its total cargo load meets `break_threshold`
+  (default 3), with rate `kCat * (load / break_threshold)^2`. The load is all cargo in that
+  lane-bin (not only anchored cargo). Broken bins hard-stop passing cargo until repaired, so
+  damage nucleates congestion and congestion nucleates damage.
 - Repair: `kRep = track_repair * stmn2`.
 - Mitochondrial ATP output: `atp_production * health`.
 - SNPH release probability: `snph_release * (1 - 0.5 * snph_anchor) * dt`.
