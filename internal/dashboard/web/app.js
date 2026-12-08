@@ -3269,7 +3269,7 @@ function watchJob(target, id, prefix) {
       target.running = false;
       setDemoBusy(false);
       applyJobResult(target, st);
-      if (prefix === 'conf') return;
+      if (prefix === 'conf' && st.status === 'done') return;
       if (st.status === 'done') setStatus(statusId, 'Complete: ' + (st.total || st.done || 0) + ' runs.', 'ok');
       else if (st.status === 'cancelled') setStatus(statusId, 'Cancelled.', null);
       else setStatus(statusId, 'Error: ' + (st.error || 'unknown'), 'error');
@@ -3296,7 +3296,8 @@ function applyJobResult(target, st) {
 }
 
 function setJobLinks(prefix, runId) {
-  const file = prefix === 'pcr' ? 'pcr-grid' : prefix;
+  const fileByPrefix = { pcr: 'pcr-grid', conf: 'confirmation', gly: 'glycolysis' };
+  const file = fileByPrefix[prefix] || prefix;
   const links = [
     [prefix + '-csv', runId ? '/api/runs/' + encodeURIComponent(runId) + '/' + file + '.csv' : null],
     [prefix + '-report', runId ? '/api/runs/' + encodeURIComponent(runId) + '/' + file + '.md' : null],
