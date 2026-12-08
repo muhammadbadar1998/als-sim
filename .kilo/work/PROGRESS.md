@@ -699,3 +699,6 @@ Tier: T2 execution on the existing T3 design.
 - [OBSERVED] Gates: `verify: ok`, `dashboard smoke: ok`, `dashboard uat: ok`, node check ok.
 - [OBSERVED] Two UAT click-throughs; second timed at 162 s; screenshots copied to `output/demo/`.
 - [OPEN] Commit, push, Draft PR, then `v0.2.0` tag, release, and repo About after merge.
+- [DONE] Demo branch committed `04472e5`, pushed, Draft PR #32:
+  https://github.com/muhammadbadar1998/als-sim/pull/32. CI green (verify 2m6s and 2m36s,
+  GitGuardian pass). Release follows merge.

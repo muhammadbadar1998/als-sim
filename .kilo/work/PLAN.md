@@ -549,3 +549,5 @@ Verification ledger:
 - [DONE] Mutation proof, verify, smoke, UAT, node check all observed green.
 - [DONE] Rehearsal: two click-throughs, second 162 s, screenshots in `output/demo/`.
 - [OPEN] Commit, Draft PR, `v0.2.0` release, repo About. Phase 29 remains queued.
+- [DONE] Committed `04472e5`, Draft PR #32: https://github.com/muhammadbadar1998/als-sim/pull/32.
+  CI green. Release follows merge.

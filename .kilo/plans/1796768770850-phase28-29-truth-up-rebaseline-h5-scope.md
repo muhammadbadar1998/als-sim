@@ -604,7 +604,7 @@ Done when: `gh release view v0.2.0` shows the release and the demo branch is mer
 | UAT | `bash scripts/dashboard_uat.sh` | `dashboard uat: ok` | `dashboard uat: ok` |
 | JS syntax | `node --check internal/dashboard/web/app.js` | ok | ok |
 | Rehearsal | two timed click-throughs | under 6 min, screenshots in `output/demo/` | two UAT click-throughs; second 162 s; screenshots copied |
-| CI | `gh pr checks` | verify pass, GitGuardian pass | TODO after push |
+| CI | `gh pr checks` | verify pass, GitGuardian pass | verify pass 2m6s and 2m36s; GitGuardian pass |
 | Release | `gh release view v0.2.0` | release exists | TODO after merge |
 | Repo About | `gh repo view --json description,repositoryTopics` | updated | TODO after merge |
 
