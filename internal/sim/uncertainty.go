@@ -7,6 +7,8 @@ type Sample struct {
 	DistalATP        float64
 	TrackIntegrity   float64
 	BreakFraction    float64
+	ActivityState    float64
+	DockedCount      float64
 	JamDensity       float64
 	NMJHealth        float64
 	DyingBack        float64
@@ -30,6 +32,8 @@ type CellStats struct {
 	TrackIntegrityMean   float64 `json:"track_integrity_mean"`
 	TrackIntegritySD     float64 `json:"track_integrity_sd"`
 	BreakFractionMean    float64 `json:"break_fraction_mean"`
+	ActivityStateMean    float64 `json:"activity_state_mean"`
+	DockedCountMean      float64 `json:"docked_count_mean"`
 	JamDensityMean       float64 `json:"jam_density_mean"`
 	JamDensitySD         float64 `json:"jam_density_sd"`
 	NMJHealthMean        float64 `json:"nmj_health_mean"`
@@ -88,6 +92,8 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 		out.DistalATPMean += s.DistalATP
 		out.TrackIntegrityMean += s.TrackIntegrity
 		out.BreakFractionMean += s.BreakFraction
+		out.ActivityStateMean += s.ActivityState
+		out.DockedCountMean += s.DockedCount
 		out.JamDensityMean += s.JamDensity
 		out.NMJHealthMean += s.NMJHealth
 		out.DyingBackMean += s.DyingBack
@@ -105,6 +111,8 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 	out.DistalATPMean /= n
 	out.TrackIntegrityMean /= n
 	out.BreakFractionMean /= n
+	out.ActivityStateMean /= n
+	out.DockedCountMean /= n
 	out.JamDensityMean /= n
 	out.NMJHealthMean /= n
 	out.DyingBackMean /= n

@@ -92,3 +92,15 @@ go test -tags probe ./internal/bio
 ```
 
 They are reproduction commands, not pass/fail claims; `verify.sh` stays untagged.
+
+## Activity-dependent transport (Phase 23)
+
+- The distal activity signal is a Poisson firing proxy: arrivals at `activity_rate` into a state
+  that decays at `activity_decay`, clamped to [0, 1]. It is not an electrical model.
+- Ca2+-mediated arrest (Kang 2013 J Cell Biol 202:351; Chen and Sheng 2013) is mapped to two
+  model effects: anterograde cargo dock in the demand zone at `activity_stop_prob * activity`,
+  and SNPH-anchored cargo there release slower (hold `activity_anchor_bonus * activity`). Motor
+  re-attachment in the zone is scaled by `1 - 0.5 * activity`.
+- Activity does not feed the stress field; stress sources are unchanged.
+- The Phase 23 gate (VALIDATION.md) shows the defaults act as a mild distal modulator: all four
+  scenarios sustain, ALS-like stays lowest with the highest docked count.

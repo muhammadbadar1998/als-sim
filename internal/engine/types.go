@@ -94,6 +94,8 @@ type Observables struct {
 	Recycled           int32   `json:"recycled"`
 	Spawned            int32   `json:"spawned"`
 	BreakEvents        int32   `json:"break_events"`
+	ActivityState      float32 `json:"activity_state"`
+	DockedCount        int32   `json:"docked_count"`
 }
 
 // State is the complete mutable simulation state.
@@ -107,6 +109,7 @@ type State struct {
 	Obs           Observables `json:"observables"`
 	Seed          int64       `json:"seed"`
 	GlycolysisATP float32     `json:"-"`
+	Activity      float32     `json:"-"`
 }
 
 // Cargo is a value used to append a new mitochondrion to the SoA state.
@@ -161,5 +164,7 @@ type Telemetry struct {
 	Recycled           int      `json:"recycled"`
 	Spawned            int      `json:"spawned"`
 	BreakEvents        int      `json:"break_events"`
+	ActivityState      float64  `json:"activity_state"`
+	DockedCount        int      `json:"docked_count"`
 	Metrics            []Metric `json:"metrics,omitempty"`
 }

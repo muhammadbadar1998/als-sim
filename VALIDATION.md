@@ -581,6 +581,28 @@ The STMN2 x SNPH question remains testable through relative sweep differences wi
 sizes. The confirmation families in RESULTS.md (seeds 101-110 and 201-210) were run on the
 pre-fix model and stay on record as historical.
 
+## Calibration gate 2026-12-08 (Phase 23: activity-dependent transport)
+
+Runs the four preset scenarios with seeds 1 to 10 at 120 s under the Phase 23 defaults: the
+Phase 22 corrected model plus a stochastic distal activity signal (`activity_rate` 2.0 1/s,
+`activity_decay` 0.5 1/s) that docks anterograde mitochondria in the demand zone
+(`activity_stop_prob` 0.05) and holds SNPH-anchored cargo there (`activity_anchor_bonus` 0.30).
+
+| Scenario | Mean distal ATP | SD | Survival (of 10) | Activity state | Docked | Break events |
+|---|---:|---:|---:|---:|---:|---:|
+| Healthy (baseline) | 11.66 | 3.75 | 10/10 | 0.87 | 0.3 | 8.4 |
+| ALS-like (STMN2 loss + SNPH brake) | 10.33 | 2.90 | 10/10 | 0.76 | 1.0 | 9.5 |
+| Release (STMN2 loss + SNPH release) | 13.64 | 4.06 | 10/10 | 0.72 | 0.1 | 11.2 |
+| Dual rescue | 15.16 | 5.55 | 10/10 | 0.81 | 0.4 | 7.7 |
+
+Interpretation: with activity on, all four scenarios still sustain distal ATP above 1.50, and the
+ALS-like mean stays the lowest (10.33) with the highest docked count (1.0), consistent with the
+SNPH brake immobilizing mitochondria under firing. The activity signal is near-saturated (rate
+2.0 1/s against decay 0.5 1/s gives an expected level of 4, clamped to 1), and the docking rates
+are mild at the defaults, so the phase records activity as a mild distal modulator rather than a
+restored ALS-like deficit. This matches the Phase 23 plan's Q3 default: accept and record the
+phenotype.
+
 ## Limitations
 
 - The model is not clinically validated.

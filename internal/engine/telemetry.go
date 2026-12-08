@@ -93,6 +93,7 @@ func ObserveState(s *State) Telemetry {
 
 	s.Obs.MeanTrackIntegrity = meanTrack
 	s.Obs.BreakFraction = breakFraction
+	s.Obs.ActivityState = s.Activity
 	s.Obs.MeanMitoHealth = meanHealth
 	s.Obs.JamDensity = jamDensity
 	s.Obs.AttachedFraction = attachFraction
@@ -122,6 +123,8 @@ func ObserveState(s *State) Telemetry {
 		Recycled:           int(s.Obs.Recycled),
 		Spawned:            int(s.Obs.Spawned),
 		BreakEvents:        int(s.Obs.BreakEvents),
+		ActivityState:      float64(s.Activity),
+		DockedCount:        int(s.Obs.DockedCount),
 	}
 	tel.Metrics = []Metric{
 		{Key: "distal_atp", Label: "Distal NMJ ATP", Unit: "ATP", Value: tel.DistalATP},
@@ -130,6 +133,8 @@ func ObserveState(s *State) Telemetry {
 		{Key: "track_integrity", Label: "Mean track integrity", Unit: "fraction", Value: tel.MeanTrackIntegrity},
 		{Key: "break_fraction", Label: "Track break fraction", Unit: "fraction", Value: tel.BreakFraction},
 		{Key: "break_events", Label: "Track break events", Unit: "count", Value: float64(tel.BreakEvents)},
+		{Key: "activity_state", Label: "Distal activity", Unit: "fraction", Value: tel.ActivityState},
+		{Key: "docked_count", Label: "Docked mitochondria", Unit: "count", Value: float64(tel.DockedCount)},
 		{Key: "jam_density", Label: "Jam density", Unit: "fraction", Value: tel.JamDensity},
 		{Key: "mito_health", Label: "Mean mitochondrial health", Unit: "fraction", Value: tel.MeanMitoHealth},
 		{Key: "motor_atp", Label: "Motor ATP use", Unit: "ATP", Value: tel.MotorATP},

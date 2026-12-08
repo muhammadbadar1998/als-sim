@@ -4,103 +4,111 @@ import "github.com/muhammadbadar1998/als-sim/internal/engine"
 
 // Parameter keys shared by the module, the dashboard, and the sweep runner.
 const (
-	KeySTMN2             = "stmn2"
-	KeySNPHAnchor        = "snph_anchor"
-	KeySNPHRelease       = "snph_release"
-	KeyKinesinFast       = "kinesin_fast"
-	KeyKinesinSlow       = "kinesin_slow"
-	KeyDyneinFast        = "dynein_fast"
-	KeyDyneinSlow        = "dynein_slow"
-	KeyMotorAttach       = "motor_attach"
-	KeyMotorDetach       = "motor_detach"
-	KeyMotorATPCost      = "motor_atp_cost"
-	KeyStressProduction  = "stress_production"
-	KeyStressDecay       = "stress_decay"
-	KeyStressDiffusion   = "stress_diffusion"
-	KeyStressTrackDamage = "stress_track_damage"
-	KeyStressMitoDamage  = "stress_mito_damage"
-	KeyFissionRate       = "fission_rate"
-	KeyFusionRate        = "fusion_rate"
-	KeyFissionHealth     = "fission_health"
-	KeyFusionDistance    = "fusion_distance"
-	KeyMitoSizeMax       = "mito_size_max"
-	KeyFusionRescue      = "fusion_rescue"
-	KeyHealthDecay       = "health_decay"
-	KeyATPProduction     = "atp_production"
-	KeyATPDecay          = "atp_decay"
-	KeyATPDiffusion      = "atp_diffusion"
-	KeyPCrShuttle        = "pcr_shuttle"
-	KeyPCrDiffusion      = "pcr_diffusion"
-	KeyPCrCapacity       = "pcr_capacity"
-	KeyPCrDecay          = "pcr_decay"
-	KeyGlycolysisRate    = "glycolysis_rate"
-	KeyGlucoseSupply     = "glucose_supply"
-	KeyLactateClearance  = "lactate_clearance"
-	KeyNMJDemand         = "nmj_demand"
-	KeyNMJThreshold      = "nmj_survival_threshold"
-	KeyDyingBackRate     = "dying_back_rate"
-	KeySpawnRate         = "spawn_rate"
-	KeyRecycleThreshold  = "recycle_threshold"
-	KeyDemandStopProb    = "demand_stop_prob"
-	KeyDemandRestart     = "demand_restart"
-	KeyDemandZoneUM      = "demand_zone_um"
-	KeyTrackCatastrophe  = "track_catastrophe"
-	KeyTrackRepair       = "track_repair"
-	KeyBreakThreshold    = "break_threshold"
-	KeyAxonLength        = "axon_length"
-	KeyLanes             = "lanes"
-	KeyMitoCount         = "mito_count"
+	KeySTMN2               = "stmn2"
+	KeySNPHAnchor          = "snph_anchor"
+	KeySNPHRelease         = "snph_release"
+	KeyKinesinFast         = "kinesin_fast"
+	KeyKinesinSlow         = "kinesin_slow"
+	KeyDyneinFast          = "dynein_fast"
+	KeyDyneinSlow          = "dynein_slow"
+	KeyMotorAttach         = "motor_attach"
+	KeyMotorDetach         = "motor_detach"
+	KeyMotorATPCost        = "motor_atp_cost"
+	KeyStressProduction    = "stress_production"
+	KeyStressDecay         = "stress_decay"
+	KeyStressDiffusion     = "stress_diffusion"
+	KeyStressTrackDamage   = "stress_track_damage"
+	KeyStressMitoDamage    = "stress_mito_damage"
+	KeyFissionRate         = "fission_rate"
+	KeyFusionRate          = "fusion_rate"
+	KeyFissionHealth       = "fission_health"
+	KeyFusionDistance      = "fusion_distance"
+	KeyMitoSizeMax         = "mito_size_max"
+	KeyFusionRescue        = "fusion_rescue"
+	KeyHealthDecay         = "health_decay"
+	KeyATPProduction       = "atp_production"
+	KeyATPDecay            = "atp_decay"
+	KeyATPDiffusion        = "atp_diffusion"
+	KeyPCrShuttle          = "pcr_shuttle"
+	KeyPCrDiffusion        = "pcr_diffusion"
+	KeyPCrCapacity         = "pcr_capacity"
+	KeyPCrDecay            = "pcr_decay"
+	KeyGlycolysisRate      = "glycolysis_rate"
+	KeyGlucoseSupply       = "glucose_supply"
+	KeyLactateClearance    = "lactate_clearance"
+	KeyNMJDemand           = "nmj_demand"
+	KeyNMJThreshold        = "nmj_survival_threshold"
+	KeyDyingBackRate       = "dying_back_rate"
+	KeySpawnRate           = "spawn_rate"
+	KeyRecycleThreshold    = "recycle_threshold"
+	KeyDemandStopProb      = "demand_stop_prob"
+	KeyDemandRestart       = "demand_restart"
+	KeyDemandZoneUM        = "demand_zone_um"
+	KeyTrackCatastrophe    = "track_catastrophe"
+	KeyTrackRepair         = "track_repair"
+	KeyBreakThreshold      = "break_threshold"
+	KeyActivityRate        = "activity_rate"
+	KeyActivityDecay       = "activity_decay"
+	KeyActivityStopProb    = "activity_stop_prob"
+	KeyActivityAnchorBonus = "activity_anchor_bonus"
+	KeyAxonLength          = "axon_length"
+	KeyLanes               = "lanes"
+	KeyMitoCount           = "mito_count"
 )
 
 // BioParams is the typed parameter set used inside Step. Keeping it typed
 // avoids map iteration in the hot path.
 type BioParams struct {
-	STMN2             float64
-	SNPHAnchor        float64
-	SNPHRelease       float64
-	KinesinFast       float64
-	KinesinSlow       float64
-	DyneinFast        float64
-	DyneinSlow        float64
-	MotorAttach       float64
-	MotorDetach       float64
-	MotorATPCost      float64
-	StressProduction  float64
-	StressDecay       float64
-	StressDiffusion   float64
-	StressTrackDamage float64
-	StressMitoDamage  float64
-	FissionRate       float64
-	FusionRate        float64
-	FissionHealth     float64
-	FusionDistance    float64
-	MitoSizeMax       float64
-	FusionRescue      float64
-	HealthDecay       float64
-	ATPProduction     float64
-	ATPDecay          float64
-	ATPDiffusion      float64
-	PCrShuttle        float64
-	PCrDiffusion      float64
-	PCrCapacity       float64
-	PCrDecay          float64
-	GlycolysisRate    float64
-	GlucoseSupply     float64
-	LactateClearance  float64
-	NMJDemand         float64
-	NMJThreshold      float64
-	DyingBackRate     float64
-	SpawnRate         float64
-	RecycleThreshold  float64
-	DemandStopProb    float64
-	DemandRestart     float64
-	DemandZoneUM      float64
-	TrackCatastrophe  float64
-	TrackRepair       float64
-	BreakThreshold    int
-	AxonLength        float64
-	Lanes             int
-	MitoCount         int
+	STMN2               float64
+	SNPHAnchor          float64
+	SNPHRelease         float64
+	KinesinFast         float64
+	KinesinSlow         float64
+	DyneinFast          float64
+	DyneinSlow          float64
+	MotorAttach         float64
+	MotorDetach         float64
+	MotorATPCost        float64
+	StressProduction    float64
+	StressDecay         float64
+	StressDiffusion     float64
+	StressTrackDamage   float64
+	StressMitoDamage    float64
+	FissionRate         float64
+	FusionRate          float64
+	FissionHealth       float64
+	FusionDistance      float64
+	MitoSizeMax         float64
+	FusionRescue        float64
+	HealthDecay         float64
+	ATPProduction       float64
+	ATPDecay            float64
+	ATPDiffusion        float64
+	PCrShuttle          float64
+	PCrDiffusion        float64
+	PCrCapacity         float64
+	PCrDecay            float64
+	GlycolysisRate      float64
+	GlucoseSupply       float64
+	LactateClearance    float64
+	NMJDemand           float64
+	NMJThreshold        float64
+	DyingBackRate       float64
+	SpawnRate           float64
+	RecycleThreshold    float64
+	DemandStopProb      float64
+	DemandRestart       float64
+	DemandZoneUM        float64
+	TrackCatastrophe    float64
+	TrackRepair         float64
+	BreakThreshold      int
+	ActivityRate        float64
+	ActivityDecay       float64
+	ActivityStopProb    float64
+	ActivityAnchorBonus float64
+	AxonLength          float64
+	Lanes               int
+	MitoCount           int
 }
 
 func floatSpec(key, label, group, section, unit string, def, min, max, step float64, apply engine.ApplyMode) engine.ParamSpec {
@@ -124,6 +132,10 @@ func (m *Module) ParamSpecs() []engine.ParamSpec {
 		floatSpec(KeyTrackCatastrophe, "Track catastrophe rate", "Track integrity", "Microtubules", "1/s", 0.005, 0, 0.1, 0.001, engine.ApplyLive),
 		floatSpec(KeyTrackRepair, "Track repair rate", "Track integrity", "Microtubules", "1/s", 0.010, 0, 0.1, 0.001, engine.ApplyLive),
 		intSpec(KeyBreakThreshold, "Track break load threshold", "Track integrity", "Microtubules", "cargo per bin", 3, 1, 64, engine.ApplyLive),
+		floatSpec(KeyActivityRate, "Distal activity rate", "Activity", "Distal synapse", "1/s", 2.0, 0, 20, 0.1, engine.ApplyLive),
+		floatSpec(KeyActivityDecay, "Distal activity decay", "Activity", "Distal synapse", "1/s", 0.5, 0, 5, 0.01, engine.ApplyLive),
+		floatSpec(KeyActivityStopProb, "Activity docking probability", "Activity", "Distal synapse", "fraction", 0.05, 0, 1, 0.01, engine.ApplyLive),
+		floatSpec(KeyActivityAnchorBonus, "Activity SNPH hold", "Activity", "Distal synapse", "fraction", 0.30, 0, 1, 0.01, engine.ApplyLive),
 		floatSpec(KeySNPHAnchor, "SNPH anchoring propensity", "Anchoring", "Syntaphilin", "fraction", 0.62, 0, 1, 0.01, engine.ApplyLive),
 		floatSpec(KeySNPHRelease, "SNPH release rate", "Anchoring", "Syntaphilin", "1/s", 0.15, 0, 1, 0.01, engine.ApplyLive),
 		floatSpec(KeyRecycleThreshold, "Retrograde clearance threshold", "Anchoring", "Syntaphilin", "fraction", 0.25, 0, 1, 0.01, engine.ApplyLive),
@@ -184,52 +196,56 @@ func (m *Module) SetParams(p engine.Params) error {
 	}
 	m.raw = engine.CloneParams(p)
 	m.p = BioParams{
-		STMN2:             p[KeySTMN2],
-		SNPHAnchor:        p[KeySNPHAnchor],
-		SNPHRelease:       p[KeySNPHRelease],
-		KinesinFast:       p[KeyKinesinFast],
-		KinesinSlow:       p[KeyKinesinSlow],
-		DyneinFast:        p[KeyDyneinFast],
-		DyneinSlow:        p[KeyDyneinSlow],
-		MotorAttach:       p[KeyMotorAttach],
-		MotorDetach:       p[KeyMotorDetach],
-		MotorATPCost:      p[KeyMotorATPCost],
-		StressProduction:  p[KeyStressProduction],
-		StressDecay:       p[KeyStressDecay],
-		StressDiffusion:   p[KeyStressDiffusion],
-		StressTrackDamage: p[KeyStressTrackDamage],
-		StressMitoDamage:  p[KeyStressMitoDamage],
-		FissionRate:       p[KeyFissionRate],
-		FusionRate:        p[KeyFusionRate],
-		FissionHealth:     p[KeyFissionHealth],
-		FusionDistance:    p[KeyFusionDistance],
-		MitoSizeMax:       p[KeyMitoSizeMax],
-		FusionRescue:      p[KeyFusionRescue],
-		HealthDecay:       p[KeyHealthDecay],
-		ATPProduction:     p[KeyATPProduction],
-		ATPDecay:          p[KeyATPDecay],
-		ATPDiffusion:      p[KeyATPDiffusion],
-		PCrShuttle:        p[KeyPCrShuttle],
-		PCrDiffusion:      p[KeyPCrDiffusion],
-		PCrCapacity:       p[KeyPCrCapacity],
-		PCrDecay:          p[KeyPCrDecay],
-		GlycolysisRate:    p[KeyGlycolysisRate],
-		GlucoseSupply:     p[KeyGlucoseSupply],
-		LactateClearance:  p[KeyLactateClearance],
-		NMJDemand:         p[KeyNMJDemand],
-		NMJThreshold:      p[KeyNMJThreshold],
-		DyingBackRate:     p[KeyDyingBackRate],
-		SpawnRate:         p[KeySpawnRate],
-		RecycleThreshold:  p[KeyRecycleThreshold],
-		DemandStopProb:    p[KeyDemandStopProb],
-		DemandRestart:     p[KeyDemandRestart],
-		DemandZoneUM:      p[KeyDemandZoneUM],
-		TrackCatastrophe:  p[KeyTrackCatastrophe],
-		TrackRepair:       p[KeyTrackRepair],
-		BreakThreshold:    int(p[KeyBreakThreshold]),
-		AxonLength:        p[KeyAxonLength],
-		Lanes:             int(p[KeyLanes]),
-		MitoCount:         int(p[KeyMitoCount]),
+		STMN2:               p[KeySTMN2],
+		SNPHAnchor:          p[KeySNPHAnchor],
+		SNPHRelease:         p[KeySNPHRelease],
+		KinesinFast:         p[KeyKinesinFast],
+		KinesinSlow:         p[KeyKinesinSlow],
+		DyneinFast:          p[KeyDyneinFast],
+		DyneinSlow:          p[KeyDyneinSlow],
+		MotorAttach:         p[KeyMotorAttach],
+		MotorDetach:         p[KeyMotorDetach],
+		MotorATPCost:        p[KeyMotorATPCost],
+		StressProduction:    p[KeyStressProduction],
+		StressDecay:         p[KeyStressDecay],
+		StressDiffusion:     p[KeyStressDiffusion],
+		StressTrackDamage:   p[KeyStressTrackDamage],
+		StressMitoDamage:    p[KeyStressMitoDamage],
+		FissionRate:         p[KeyFissionRate],
+		FusionRate:          p[KeyFusionRate],
+		FissionHealth:       p[KeyFissionHealth],
+		FusionDistance:      p[KeyFusionDistance],
+		MitoSizeMax:         p[KeyMitoSizeMax],
+		FusionRescue:        p[KeyFusionRescue],
+		HealthDecay:         p[KeyHealthDecay],
+		ATPProduction:       p[KeyATPProduction],
+		ATPDecay:            p[KeyATPDecay],
+		ATPDiffusion:        p[KeyATPDiffusion],
+		PCrShuttle:          p[KeyPCrShuttle],
+		PCrDiffusion:        p[KeyPCrDiffusion],
+		PCrCapacity:         p[KeyPCrCapacity],
+		PCrDecay:            p[KeyPCrDecay],
+		GlycolysisRate:      p[KeyGlycolysisRate],
+		GlucoseSupply:       p[KeyGlucoseSupply],
+		LactateClearance:    p[KeyLactateClearance],
+		NMJDemand:           p[KeyNMJDemand],
+		NMJThreshold:        p[KeyNMJThreshold],
+		DyingBackRate:       p[KeyDyingBackRate],
+		SpawnRate:           p[KeySpawnRate],
+		RecycleThreshold:    p[KeyRecycleThreshold],
+		DemandStopProb:      p[KeyDemandStopProb],
+		DemandRestart:       p[KeyDemandRestart],
+		DemandZoneUM:        p[KeyDemandZoneUM],
+		TrackCatastrophe:    p[KeyTrackCatastrophe],
+		TrackRepair:         p[KeyTrackRepair],
+		BreakThreshold:      int(p[KeyBreakThreshold]),
+		ActivityRate:        p[KeyActivityRate],
+		ActivityDecay:       p[KeyActivityDecay],
+		ActivityStopProb:    p[KeyActivityStopProb],
+		ActivityAnchorBonus: p[KeyActivityAnchorBonus],
+		AxonLength:          p[KeyAxonLength],
+		Lanes:               int(p[KeyLanes]),
+		MitoCount:           int(p[KeyMitoCount]),
 	}
 	return nil
 }

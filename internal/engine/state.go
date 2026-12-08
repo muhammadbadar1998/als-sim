@@ -154,6 +154,7 @@ func (s *State) Clone() *State {
 		Geometry:      s.Geometry,
 		Obs:           s.Obs,
 		GlycolysisATP: s.GlycolysisATP,
+		Activity:      s.Activity,
 		Seed:          s.Seed,
 		Cargo: CargoSoA{
 			X:        append([]float32(nil), s.Cargo.X...),
@@ -230,6 +231,7 @@ func (s *State) Signature() [32]byte {
 		f32(s.Fields.Lactate[i])
 	}
 	f32(s.GlycolysisATP)
+	f32(s.Activity)
 	for i := range s.Fields.Stress {
 		f32(s.Fields.Stress[i])
 	}
@@ -249,6 +251,8 @@ func (s *State) Signature() [32]byte {
 	i64(int64(s.Obs.Recycled))
 	i64(int64(s.Obs.Spawned))
 	i64(int64(s.Obs.BreakEvents))
+	f32(s.Obs.ActivityState)
+	i64(int64(s.Obs.DockedCount))
 	var out [32]byte
 	copy(out[:], h.Sum(nil))
 	return out
