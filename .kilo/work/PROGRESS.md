@@ -683,3 +683,5 @@ Tier: T2 execution on the existing T3 design.
 - [2026-12-08] [DONE] Gates green: `verify: ok`, `dashboard smoke: ok`, `dashboard uat: ok`,
   `node check: ok`. Docs stale-phrase grep and em-dash grep returned no hits.
 - [DONE] Branch pushed; PR #25 closed as superseded with the porting comment.
+- [DONE] Draft PR #31 opened: https://github.com/muhammadbadar1998/als-sim/pull/31.
+  `v0.2.0` tag, release, and repo About follow merge; Phase 29 starts after the tag.

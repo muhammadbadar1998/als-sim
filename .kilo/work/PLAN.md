@@ -539,3 +539,5 @@ Verification ledger:
   merge and tag.
 - [2026-12-08] [DONE] Gates green: `verify: ok`, `dashboard smoke: ok`, `dashboard uat: ok`,
   `node check: ok`.
+- [DONE] Draft PR #31: https://github.com/muhammadbadar1998/als-sim/pull/31. Release `v0.2.0`
+  and Phase 29 follow merge.
