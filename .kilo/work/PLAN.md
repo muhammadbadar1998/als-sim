@@ -367,3 +367,11 @@ Verification ledger:
   Phase 17 benchmark refresh.
 - [NOTE] No commit yet for the Sobol changes on this branch.
 - [2026-12-07] [DONE] Commit `015bc16` pushed to `feat/global-sensitivity` (PR #14).
+
+## Quasi-random Sobol Done 2026-12-07
+
+- [DONE] Scrambled Halton QMC sampling, 64-base-sample default, estimator test retained.
+- [OBSERVED] 640 runs in 150.3 s; first-order sum 0.292. Track and fission/fusion total
+  effects lead, but the ranking is still a screen.
+- [OPEN] Next: independent-shift repeats and Phase 17 benchmark refresh.
+- [NOTE] No commit or Draft PR yet for this branch.

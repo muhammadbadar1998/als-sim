@@ -372,6 +372,16 @@ First-order indices sum to 0.872. Total effects rank `stmn2` (0.756), `fusion_ra
 screen at this sample size, not a precise variance apportionment. The next rigor iteration
 should use quasi-random Sobol sequences and larger base samples.
 
+### Revised quasi-random Sobol screen
+
+The Sobol sampler was revised to scrambled Halton quasi-random points, with the estimator
+rechecked on a dominant-variable test. A 64-base-sample screen completed 640 runs in
+150.3 s. First-order indices sum to 0.292. Total effects rank `track_catastrophe` (0.665),
+`track_repair` (0.623), `fusion_rate` (0.309), `fission_rate` (0.249), and `stmn2` (0.225)
+highest. Several first-order estimates are negative, so this remains a within-model
+prioritization screen. The next rigor iteration should repeat the screen with independent
+shifts and larger base samples.
+
 ### Bootstrap phase-boundary intervals
 
 Each sweep boundary point now carries a bootstrap 95% CI from 1000 deterministic binomial

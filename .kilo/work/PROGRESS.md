@@ -431,3 +431,13 @@ Tier: T2 execution on the existing T3 design.
   it as a prioritization screen, not a precise apportionment.
 - [NOTE] No commit yet for the Sobol changes on this branch.
 - [2026-12-07] [DONE] Commit `015bc16` pushed to `feat/global-sensitivity` (PR #14).
+
+## 2026-12-07 Quasi-random Sobol
+
+- [DONE] Replaced Sobol LHS matrices with scrambled Halton quasi-random points and raised the
+  UI default to 64 base samples.
+- [OBSERVED] Revised 640-run screen in 150.3 s. First-order sum 0.292. Top totals:
+  `track_catastrophe` 0.665, `track_repair` 0.623, `fusion_rate` 0.309, `fission_rate` 0.249.
+- [FINDING] QMC totals are nonnegative but first-order estimates remain noisy. Repeat with
+  independent shifts and larger base samples before ranking mechanisms.
+- [NOTE] No commit or Draft PR yet for this branch.

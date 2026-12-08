@@ -430,6 +430,33 @@ func sobolSpecs() []engine.ParamSpec {
 	return out
 }
 
+var haltonPrimes = []int{2, 3, 5, 7, 11, 13, 17, 19}
+
+func halton(index, base int) float64 {
+	f := 1.0
+	r := 0.0
+	for index > 0 {
+		f /= float64(base)
+		r += f * float64(index%base)
+		index /= base
+	}
+	return r
+}
+
+func qmcMatrix(seed uint64, start, n, dims int, specs []engine.ParamSpec) [][]float64 {
+	out := make([][]float64, n)
+	for i := 0; i < n; i++ {
+		out[i] = make([]float64, dims)
+		for j := 0; j < dims; j++ {
+			shift := float64((seed+uint64(j+1)*0x9e3779b97f4a7c15)%1000003) / 1000003.0
+			u := halton(start+i, haltonPrimes[j]) + shift
+			u -= math.Floor(u)
+			out[i][j] = specs[j].Min + u*(specs[j].Max-specs[j].Min)
+		}
+	}
+	return out
+}
+
 func lhsMatrix(rng *splitmix64, n, dims int, specs []engine.ParamSpec) [][]float64 {
 	out := make([][]float64, n)
 	for i := 0; i < n; i++ {
@@ -485,7 +512,7 @@ func sobolIndices(ya, yb []float64, yab [][]float64) (first, total []float64) {
 	return first, total
 }
 
-// SobolRequest builds Saltelli A/B/AB samples over the key mechanism parameters.
+// SobolRequest builds Saltelli A/B/AB samples with scrambled Halton quasi-random points.
 func SobolRequest(baseSamples int, baseSeed int64, durationS float64) DemoRequest {
 	if baseSamples < sobolMinBaseSamples {
 		baseSamples = sobolMinBaseSamples
@@ -504,9 +531,9 @@ func SobolRequest(baseSamples int, baseSeed int64, durationS float64) DemoReques
 	}
 	specs := sobolSpecs()
 	p := len(specs)
-	rng := &splitmix64{state: uint64(baseSeed)*0x2545f4914f6cdd1d + 0xabcdef}
-	a := lhsMatrix(rng, baseSamples, p, specs)
-	b := lhsMatrix(rng, baseSamples, p, specs)
+	seed := uint64(baseSeed) * 0x2545f4914f6cdd1d
+	a := qmcMatrix(seed, 1, baseSamples, p, specs)
+	b := qmcMatrix(seed+0x5f3759df, baseSamples+1, baseSamples, p, specs)
 	steps := make([]DemoStep, 0, baseSamples*(p+2))
 	appendSample := func(label, config string, values []float64) {
 		overrides := engine.Params{}
@@ -565,7 +592,7 @@ func varianceValues(values []float64) float64 {
 // SummarizeSobol computes Saltelli first-order and total-effect indices.
 func SummarizeSobol(steps []DemoStep, results []DemoResult) SobolResult {
 	out := SobolResult{
-		Method:    "Saltelli variance-based Sobol indices over key mechanism parameters",
+		Method:    "Saltelli variance-based Sobol indices with scrambled Halton quasi-random samples",
 		Runs:      len(results),
 		Threshold: sim.SweepDefaultThreshold,
 	}
