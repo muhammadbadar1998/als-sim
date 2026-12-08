@@ -204,3 +204,6 @@
   VALIDATION.md; confirmation families stay historical.
 - [2026-12-08] [NOTE] **Breakage form.** Load-gated breakage uses `kCat * (load / threshold)^2`
   with a total-cargo load proxy and hard stall on broken bins; `break_threshold` default 3.
+- [2026-12-08] [OPEN] **Phase 23 planning.** Activity-dependent mitochondrial transport per the
+  roadmap. Plan at `.kilo/plans/1796820000000-phase23-activity-transport-plan.md`; awaiting
+  approval before engine work.

@@ -456,3 +456,11 @@ Verification ledger:
   VALIDATION.md. The old ALS-like collapse was largely an artifact of the compounding bug.
 - [DONE] Empirical calibration audit committed (`66be68e`), report in CALIBRATION.md.
 - [OPEN] Gates and Draft PR pending.
+
+## Phase 23 Activity-Dependent Transport Planned 2026-12-08 (awaiting approval)
+
+- [DONE] Plan written at `.kilo/plans/1796820000000-phase23-activity-transport-plan.md`:
+  stochastic distal activity signal that modulates SNPH docking and motor attachment, closing the
+  loop with Phase 22 load-gated breakage; four new live params; observables and dashboard parity;
+  extended calibration gate.
+- [OPEN] Awaiting user approval before any engine change.
