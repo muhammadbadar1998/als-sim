@@ -491,3 +491,12 @@ Tier: T2 execution on the existing T3 design.
 - [OPEN] Dashboard parity for the three parameters and the demand-stopped observable, then
   stats/CSV rows and the presentation workstream. No PR yet.
 - [NOTE] Zone default changed from the planned 100 um to 15 um after the probe.
+- [DONE] Dashboard parity: `demand_stopped` in telemetry metrics, Live stat card, sweep stats,
+  sweep CSV, demo results, and demo CSV.
+- [DONE] PCr shuttle probe: parking at 100 um with the shuttle on gives 3.798 ATP and 5/5
+  survival, versus 0.852 and 0/5 with ATP-only transport. The 16 um horizon is an ATP-only
+  artifact, not a biological prediction.
+- [CAVEAT] The PCr pool has no cap or decay, so the rescue is an upper bound. Finite-pool test
+  is tracked in `ISSUES.md`.
+- [NOTE] Commit `2b86321` (PCr probe) and the parity changes are on
+  `feat/phase18-demand-site`; no PR yet.

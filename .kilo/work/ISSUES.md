@@ -130,3 +130,20 @@
 - [2026-12-07] [OPEN] No commit or Draft PR yet for the fission and fusion branch.
 - [2026-12-07] [DONE] Commit `aadeeed`; Draft PR
   https://github.com/muhammadbadar1998/als-sim/pull/7.
+
+## Open research questions 2026-12-08
+
+- [OPEN] **Finite PCr pool.** The shuttle probe has no capacity limit or decay, so PCr can act
+  as an unbounded battery over 120 s. Add a pool cap (about 30 mM equivalent) and PCr decay,
+  then repeat the parking-desert comparison. This decides whether the 100 um rescue survives.
+- [OPEN] **Shuttle-rate sweep.** Vary `pcr_shuttle` from 0 to 5 1/s and `pcr_diffusion` from 5
+  to 30 bin^2/s with common seeds. Report where the 16 um horizon disappears.
+- [OPEN] **Horizon vs axon length.** Repeat the probe at 1000 and 3000 um to see whether the
+  ATP-only horizon and the PCr rescue scale with geometry.
+- [OPEN] **PCr observables and dashboard parity.** PCr fields are internal to the probe; expose
+  mean PCr and terminal PCr only after the finite-pool model is settled.
+- [DONE] **Demand-site dashboard parity.** Parameters are live in Config; `demand_stopped` is
+  in telemetry metrics, the Live stat cards, sweep stats, and both raw CSVs.
+- [OPEN] **Presentation gate.** Record the four-beat demo click-through and screenshots in UAT.
+- [OPEN] **Phase 18 PR.** Dashboard parity is in place; the branch still needs the ablation run
+  and a Draft PR.
