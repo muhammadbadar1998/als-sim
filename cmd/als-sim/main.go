@@ -15,6 +15,7 @@ import (
 	"github.com/muhammadbadar1998/als-sim/internal/engine"
 	"github.com/muhammadbadar1998/als-sim/internal/logging"
 	"github.com/muhammadbadar1998/als-sim/internal/sim"
+	"github.com/muhammadbadar1998/als-sim/internal/version"
 )
 
 func main() {
@@ -25,7 +26,12 @@ func main() {
 	moduleID := flag.String("module", string(engine.ModuleALS), "simulation module identifier")
 	logFormat := flag.String("log-format", "json", "log format: json or text")
 	logLevel := flag.String("log-level", "info", "log level: debug, info, warn, error")
+	showVersion := flag.Bool("version", false, "print version and exit")
 	flag.Parse()
+	if *showVersion {
+		fmt.Println(version.String())
+		return
+	}
 
 	logger := logging.New(os.Stderr, *logLevel, *logFormat)
 

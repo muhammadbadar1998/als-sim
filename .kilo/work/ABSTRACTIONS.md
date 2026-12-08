@@ -75,3 +75,9 @@
   per-bin `jam_density`.
 - [ADDED] The F5 docking-ablation family and the seed-matched paired-effect contract; F1 now
   covers both single interventions.
+
+## 2026-12-08 Phase 27 Hardening
+
+- [ADDED] `internal/version` as the single build identity contract; the dashboard version reads it.
+- [ADDED] `.github/workflows/ci.yml` as the remote gate mirroring `scripts/verify.sh` plus the
+  probe suite.

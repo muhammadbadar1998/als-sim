@@ -88,3 +88,14 @@
   no new slice. Benchmarks are deferred to Phase 27.
 - [DONE] The demo job cap is 2500 steps for the 1680-step v4 confirmation; the full Sobol budget
   stays at 800 as a separate constant. This avoids an 18-minute Sobol run.
+
+## 2026-12-08 Phase 27 Refresh
+
+- [OBSERVED] Step800 19.6 us/op, 0 allocs; Observe800 8.09 us/op, 1 alloc 1280 B; RunCell120s
+  212.2 ms/op, 156 allocs 165 KB; KymoFrameJSON 5.67 us/op; TelemetryJSON 2.22 us/op.
+- [OBSERVED] 9 x 9 x 10 sweep (810 runs, 120 s, 800 mitochondria) completed in 54.0 s with four
+  workers, under the 60 s scale budget.
+- [DONE] `internal/version` and `-version` with ldflags stamping; `make build` injects version,
+  commit, and date.
+- [DONE] CI workflow runs `verify.sh` plus the probe suite. GitHub Actions is un-runnable in this
+  environment; the local gates are green.

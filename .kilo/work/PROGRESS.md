@@ -646,3 +646,13 @@ Tier: T2 execution on the existing T3 design.
 - [OBSERVED] H1 unresolved: dual minus release +0.309, adjusted CI [-0.363, +0.981], inside MDE 1.186. H5 supported: docking on minus off -9.712 ATP, adjusted CI [-11.750, -7.674]. H2 supported; H3 supported (exploratory).
 - [DONE] Goal decision: adopt H5 mechanism as primary; combination claim recorded unresolved. README and BIO_CONTEXT amended.
 - [OPEN] verify/smoke/UAT after the cap and pairing fixes; Phase 26 commit, push, Draft PR stacked on #28; Phase 27.
+
+## Phase 27 Hardening 2026-12-08
+
+- [OBSERVED] Benchmarks: Step800 19.6 us/0 allocs; Observe800 8.09 us/1 alloc; RunCell120s
+  212.2 ms; Kymo 5.67 us; Telemetry 2.22 us.
+- [OBSERVED] 9 x 9 x 10 sweep 54.0 s with four workers.
+- [DONE] `internal/version`, `-version`, `make build` ldflags; version test.
+- [DONE] CI workflow; YAML validated. GitHub Actions is un-runnable here.
+- [DONE] README performance/build/verify sections and work trackers updated.
+- [OPEN] Phase 27 commit, push, Draft PR.

@@ -510,3 +510,12 @@ Verification ledger:
   claim is kept on record as unresolved. README and BIO_CONTEXT amended.
 - [FIXED] Demo cap raised to 2500 and Sobol budget decoupled; seed-paired effects fixed.
 - [OPEN] Phase 26 gates and Draft PR; Phase 27 benchmarks, version, CI.
+
+## Phase 27 Hardening Done 2026-12-08
+
+- [DONE] Benchmark refresh with docking enabled: Step800 19.6 us and zero allocations;
+  RunCell120s 212.2 ms; 9 x 9 x 10 sweep in 54.0 s, under the 60 s budget.
+- [DONE] `internal/version`, `-version`, and ldflags stamping in `make build`.
+- [DONE] GitHub Actions CI workflow (verify plus probe); un-runnable here, local gates green.
+- [DONE] README, OPTIMIZATIONS, and work trackers updated.
+- [OPEN] Phase 27 commit, push, and Draft PR; merge order #28, #29, #30.

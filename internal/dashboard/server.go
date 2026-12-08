@@ -12,10 +12,11 @@ import (
 
 	"github.com/muhammadbadar1998/als-sim/internal/engine"
 	"github.com/muhammadbadar1998/als-sim/internal/logging"
+	"github.com/muhammadbadar1998/als-sim/internal/version"
 )
 
-// Version is the dashboard and simulator version.
-const Version = "0.2.0"
+// Version is the dashboard and simulator version, stamped at build time.
+var Version = version.Version
 
 // Config controls the dashboard server.
 type Config struct {
