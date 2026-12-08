@@ -78,3 +78,27 @@ func csvReader(raw string) ([][]string, error) {
 	r := csv.NewReader(strings.NewReader(raw))
 	return r.ReadAll()
 }
+
+func TestConfirmationDecisionLog(t *testing.T) {
+	res := ConfirmationResult{
+		BaseSeed: 301,
+		Seeds:    10,
+		MDE:      []FamilyMDE{{Family: "F1 scenario effects", N: 10, MDE: 1.990}},
+		Decisions: []ConfirmationDecision{
+			{ID: "H1", Claim: "Combination beats either single intervention", Outcome: "supported", Reason: "positive, Holm-adjusted p below 0.05, adjusted interval excludes zero"},
+		},
+	}
+	log := confirmationDecisionLog(res)
+	for _, want := range []string{
+		"Decision log (pre-registered)",
+		"301 to 310",
+		"0.05 per family",
+		"F1 scenario effects",
+		"supported",
+		"Corroborative only",
+	} {
+		if !strings.Contains(log, want) {
+			t.Fatalf("decision log missing %q:\n%s", want, log)
+		}
+	}
+}

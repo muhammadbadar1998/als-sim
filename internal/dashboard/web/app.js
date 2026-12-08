@@ -3615,6 +3615,8 @@ function renderConfirmation() {
       dBody.appendChild(tr);
     });
   }
+  const logEl = $('conf-decision-log');
+  if (logEl) logEl.textContent = res && res.decision_log ? res.decision_log : '';
   const eBody = $('conf-effect-body');
   if (eBody) {
     eBody.textContent = '';

@@ -49,16 +49,17 @@ type ConfirmationDecision struct {
 
 // ConfirmationResult is the held-out confirmation summary.
 type ConfirmationResult struct {
-	Seeds     int                    `json:"seeds"`
-	BaseSeed  int64                  `json:"base_seed"`
-	Runs      int                    `json:"runs"`
-	Threshold float64                `json:"threshold"`
-	Groups    []ConfirmationGroup    `json:"groups"`
-	Horizon   []HorizonCell          `json:"horizon_cells"`
-	Grid      []PCrGridCell          `json:"grid_cells"`
-	Effects   []PairedEffect         `json:"effects"`
-	Decisions []ConfirmationDecision `json:"decisions"`
-	MDE       []FamilyMDE            `json:"mde"`
+	Seeds       int                    `json:"seeds"`
+	BaseSeed    int64                  `json:"base_seed"`
+	Runs        int                    `json:"runs"`
+	Threshold   float64                `json:"threshold"`
+	DecisionLog string                 `json:"decision_log,omitempty"`
+	Groups      []ConfirmationGroup    `json:"groups"`
+	Horizon     []HorizonCell          `json:"horizon_cells"`
+	Grid        []PCrGridCell          `json:"grid_cells"`
+	Effects     []PairedEffect         `json:"effects"`
+	Decisions   []ConfirmationDecision `json:"decisions"`
+	MDE         []FamilyMDE            `json:"mde"`
 }
 
 // FamilyMDE records the minimum detectable difference per declared family.
@@ -268,7 +269,35 @@ func SummarizeConfirmation(steps []DemoStep, results []DemoResult) ConfirmationR
 		}
 		out.BaseSeed = minSeed
 	}
+	out.DecisionLog = confirmationDecisionLog(out)
 	return out
+}
+
+// confirmationDecisionLog renders the pre-registered decision log for the run:
+// rule, seed block, thresholds, families, and each decision with its evidence.
+func confirmationDecisionLog(res ConfirmationResult) string {
+	var b strings.Builder
+	base := res.BaseSeed
+	if base <= 0 {
+		base = confirmationBase
+	}
+	b.WriteString("## Decision log (pre-registered)\n\n")
+	b.WriteString("- Rule: analysis v2. A contrast is supported when the paired mean difference is positive, the Holm-adjusted p is below 0.05, and the adjusted interval excludes zero; zero-variance contrasts are excluded from their family and reported as not applicable.\n")
+	fmt.Fprintf(&b, "- Seed block: %d to %d, %d seeds per cell. Corroborative only: Cohen's d and a seeded bootstrap 95%% CI; neither decides.\n", base, base+int64(res.Seeds)-1, res.Seeds)
+	fmt.Fprintf(&b, "- Alpha: 0.05 per family, Holm within family. Type-II: MDE reported per family with n = %d; a contrast inside its MDE is unresolved, not absent.\n", res.Seeds)
+	if len(res.MDE) > 0 {
+		b.WriteString("\n| Family | n | MDE |\n|---|---:|---:|\n")
+		for _, m := range res.MDE {
+			fmt.Fprintf(&b, "| %s | %d | %.3f |\n", m.Family, m.N, m.MDE)
+		}
+	}
+	if len(res.Decisions) > 0 {
+		b.WriteString("\n| ID | Claim | Outcome | Evidence |\n|---|---|---|---|\n")
+		for _, d := range res.Decisions {
+			fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", d.ID, d.Claim, d.Outcome, d.Reason)
+		}
+	}
+	return b.String()
 }
 
 func addEffectPair(dst *[]PairedEffect, label string, a, b []DemoResult) {
@@ -452,6 +481,10 @@ func ConfirmationReport(res ConfirmationResult) string {
 		base = confirmationBase
 	}
 	fmt.Fprintf(&b, "# ALS Axon Lab confirmation report\n\n")
+	if res.DecisionLog != "" {
+		b.WriteString(res.DecisionLog)
+		b.WriteString("\n")
+	}
 	fmt.Fprintf(&b, "Held-out seeds %d to %d. %d runs, %d seeds per cell. Model observations, not validated biology.\n\n", base, base+int64(res.Seeds)-1, res.Runs, res.Seeds)
 	b.WriteString("## Decisions\n\n| ID | Claim | Outcome | Reason |\n|---|---|---|---|\n")
 	for _, d := range res.Decisions {
