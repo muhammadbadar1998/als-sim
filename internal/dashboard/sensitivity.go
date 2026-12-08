@@ -381,6 +381,7 @@ func rankValues(values []float64) []float64 {
 const (
 	sobolMaxBaseSamples = 64
 	sobolMinBaseSamples = 16
+	sobolMaxRepeats     = 4
 	sobolDurationMax    = 600.0
 )
 
@@ -395,7 +396,8 @@ var sobolKeys = []string{
 	bio.KeyFusionRate,
 }
 
-// SobolEffect is one variance-based sensitivity index.
+// SobolEffect is one variance-based sensitivity index. With repeats above one the
+// headline values are medians across independent shifts, with observed ranges.
 type SobolEffect struct {
 	Key           string  `json:"key"`
 	Label         string  `json:"label"`
@@ -404,12 +406,17 @@ type SobolEffect struct {
 	FirstOrder    float64 `json:"first_order"`
 	TotalEffect   float64 `json:"total_effect"`
 	AbsoluteTotal float64 `json:"absolute_total"`
+	FirstOrderMin float64 `json:"first_order_min"`
+	FirstOrderMax float64 `json:"first_order_max"`
+	TotalMin      float64 `json:"total_min"`
+	TotalMax      float64 `json:"total_max"`
 }
 
 // SobolResult is the Saltelli sampling sensitivity summary.
 type SobolResult struct {
 	Method      string        `json:"method"`
 	BaseSamples int           `json:"base_samples"`
+	Repeats     int           `json:"repeats"`
 	Runs        int           `json:"runs"`
 	Threshold   float64       `json:"threshold"`
 	Effects     []SobolEffect `json:"effects"`
@@ -512,8 +519,20 @@ func sobolIndices(ya, yb []float64, yab [][]float64) (first, total []float64) {
 	return first, total
 }
 
-// SobolRequest builds Saltelli A/B/AB samples with scrambled Halton quasi-random points.
+// SobolRequest builds one Saltelli A/B/AB screen with scrambled Halton points.
 func SobolRequest(baseSamples int, baseSeed int64, durationS float64) DemoRequest {
+	return SobolRequestRepeats(baseSamples, baseSeed, durationS, 1)
+}
+
+// SobolRequestRepeats builds repeats independent Saltelli screens. Base samples are
+// reduced when the repeat count would exceed the job step cap.
+func SobolRequestRepeats(baseSamples int, baseSeed int64, durationS float64, repeats int) DemoRequest {
+	if repeats < 1 {
+		repeats = 1
+	}
+	if repeats > sobolMaxRepeats {
+		repeats = sobolMaxRepeats
+	}
 	if baseSamples < sobolMinBaseSamples {
 		baseSamples = sobolMinBaseSamples
 	}
@@ -531,10 +550,17 @@ func SobolRequest(baseSamples int, baseSeed int64, durationS float64) DemoReques
 	}
 	specs := sobolSpecs()
 	p := len(specs)
+	if p == 0 {
+		return DemoRequest{Label: "sensitivity-sobol"}
+	}
+	if maxN := demoMaxSteps / (repeats * (p + 2)); baseSamples > maxN {
+		baseSamples = maxN
+	}
+	if baseSamples < 8 {
+		baseSamples = 8
+	}
 	seed := uint64(baseSeed) * 0x2545f4914f6cdd1d
-	a := qmcMatrix(seed, 1, baseSamples, p, specs)
-	b := qmcMatrix(seed+0x5f3759df, baseSamples+1, baseSamples, p, specs)
-	steps := make([]DemoStep, 0, baseSamples*(p+2))
+	steps := make([]DemoStep, 0, repeats*baseSamples*(p+2))
 	appendSample := func(label, config string, values []float64) {
 		overrides := engine.Params{}
 		for j, spec := range specs {
@@ -550,20 +576,55 @@ func SobolRequest(baseSamples int, baseSeed int64, durationS float64) DemoReques
 			Overrides: overrides,
 		})
 	}
-	for i := 0; i < baseSamples; i++ {
-		appendSample("Sobol A "+itoa(i+1), "sobol:A:"+itoa(i+1), a[i])
-	}
-	for i := 0; i < baseSamples; i++ {
-		appendSample("Sobol B "+itoa(i+1), "sobol:B:"+itoa(i+1), b[i])
-	}
-	for j, spec := range specs {
+	for r := 0; r < repeats; r++ {
+		rseed := seed + uint64(r+1)*0x9e3779b97f4a7c15
+		a := qmcMatrix(rseed, 1, baseSamples, p, specs)
+		b := qmcMatrix(rseed+0x5f3759df, baseSamples+1, baseSamples, p, specs)
+		tag := "sobol:" + itoa(r) + ":"
 		for i := 0; i < baseSamples; i++ {
-			values := append([]float64(nil), b[i]...)
-			values[j] = a[i][j]
-			appendSample("Sobol AB "+spec.Key+" "+itoa(i+1), "sobol:AB:"+spec.Key+":"+itoa(i+1), values)
+			appendSample("Sobol A "+itoa(i+1), tag+"A:"+itoa(i+1), a[i])
+		}
+		for i := 0; i < baseSamples; i++ {
+			appendSample("Sobol B "+itoa(i+1), tag+"B:"+itoa(i+1), b[i])
+		}
+		for j, spec := range specs {
+			for i := 0; i < baseSamples; i++ {
+				values := append([]float64(nil), b[i]...)
+				values[j] = a[i][j]
+				appendSample("Sobol AB "+spec.Key+" "+itoa(i+1), tag+"AB:"+spec.Key+":"+itoa(i+1), values)
+			}
 		}
 	}
 	return DemoRequest{Label: "sensitivity-sobol", Steps: steps}
+}
+
+func medianValues(values []float64) float64 {
+	if len(values) == 0 {
+		return 0
+	}
+	sorted := append([]float64(nil), values...)
+	sort.Float64s(sorted)
+	mid := len(sorted) / 2
+	if len(sorted)%2 == 1 {
+		return sorted[mid]
+	}
+	return (sorted[mid-1] + sorted[mid]) / 2
+}
+
+func minMax(values []float64) (float64, float64) {
+	if len(values) == 0 {
+		return 0, 0
+	}
+	lo, hi := values[0], values[0]
+	for _, v := range values[1:] {
+		if v < lo {
+			lo = v
+		}
+		if v > hi {
+			hi = v
+		}
+	}
+	return lo, hi
 }
 
 func meanValues(values []float64) float64 {
@@ -589,7 +650,38 @@ func varianceValues(values []float64) float64 {
 	return sum / float64(len(values))
 }
 
-// SummarizeSobol computes Saltelli first-order and total-effect indices.
+func sobolRepeats(steps []DemoStep) int {
+	maxRepeat := 0
+	seen := false
+	for _, s := range steps {
+		parts := strings.Split(s.Config, ":")
+		if len(parts) < 3 || parts[0] != "sobol" {
+			continue
+		}
+		r := 0
+		for _, ch := range parts[1] {
+			if ch < '0' || ch > '9' {
+				r = -1
+				break
+			}
+			r = r*10 + int(ch-'0')
+		}
+		if r < 0 {
+			continue
+		}
+		if !seen || r > maxRepeat {
+			maxRepeat = r
+			seen = true
+		}
+	}
+	if !seen {
+		return 1
+	}
+	return maxRepeat + 1
+}
+
+// SummarizeSobol computes Saltelli first-order and total-effect indices. Multi-repeat
+// screens report the median index across repeats and the observed range.
 func SummarizeSobol(steps []DemoStep, results []DemoResult) SobolResult {
 	out := SobolResult{
 		Method:    "Saltelli variance-based Sobol indices with scrambled Halton quasi-random samples",
@@ -607,31 +699,55 @@ func SummarizeSobol(steps []DemoStep, results []DemoResult) SobolResult {
 	if p == 0 {
 		return out
 	}
-	n := len(results) / (p + 2)
-	if n < 2 {
-		return out
+	repeats := sobolRepeats(steps)
+	block := p + 2
+	n := len(results) / (repeats * block)
+	if n < 2 || len(results) < repeats*block*n {
+		n = len(results) / (repeats * block)
+		if n < 2 {
+			return out
+		}
 	}
 	out.BaseSamples = n
-	y := make([]float64, (p+2)*n)
+	out.Repeats = repeats
+	y := make([]float64, repeats*block*n)
 	for i := 0; i < len(y) && i < len(results); i++ {
 		y[i] = results[i].DistalATP
 	}
-	a := y[:n]
-	b := y[n : 2*n]
-	yab := make([][]float64, p)
-	for j := 0; j < p; j++ {
-		yab[j] = y[(2+j)*n : (3+j)*n]
+	firsts := make([][]float64, repeats)
+	totals := make([][]float64, repeats)
+	for r := 0; r < repeats; r++ {
+		off := r * block * n
+		a := y[off : off+n]
+		b := y[off+n : off+2*n]
+		yab := make([][]float64, p)
+		for j := 0; j < p; j++ {
+			yab[j] = y[off+(2+j)*n : off+(3+j)*n]
+		}
+		firsts[r], totals[r] = sobolIndices(a, b, yab)
 	}
-	first, total := sobolIndices(a, b, yab)
 	for j, spec := range specs {
+		fv := make([]float64, repeats)
+		tv := make([]float64, repeats)
+		for r := 0; r < repeats; r++ {
+			fv[r] = firsts[r][j]
+			tv[r] = totals[r][j]
+		}
+		fmin, fmax := minMax(fv)
+		tmin, tmax := minMax(tv)
+		medianTotal := medianValues(tv)
 		out.Effects = append(out.Effects, SobolEffect{
 			Key:           spec.Key,
 			Label:         spec.Label,
 			Unit:          spec.Unit,
 			EvidenceClass: evidenceClassFor(spec.Key),
-			FirstOrder:    first[j],
-			TotalEffect:   total[j],
-			AbsoluteTotal: math.Abs(total[j]),
+			FirstOrder:    medianValues(fv),
+			TotalEffect:   medianTotal,
+			AbsoluteTotal: math.Abs(medianTotal),
+			FirstOrderMin: fmin,
+			FirstOrderMax: fmax,
+			TotalMin:      tmin,
+			TotalMax:      tmax,
 		})
 	}
 	sort.Slice(out.Effects, func(i, j int) bool {

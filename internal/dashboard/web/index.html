@@ -24,6 +24,7 @@
     <button class="tab" role="tab" id="tab-validation-btn" aria-controls="tab-validation" aria-selected="false" data-tab="validation" type="button">Validation</button>
     <button class="tab" role="tab" id="tab-explore-btn" aria-controls="tab-explore" aria-selected="false" data-tab="explore" type="button">Explore</button>
     <button class="tab" role="tab" id="tab-runs-btn" aria-controls="tab-runs" aria-selected="false" data-tab="runs" type="button">Runs</button>
+    <button class="tab" role="tab" id="tab-about-btn" aria-controls="tab-about" aria-selected="false" data-tab="about" type="button">About</button>
     <button class="tab" role="tab" id="tab-engineering-btn" aria-controls="tab-engineering" aria-selected="false" data-tab="engineering" type="button">Engineering progress</button>
   </nav>
 
@@ -414,9 +415,10 @@
           <h2>Sobol sensitivity</h2>
           <span class="hint">Variance-based indices.</span>
         </div>
-        <p class="hint">Saltelli A/B/AB sampling with scrambled Halton quasi-random points over the key mechanism parameters. Total-effect indices rank each parameter by the output variance it explains, including interactions. This is the stronger screening method; it is still within-model evidence.</p>
+        <p class="hint">Saltelli A/B/AB sampling with scrambled Halton quasi-random points over the key mechanism parameters. With repeats above one, independent shifts are run and the table shows the median index plus the observed range. This is the stronger screening method; it is still within-model evidence.</p>
         <form id="sens-sobol-form" class="formgrid">
-          <label for="sens-sobol-samples">Base samples<input id="sens-sobol-samples" type="number" min="16" max="64" step="1" value="64"></label>
+          <label for="sens-sobol-samples">Base samples<input id="sens-sobol-samples" type="number" min="16" max="64" step="1" value="32"></label>
+          <label for="sens-sobol-repeats">Shift repeats<input id="sens-sobol-repeats" type="number" min="1" max="4" step="1" value="2"></label>
           <label for="sens-sobol-duration">Duration (s)<input id="sens-sobol-duration" type="number" min="1" max="600" step="1" value="120"></label>
           <label for="sens-sobol-seed">Base seed<input id="sens-sobol-seed" type="number" min="1" step="1" value="1"></label>
           <button id="btn-sens-sobol-start" class="btn primary span-all" type="submit">Run Sobol sensitivity</button>
@@ -431,7 +433,7 @@
         </div>
         <div class="tablewrap">
           <table class="compare-table">
-            <thead><tr><th scope="col">Rank</th><th scope="col">Parameter</th><th scope="col">Evidence</th><th scope="col">First order</th><th scope="col">Total effect</th></tr></thead>
+            <thead><tr><th scope="col">Rank</th><th scope="col">Parameter</th><th scope="col">Evidence</th><th scope="col">First order (min to max)</th><th scope="col">Total effect (min to max)</th></tr></thead>
             <tbody id="sens-sobol-body"></tbody>
           </table>
         </div>
@@ -484,6 +486,58 @@
         <div class="tablewrap">
           <table class="compare-table"><thead id="run-compare-head"></thead><tbody id="run-compare-body"></tbody></table>
         </div>
+      </div>
+    </section>
+
+    <section class="tabpanel hidden" id="tab-about" role="tabpanel" aria-labelledby="tab-about-btn">
+      <div class="panel">
+        <h2>What this app shows</h2>
+        <p>ALS Axon Lab is a deterministic simulator of fast axonal transport in a single motor neuron, built to test one question: when microtubule repair (STMN2) and mitochondrial anchoring (SNPH) both change, does the combination beat either change alone for energy delivery at the distal neuromuscular junction?</p>
+        <p>It is a mesoscale model, not a clinical tool. Every number on screen comes from the engine, the sweep runner, or the work trackers. Nothing is mocked or prewritten.</p>
+      </div>
+
+      <div class="grid two align-start">
+        <div class="panel">
+          <h2>The biology in the model</h2>
+          <ul>
+            <li><strong>Axon:</strong> one dimensional corridor of parallel microtubule lanes, 2000 um by default, with the soma at x = 0 and the NMJ at x = L.</li>
+            <li><strong>STMN2:</strong> scales microtubule repair and suppresses track catastrophe. Low STMN2 means frayed tracks and stalled cargo.</li>
+            <li><strong>SNPH:</strong> anchors mitochondria in place. High anchoring parks batteries away from the distal end; low anchoring plus fast release lets dynein carry them back.</li>
+            <li><strong>Mitochondria:</strong> mobile ATP sources with a health value, size, fission, and fusion. Damaged ones produce little ATP and are recycled at the soma.</li>
+            <li><strong>Motors:</strong> kinesin moves cargo anterograde, dynein retrograde. Both spend local ATP and detach at broken tracks.</li>
+            <li><strong>Stress:</strong> a per bin field produced by ATP turnover, cleared and diffused, that damages tracks and mitochondria.</li>
+            <li><strong>NMJ:</strong> consumes ATP continuously. Distal ATP below 1.50 ATP with NMJ health below 0.50 is scored as collapse.</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h2>How the tabs fit together</h2>
+          <ul>
+            <li><strong>Live:</strong> the running simulation, axon lanes, kymograph, stat cards, and the guided four step demo.</li>
+            <li><strong>Config and sweep:</strong> every parameter, presets, the STMN2 x SNPH phase sweep, and CSV exports.</li>
+            <li><strong>Validation:</strong> calibration targets with evidence classes, the reproducibility table, the 0.50 survival boundary with bootstrap intervals, and a Markdown report.</li>
+            <li><strong>Explore:</strong> mechanism ablation, one at a time sensitivity, Latin hypercube global sensitivity, and multi shift Sobol indices.</li>
+            <li><strong>Runs:</strong> every completed sweep, comparison, and ablation is saved with a content hash and raw per run CSV, and can be replayed or compared.</li>
+            <li><strong>About:</strong> this page.</li>
+            <li><strong>Engineering progress:</strong> the six work trackers read from disk.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>How to read the numbers without fooling yourself</h2>
+        <ul>
+          <li><strong>Distal ATP</strong> is the energy available at the NMJ. The survival threshold is 1.50 ATP, and the verdict also requires NMJ health of at least 0.50.</li>
+          <li><strong>One run is not the result.</strong> Stat cards show the last single run. Tables show seed means with a 95% confidence interval and a survival fraction such as 6/10. Early samples sit low while ATP equilibrates, so read the trajectory, not the first second.</li>
+          <li><strong>Paired effects</strong> compare two scenarios seed by seed, which is sharper than comparing two means. A confidence interval that crosses zero means the effect is not resolved at this sample size.</li>
+          <li><strong>The phase boundary</strong> is interpolated on a coarse grid and now carries a bootstrap interval. Wide intervals mean the boundary is replicate limited, not that the model is wrong.</li>
+          <li><strong>Sensitivity screens</strong> rank parameters inside the model. Sobol rows report a median over independent shifts plus the observed range. A range that crosses zero means the rank is unstable at that budget.</li>
+          <li><strong>Evidence classes</strong> separate published ranges from authored values. Only motor speeds carry a literature range here. Stress, SNPH, STMN2 targets, and most ATP bookkeeping are model proxies or output units, and the Validation tab says so per parameter.</li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <h2>What it does not claim</h2>
+        <p>This is not a validated model of ALS and it does not predict patient outcomes. Parameters are calibration targets, seeds are few, and the geometry is one dimensional. The app is a hypothesis testing instrument whose results are only as good as the recorded intervals and the stated evidence class.</p>
       </div>
     </section>
 

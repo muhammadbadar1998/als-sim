@@ -218,6 +218,42 @@ func TestSummarizeSobolDominantVariable(t *testing.T) {
 	}
 }
 
+func TestSobolRepeatsLayout(t *testing.T) {
+	req := dashboard.SobolRequestRepeats(16, 1, 1, 2)
+	if len(req.Steps) != 2*16*10 {
+		t.Fatalf("steps: got %d want 320", len(req.Steps))
+	}
+	if req.Steps[0].Config[:8] != "sobol:0:" {
+		t.Fatalf("first repeat tag: %q", req.Steps[0].Config)
+	}
+	if req.Steps[160].Config[:8] != "sobol:1:" {
+		t.Fatalf("second repeat tag: %q", req.Steps[160].Config)
+	}
+}
+
+func TestSummarizeSobolRepeatsMedian(t *testing.T) {
+	req := dashboard.SobolRequestRepeats(16, 1, 1, 2)
+	results := make([]dashboard.DemoResult, len(req.Steps))
+	for i := range req.Steps {
+		ov := req.Steps[i].Overrides
+		results[i] = dashboard.DemoResult{DistalATP: 10 * ov["stmn2"], Threshold: 1.5}
+	}
+	res := dashboard.SummarizeSobol(req.Steps, results)
+	if res.Repeats != 2 || res.BaseSamples != 16 {
+		t.Fatalf("layout: %+v", res)
+	}
+	if len(res.Effects) != 8 || res.Effects[0].Key != "stmn2" {
+		t.Fatalf("ranking: %+v", res.Effects)
+	}
+	top := res.Effects[0]
+	if top.FirstOrderMin > top.FirstOrder || top.FirstOrder > top.FirstOrderMax {
+		t.Fatalf("first-order median outside range: %+v", top)
+	}
+	if top.TotalMin > top.TotalEffect || top.TotalEffect > top.TotalMax {
+		t.Fatalf("total median outside range: %+v", top)
+	}
+}
+
 func TestSobolJob(t *testing.T) {
 	ts := newTestServer(t)
 	client := ts.Client()
