@@ -121,6 +121,31 @@ go test ./internal/golden -run TestGoldenGate   # confirms the new file is repro
 
 A bump without a recorded engine change in the change log is a process violation.
 
+## Mechanism contribution (full Sobol, corrected model)
+
+Run: `group=full` (20 keys: mechanics 8 + energy 7 + break_threshold + 4 activity), base samples
+16, one shift, seed 1, 60 s, corrected model. The Sobol estimator was corrected to the Saltelli
+2010 first-order and Jansen 1999 total-effect forms (the earlier implementation paired the wrong
+hybrid for the total effect and produced non-physical negative totals).
+
+| Rank | Parameter | Total effect |
+|--:|---|---:|
+| 1 | `snph_anchor` | 1.625 |
+| 2 | `snph_release` | 0.219 |
+| 3 | `fusion_rate` | 0.209 |
+| 4 | `fission_rate` | 0.205 |
+| 5 | `break_threshold` | 0.121 |
+| 6 | `stress_production` | 0.034 |
+| 7-20 | `track_repair`, `stmn2`, `pcr_decay`, `track_catastrophe`, `glycolysis_rate`, `glucose_supply`, `lactate_clearance`, `pcr_shuttle`, `activity_stop_prob`, `pcr_capacity`, `pcr_diffusion`, `activity_rate`, `activity_anchor_bonus`, `activity_decay` | 0.017 or below |
+
+Conclusion: the SNPH anchoring propensity dominates distal ATP variance, with the anchoring
+release and the fission/fusion cluster secondary and breakage small; the energy-buffer, activity,
+and stress parameters are within noise of zero on this budget. Caveat: at 16 base samples and 20
+dimensions the first-order estimates are noisy (several negative, which is not physical), so only
+the total-effect ranking is trustworthy; the 800-step cap allows at most 36 base samples for 20
+keys. A trustworthy first-order decomposition needs a larger step budget or a reduced parameter
+set. Treat this as a screening ordering, not calibrated variance shares.
+
 ## Activity-dependent transport (Phase 23)
 
 - The distal activity signal is a Poisson firing proxy: arrivals at `activity_rate` into a state

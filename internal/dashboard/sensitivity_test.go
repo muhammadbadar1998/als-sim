@@ -289,6 +289,47 @@ func TestSobolUnknownGroupDefaultsToMechanics(t *testing.T) {
 	}
 }
 
+func TestSobolFullGroup(t *testing.T) {
+	req := dashboard.SobolRequestRepeats(16, 1, 1, 1, "full")
+	// 20 keys, block 22: 16 * 22 = 352 steps.
+	if len(req.Steps) != 16*22 {
+		t.Fatalf("steps: got %d want %d", len(req.Steps), 16*22)
+	}
+	if !strings.HasPrefix(req.Steps[0].Config, "sobol:full:0:") {
+		t.Fatalf("full tag: %q", req.Steps[0].Config)
+	}
+	keys := map[string]bool{}
+	for _, s := range req.Steps {
+		if strings.HasPrefix(s.Config, "sobol:full:0:AB:") {
+			parts := strings.Split(s.Config, ":")
+			keys[parts[4]] = true
+		}
+	}
+	if len(keys) != 20 {
+		t.Fatalf("full keys: %d", len(keys))
+	}
+	for _, key := range []string{"stmn2", "glycolysis_rate", "break_threshold", "activity_rate"} {
+		if !keys[key] {
+			t.Fatalf("missing full key %q", key)
+		}
+	}
+	res := dashboard.SummarizeSobol(req.Steps, make([]dashboard.DemoResult, len(req.Steps)))
+	if res.Group != "full" || len(res.Effects) != 20 {
+		t.Fatalf("full result: %+v", res)
+	}
+}
+
+func TestSobolFullGroupCap(t *testing.T) {
+	req := dashboard.SobolRequestRepeats(64, 1, 1, 4, "full")
+	// 20 keys, block 22: 800 / (4 * 22) = 9 base samples, 4 * 9 * 22 = 792 steps.
+	if len(req.Steps) > 800 {
+		t.Fatalf("steps over cap: %d", len(req.Steps))
+	}
+	if len(req.Steps) != 4*9*22 {
+		t.Fatalf("steps: got %d want %d", len(req.Steps), 4*9*22)
+	}
+}
+
 func TestSummarizeSobolRepeatsMedian(t *testing.T) {
 	req := dashboard.SobolRequestRepeats(16, 1, 1, 2, "mechanics")
 	results := make([]dashboard.DemoResult, len(req.Steps))
