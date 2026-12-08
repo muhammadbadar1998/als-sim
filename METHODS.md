@@ -13,7 +13,8 @@ observed values are in [`RESULTS.md`](./RESULTS.md).
 - Primary endpoint: mean distal NMJ ATP at 120 s.
 - Secondary endpoints: survival fraction (ATP at least 1.50 and NMJ health at least 0.50) and mean
   NMJ health.
-- Calibration seeds 1 to 10. Confirmation seeds 101 to 110, never used for tuning.
+- Calibration seeds 1 to 10. Confirmation seeds 101 to 110 (v1) and 201 to 210 (v2), never used for
+  tuning. v2 runs under the amended decision rule recorded in HYPOTHESES.md.
 
 ## Inference
 
@@ -21,14 +22,18 @@ observed values are in [`RESULTS.md`](./RESULTS.md).
 - Two-sided paired t tests. 95% intervals use the t critical value at n-1 degrees of freedom.
 - Holm adjustment within three pre-declared families: F1 scenario effects, F2 horizon supply,
   F3 grid shuttle rate. Any other comparison is exploratory.
+- Analysis v2 (frozen in `HYPOTHESES.md` before the 201 to 210 run): decisions use Holm-adjusted
+  intervals, one per family member at per-rank alpha alpha/(m-r), and zero-variance contrasts are
+  excluded from their family and reported as not applicable. v1 (seeds 101 to 110) used adjusted
+  p-values with raw intervals and is retained as the historical record.
 - Minimum detectable difference for each family:
   `(t(0.975, df) + t(0.80, df)) * max_sd * sqrt(2/n)` with n = 10, alpha 0.05, power 0.80.
 
-| Family | n | Max SD observed | MDE |
+| Family | n | Max SD observed (v2) | MDE (v2) |
 |---|---:|---:|---:|
-| F1 scenario effects | 10 | 1.191 | 1.675 |
-| F2 horizon supply | 10 | 0.268 | 0.377 |
-| F3 grid shuttle | 10 | 0.065 | 0.092 |
+| F1 scenario effects | 10 | 1.414 | 1.990 |
+| F2 horizon supply | 10 | 0.495 | 0.696 |
+| F3 grid shuttle | 10 | 0.063 | 0.089 |
 
 A difference smaller than the MDE in its family is not interpreted, even when a raw p-value looks
 small. This is why the F3 shuttle result is reported as unresolved.
@@ -52,12 +57,15 @@ content hash, and raw per-run CSV. Confirmation and exploratory outputs are sepa
 
 ## Decision outcomes
 
-- H1 combination beats single intervention: supported on held-out seeds.
-- H2 finite PCr rescues long axons: supported on held-out seeds.
-- H3 shuttle rate helps impaired transport: unresolved; the held-out effect is within the MDE.
+- H1 combination beats single intervention: supported on v1 (seeds 101 to 110), unresolved on v2
+  (seeds 201 to 210) under the adjusted-interval rule. The raw dual-rescue-minus-ALS-like interval
+  is positive on v2 but the Holm-adjusted interval crosses zero.
+- H2 finite PCr rescues long axons: supported on both v1 and v2.
+- H3 shuttle rate helps impaired transport: unresolved on both v1 and v2; the held-out effect is
+  within the MDE.
 
-Presentation and README claims may use H1 and H2. H3 stays exploratory until a larger design is
-pre-registered.
+Presentation and README claims may use H2. H1 is unresolved under the current v2 rule and H3 stays
+exploratory until a larger design is pre-registered.
 
 ## Glycolysis extension (exploratory)
 

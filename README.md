@@ -450,7 +450,13 @@ all mechanisms enabled.
 - [`METHODS.md`](./METHODS.md): design, paired inference, Holm correction, minimum detectable differences, assumptions, and threats to validity.
 - [`RESULTS.md`](./RESULTS.md): calibration and held-out confirmation tables with adjusted p-values.
 
-Headline confirmation: H1 (combination beats single intervention) and H2 (finite PCr rescues long axons) are supported on held-out seeds 101 to 110. H3 (shuttle rate helps impaired transport) is unresolved because its effect is inside the minimum detectable difference.
+Headline confirmation: on held-out seeds 101 to 110 (v1), H1 (combination beats single intervention)
+and H2 (finite PCr rescues long axons) were supported, and H3 (shuttle rate helps impaired transport)
+was unresolved because its effect is inside the minimum detectable difference. On the analysis-v2
+rule (Holm-adjusted intervals, held-out seeds 201 to 210), H2 is supported again, H1 is unresolved
+(dual rescue minus ALS-like has a positive raw interval but the adjusted interval crosses zero), and
+H3 stays unresolved. See RESULTS.md for both tables; the v1 and v2 records are kept separate and
+never merged.
 
 ## Results
 

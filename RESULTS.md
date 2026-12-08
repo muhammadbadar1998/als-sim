@@ -151,6 +151,57 @@ What changed against calibration:
 
 The presentation may use H1 and H2 only. H3 is an exploratory calibration observation, not a confirmed result.
 
+## Confirmation v2 on held-out seeds 201-210
+
+Analysis v2 per the `HYPOTHESES.md` amendment: decisions use Holm-adjusted intervals (per-rank alpha
+alpha/(m-r)), zero-variance contrasts are excluded from families, and the v2 block is seeds 201 to
+210. 160 runs in about 40 s. v1 (seeds 101 to 110) stays above as the historical record; the two
+tables are never merged.
+
+| ID | Claim | Outcome | Reason |
+|---|---|---|---|
+| H1 | Combination beats either single intervention | unresolved | diff +1.046, adjusted p 0.0770, adjusted interval [-0.114, 2.206]; positive, Holm-adjusted p below 0.05, adjusted interval excludes zero |
+| H2 | Finite PCr rescues long axons | supported | 2000 um: ATP-only 0.88, PCr 1.61; 3000 um: ATP-only 0.00, PCr 1.61; positive, Holm-adjusted p below 0.05, adjusted interval excludes zero |
+| H3 | Shuttle rate helps impaired transport | unresolved | diff +0.023, adjusted p 0.8129, adjusted interval [-0.035, 0.082] |
+
+| Family | Effect | n | Mean diff | 95% CI | Adjusted 95% CI | p | p adjusted |
+|---|---|---|---|---:|---|---:|---:|---:|
+| F1 scenario effects | Release minus ALS-like | 10 | -0.060 | [-1.072, +0.952] | [-1.072, +0.952] | 0.8959 | 0.8959 |
+| F1 scenario effects | Dual rescue minus ALS-like | 10 | +1.046 | [+0.069, +2.024] | [-0.114, +2.206] | 0.0385 | 0.0770 |
+| F1 scenario effects | Dual rescue minus Release | 10 | +1.107 | [+0.535, +1.679] | [+0.365, +1.848] | 0.0018 | 0.0053 |
+| F2 horizon supply | Finite PCr minus ATP only at 1000 um | 10 | -0.597 | [-0.597, -0.597] | [-0.597, -0.597] | 0.0000 | 0.0000 |
+| F2 horizon supply | Finite PCr minus ATP only at 2000 um | 10 | +0.731 | [+0.377, +1.085] | [+0.377, +1.085] | 0.0012 | 0.0012 |
+| F2 horizon supply | Finite PCr minus ATP only at 3000 um | 10 | +1.614 | [+1.560, +1.668] | [+1.549, +1.678] | 0.0000 | 0.0000 |
+| F3 grid shuttle | Shuttle 0.5 minus 0.2, Healthy | 10 | +0.012 | [-0.027, +0.051] | [-0.027, +0.051] | 0.5041 | 0.8129 |
+| F3 grid shuttle | Shuttle 0.5 minus 0.2, ALS-like | 10 | +0.023 | [-0.022, +0.069] | [-0.035, +0.082] | 0.2710 | 0.8129 |
+| F3 grid shuttle | Shuttle 0.5 minus 0.2, Dual rescue | 10 | -0.008 | [-0.025, +0.009] | [-0.028, +0.012] | 0.3302 | 0.8129 |
+
+| Family | n | Max SD | Minimum detectable difference |
+|---|---|---:|---:|---:|
+| F1 scenario effects | 10 | 1.414 | 1.990 |
+| F2 horizon supply | 10 | 0.495 | 0.696 |
+| F3 grid shuttle | 10 | 0.063 | 0.089 |
+
+What changed on v2:
+
+1. H1 flipped from supported (v1) to unresolved. Dual rescue still beats release-only on v2 (+1.107,
+   adjusted p 0.0053, adjusted interval [0.365, 1.848]), but the dual-rescue-minus-ALS-like contrast
+   no longer survives the stricter rule: the raw interval is positive, yet the Holm-adjusted interval
+   [-0.114, 2.206] includes zero because the F1 family now uses adjusted intervals. Report it as
+   unresolved; do not delete the v1 result.
+2. H2 is supported again. ATP-only gives 0.88 ATP at 2000 um and 0.00 at 3000 um; finite PCr gives
+   1.61 at both, with adjusted intervals that exclude zero.
+3. H3 stays unresolved, inside the 0.089 MDE as on v1. The shuttle-rate effect is not confirmed on
+   either block.
+4. The 1000 um horizon row has zero variance and is excluded from its family under the v2 rule; its
+   p and adjusted interval are reported as not applicable.
+5. v2 means: Healthy 1.888 (7/10), ALS-like 1.812 (4/10), Release 1.752 (6/10), Dual rescue 2.858
+   (9/10). The ALS-like mean sits above the 1.50 threshold on this block, which is why the
+   dual-rescue advantage narrows relative to v1.
+
+Presentation claims must be re-read against v2: only H2 is currently supported under the v2 rule.
+H1 and H3 are unresolved.
+
 ## Glycolysis and PCr 2x2 (exploratory)
 
 Parking desert at 2000 um, stopping probability 0.30 in the last 100 um. Glycolysis off or on (1.5 ATP/s per bin), PCr off or on (capacity 30, shuttle 1 1/s, decay 0.01 1/s). Healthy and ALS-like presets, seeds 1 to 10, 80 runs in 21.0 s. Exploratory, not pre-registered.
