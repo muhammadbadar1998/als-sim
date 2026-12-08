@@ -50,6 +50,7 @@ type ConfirmationDecision struct {
 // ConfirmationResult is the held-out confirmation summary.
 type ConfirmationResult struct {
 	Seeds     int                    `json:"seeds"`
+	BaseSeed  int64                  `json:"base_seed"`
 	Runs      int                    `json:"runs"`
 	Threshold float64                `json:"threshold"`
 	Groups    []ConfirmationGroup    `json:"groups"`
@@ -267,6 +268,15 @@ func SummarizeConfirmation(steps []DemoStep, results []DemoResult) ConfirmationR
 	if len(out.Groups) > 0 && out.Groups[0].Stats.N > 0 {
 		out.Seeds = out.Groups[0].Stats.N
 	}
+	if first := groups["conf:scenario:"+confirmationScenarios[0].Key]; len(first) > 0 {
+		minSeed := first[0].Seed
+		for _, r := range first[1:] {
+			if r.Seed < minSeed {
+				minSeed = r.Seed
+			}
+		}
+		out.BaseSeed = minSeed
+	}
 	return out
 }
 
@@ -425,8 +435,12 @@ func ConfirmationCSV(res ConfirmationResult) ([]byte, error) {
 // ConfirmationReport returns the Markdown confirmation export.
 func ConfirmationReport(res ConfirmationResult) string {
 	var b strings.Builder
+	base := res.BaseSeed
+	if base <= 0 {
+		base = confirmationBase
+	}
 	fmt.Fprintf(&b, "# ALS Axon Lab confirmation report\n\n")
-	fmt.Fprintf(&b, "Held-out seeds 101 to 110. %d runs, %d seeds per cell. Model observations, not validated biology.\n\n", res.Runs, res.Seeds)
+	fmt.Fprintf(&b, "Held-out seeds %d to %d. %d runs, %d seeds per cell. Model observations, not validated biology.\n\n", base, base+int64(res.Seeds)-1, res.Runs, res.Seeds)
 	b.WriteString("## Decisions\n\n| ID | Claim | Outcome | Reason |\n|---|---|---|---|\n")
 	for _, d := range res.Decisions {
 		fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", d.ID, d.Claim, d.Outcome, d.Reason)
