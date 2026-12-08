@@ -414,9 +414,10 @@
           <h2>Sobol sensitivity</h2>
           <span class="hint">Variance-based indices.</span>
         </div>
-        <p class="hint">Saltelli A/B/AB sampling with scrambled Halton quasi-random points over the key mechanism parameters. Total-effect indices rank each parameter by the output variance it explains, including interactions. This is the stronger screening method; it is still within-model evidence.</p>
+        <p class="hint">Saltelli A/B/AB sampling with scrambled Halton quasi-random points over the key mechanism parameters. With repeats above one, independent shifts are run and the table shows the median index plus the observed range. This is the stronger screening method; it is still within-model evidence.</p>
         <form id="sens-sobol-form" class="formgrid">
-          <label for="sens-sobol-samples">Base samples<input id="sens-sobol-samples" type="number" min="16" max="64" step="1" value="64"></label>
+          <label for="sens-sobol-samples">Base samples<input id="sens-sobol-samples" type="number" min="16" max="64" step="1" value="32"></label>
+          <label for="sens-sobol-repeats">Shift repeats<input id="sens-sobol-repeats" type="number" min="1" max="4" step="1" value="2"></label>
           <label for="sens-sobol-duration">Duration (s)<input id="sens-sobol-duration" type="number" min="1" max="600" step="1" value="120"></label>
           <label for="sens-sobol-seed">Base seed<input id="sens-sobol-seed" type="number" min="1" step="1" value="1"></label>
           <button id="btn-sens-sobol-start" class="btn primary span-all" type="submit">Run Sobol sensitivity</button>
@@ -431,7 +432,7 @@
         </div>
         <div class="tablewrap">
           <table class="compare-table">
-            <thead><tr><th scope="col">Rank</th><th scope="col">Parameter</th><th scope="col">Evidence</th><th scope="col">First order</th><th scope="col">Total effect</th></tr></thead>
+            <thead><tr><th scope="col">Rank</th><th scope="col">Parameter</th><th scope="col">Evidence</th><th scope="col">First order (min to max)</th><th scope="col">Total effect (min to max)</th></tr></thead>
             <tbody id="sens-sobol-body"></tbody>
           </table>
         </div>

@@ -850,6 +850,7 @@ func (s *Server) handleSensitivitySobol(w http.ResponseWriter, r *http.Request) 
 		BaseSamples int     `json:"base_samples"`
 		BaseSeed    int64   `json:"base_seed"`
 		DurationS   float64 `json:"duration_s"`
+		Repeats     int     `json:"repeats"`
 	}
 	if len(raw) > 0 {
 		if err := json.Unmarshal(raw, &req); err != nil {
@@ -857,7 +858,7 @@ func (s *Server) handleSensitivitySobol(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 	}
-	job, err := s.demos.Start(SobolRequest(req.BaseSamples, req.BaseSeed, req.DurationS))
+	job, err := s.demos.Start(SobolRequestRepeats(req.BaseSamples, req.BaseSeed, req.DurationS, req.Repeats))
 	if errors.Is(err, ErrDemoBusy) {
 		writeError(w, http.StatusConflict, err)
 		return

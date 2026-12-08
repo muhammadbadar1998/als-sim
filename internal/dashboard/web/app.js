@@ -1320,7 +1320,7 @@ function setDemoBusy(busy) {
     'btn-validation-run', 'btn-eda-start', 'eda-seeds', 'eda-duration', 'eda-seed', 'eda-scenario',
     'btn-sens-start', 'sens-seeds', 'sens-duration', 'sens-seed',
     'btn-sens-global-start', 'sens-global-samples', 'sens-global-duration', 'sens-global-seed',
-    'btn-sens-sobol-start', 'sens-sobol-samples', 'sens-sobol-duration', 'sens-sobol-seed',
+    'btn-sens-sobol-start', 'sens-sobol-samples', 'sens-sobol-duration', 'sens-sobol-seed', 'sens-sobol-repeats',
   ];
   for (const id of ids) {
     const el = $(id);
@@ -3021,8 +3021,8 @@ function renderSobol() {
       String(i + 1),
       e.label + (e.unit ? ' (' + e.unit + ')' : ''),
       e.evidence_class || '-',
-      fix(e.first_order, 3),
-      fix(e.total_effect, 3),
+      fix(e.first_order, 3) + ' [' + fix(e.first_order_min, 3) + ', ' + fix(e.first_order_max, 3) + ']',
+      fix(e.total_effect, 3) + ' [' + fix(e.total_min, 3) + ', ' + fix(e.total_max, 3) + ']',
     ];
     for (const v of vals) {
       const td = document.createElement('td');
@@ -3120,6 +3120,7 @@ async function startSobolSensitivity(ev) {
   if (ev) ev.preventDefault();
   if (state.sobol.running || state.sens.running || state.sensGlobal.running || state.eda.running || state.demo.running) return;
   const samples = Math.min(64, Math.max(16, parseInt($('sens-sobol-samples').value, 10) || 32));
+  const repeats = Math.min(4, Math.max(1, parseInt($('sens-sobol-repeats').value, 10) || 2));
   const duration = Math.min(600, Math.max(1, parseFloat($('sens-sobol-duration').value) || 120));
   const baseSeed = Math.max(1, parseInt($('sens-sobol-seed').value, 10) || 1);
   closeSobolStream();
@@ -3130,10 +3131,10 @@ async function startSobolSensitivity(ev) {
   try {
     setDemoBusy(true);
     state.sobol.running = true;
-    const job = await postJSON('/api/sensitivity/sobol', { base_samples: samples, base_seed: baseSeed, duration_s: duration });
+    const job = await postJSON('/api/sensitivity/sobol', { base_samples: samples, repeats: repeats, base_seed: baseSeed, duration_s: duration });
     state.sobol.id = job.id;
     subscribeSobol(job.id);
-    setStatus('sens-sobol-state', 'Running Sobol sensitivity: ' + samples + ' base samples over key parameters...', null);
+    setStatus('sens-sobol-state', 'Running Sobol sensitivity: ' + samples + ' base samples x ' + repeats + ' shifts over key parameters...', null);
   } catch (e) {
     state.sobol.running = false;
     setDemoBusy(false);

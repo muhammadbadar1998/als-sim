@@ -372,6 +372,15 @@ First-order indices sum to 0.872. Total effects rank `stmn2` (0.756), `fusion_ra
 screen at this sample size, not a precise variance apportionment. The next rigor iteration
 should use quasi-random Sobol sequences and larger base samples.
 
+### Multi-shift Sobol stability
+
+Sobol indices are now repeated across independent Halton shifts, and the table reports the
+median together with the observed range. A two-shift screen (32 base samples each, 640 runs,
+150.2 s) showed that only `track_catastrophe` has a total-effect interval entirely above zero
+(+0.684, range 0.642 to 0.726). `fusion_rate` (+0.660, 0.088 to 1.233) and `stmn2` (+0.469,
+-0.110 to 1.048) have wide intervals that include zero, so they cannot be called dominant at
+this budget. The ranges are the point: they quantify sampling noise instead of hiding it.
+
 ### Revised quasi-random Sobol screen
 
 The Sobol sampler was revised to scrambled Halton quasi-random points, with the estimator
