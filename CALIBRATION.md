@@ -65,6 +65,8 @@ model runs 800 (100 per lane across 8 lanes) to keep jamming possible, a documen
    parameter swap.
 3. Defaults were changed only where a clean published central value exists: `snph_anchor` 0.60 to
    0.62. All other defaults already sit inside published ranges or are documented as unmeasurable.
-4. The four-scenario 10-seed rerun that exercises the `snph_anchor` change, the Phase 22
-   load-threshold breakage, and the motor velocity de-compounding fix must run together; until then
-   the numbers in `VALIDATION.md` remain the current calibration.
+4. The gate reran the four scenarios under the corrected model (velocity de-compounding,
+   load-gated breakage with `break_threshold` 3, `snph_anchor` 0.62). All four sustain distal ATP
+   above 1.50 (Healthy 13.48, ALS-like 10.91, Release 13.09, Dual rescue 15.41); the old ALS-like
+   collapse was largely an artifact of the velocity-compounding bug. The corrected-model baseline
+   is in VALIDATION.md; the confirmation families stay historical.

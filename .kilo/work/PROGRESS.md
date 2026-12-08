@@ -598,3 +598,5 @@ Tier: T2 execution on the existing T3 design.
 - [NOTE] Confirmation families F1-F3 and v1/v2 results were run on the pre-fix model and stay
   historical; the corrected-model baseline is in VALIDATION.md.
 - [OPEN] Verify, smoke, UAT gates and Draft PR for the branch.
+- [2026-12-08] [DONE] Gates green (`verify: ok`, `dashboard smoke: ok`, `dashboard uat: ok`);
+  merged as PR #24 (`0f3c846`). Phase closed.

@@ -456,7 +456,10 @@ was unresolved because its effect is inside the minimum detectable difference. O
 rule (Holm-adjusted intervals, held-out seeds 201 to 210), H2 is supported again, H1 is unresolved
 (dual rescue minus ALS-like has a positive raw interval but the adjusted interval crosses zero), and
 H3 stays unresolved. See RESULTS.md for both tables; the v1 and v2 records are kept separate and
-never merged.
+never merged. These confirmation numbers were run on the pre-fix model: the motor velocity
+de-compounding fix and load-gated breakage (Phase 22, PR #24) moved the model to a corrected-model
+baseline in which all four scenarios sustain distal ATP above the survival threshold (VALIDATION.md),
+so the confirmation families above are historical and are not used for current claims.
 
 ## Results
 

@@ -456,3 +456,7 @@ Verification ledger:
   VALIDATION.md. The old ALS-like collapse was largely an artifact of the compounding bug.
 - [DONE] Empirical calibration audit committed (`66be68e`), report in CALIBRATION.md.
 - [OPEN] Gates and Draft PR pending.
+- [2026-12-08] [DONE] Gates green (`verify: ok`, `dashboard smoke: ok`, `dashboard uat: ok`);
+  merged as PR #24 (`0f3c846`). Phase 22 and the calibration audit are closed; next roadmap item
+  is a fresh phase plan (for example activity-dependent transport or a boundary-resolution
+  sweep), to be written before any engine change.
