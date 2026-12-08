@@ -176,3 +176,17 @@
 - [OPEN] **Phase 22 planning.** Discrete microtubule breakage per the roadmap.
 - [OPEN] **UAT flake.** The Runs detail View click timed out once under table re-render; timeout
   raised to 60 s. Watch for recurrence.
+- [2026-12-08] [RESOLVED] **Phase 18 PR.** Merged as PR #18 (demand-site halting, PCr shuttle).
+- [2026-12-08] [RESOLVED] **Phase 19 PR.** Merged as PR #19 (PCr grid, delivery horizon).
+- [2026-12-08] [RESOLVED] **Phase 20 implementation PR.** Merged as PR #20 (confirmation, Holm,
+  presentation gates).
+- [2026-12-08] [RESOLVED] **Phase 21 implementation PR.** Merged as PR #21 (glycolysis, 2x2);
+  defect fixes merged as PR #22.
+- [2026-12-08] [RESOLVED] **UAT flake.** Fixed in `232a94c`; the Runs detail View click now waits
+  for a stable `#runs-body tr` count over two polls before clicking.
+- [2026-12-08] [SUPERSEDED] **Phase 22 planning (discrete microtubule breakage).** The
+  refinement-phase plan (analysis v2, chips, Sobol groups, debt) replaced it; discrete track
+  breakage stays a later roadmap item.
+- [2026-12-08] [NOTE] **H1 flip under analysis v2.** On seeds 201 to 210 the dual-rescue-minus-
+  ALS-like adjusted interval crosses zero, so H1 is unresolved under the amended rule; v1 stays
+  on record as supported. Only H2 is currently supported for presentation.

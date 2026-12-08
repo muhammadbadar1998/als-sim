@@ -561,3 +561,24 @@ Tier: T2 execution on the existing T3 design.
 - [OBSERVED] `verify: ok`; race pass; `dashboard smoke: ok`; `dashboard uat: ok` (one flaky
   run-detail click, passed on rerun; timeout raised).
 - [NOTE] No commit or Draft PR yet for this branch.
+
+## 2026-12-08 Refinement Phase: Analysis v2, Dashboard Structure, and Debt
+
+- [DONE] PR #22 merged as `a55a4d7`: fixed confirmation and glycolysis download links,
+  cancelled-status bug, smoke parsers, README lists.
+- [DONE] `019b61f` HYPOTHESES v2 amendment frozen alone before any v2 run: Holm-adjusted
+  intervals, zero-variance exclusion, seeds 201 to 210.
+- [DONE] `b773415` stats and confirmation v2: sim HolmAlphas and AdjustedCI, adjusted-interval
+  decisions, CSV p_note, UI adjusted CI column, seed-201 default, counts derived from
+  ParamSpecs and the calibration registry, bio probes behind the probe build tag.
+- [DONE] `f1e1b3f` confirmation report carries the actual held-out seed block (BaseSeed).
+- [DONE] `c3ead9c` v2 results recorded beside v1 in RESULTS, README, METHODS.
+- [DONE] `38bdcd8` Explore section chips (Ablation, Sensitivity, Energy, Confirmation) with
+  aria-pressed and hash deep-link; UAT green.
+- [DONE] `760d36c` Sobol group selector (mechanics, energy, all) with cap-driven base-sample
+  reduction; Halton bases extended for 15 dimensions.
+- [DONE] `232a94c` UAT flake fix: stable runs-body row count before Runs detail View.
+- [OBSERVED] Confirmation v2 seeds 201 to 210: H1 unresolved (flip from v1 supported), H2
+  supported, H3 unresolved; MDE F1 1.990, F2 0.696, F3 0.089.
+- [NOTE] H1 presentation claim downgraded to unresolved under v2; only H2 is currently
+  supported.

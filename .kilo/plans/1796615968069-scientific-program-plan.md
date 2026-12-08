@@ -779,3 +779,16 @@ that cannot finish within the job budget, or a correlation that is not reproduci
 - The goal-definition gate is the next action: present the candidate goal statements from
   the Phase 13 plan with this evidence and wait for the user selection before demo v2,
   README goal copy, or Phase 15 recalibration.
+
+## Status after the Refinement Phase (2026-12-08)
+
+- Phases 18 to 21 shipped (PRs #18 to #21) and their defect fixes merged (PR #22). The current
+  branch `refactor/analysis-v2` carries the refinement slice: analysis v2, Explore chips, and
+  Sobol groups.
+- Analysis v2 on held-out seeds 201 to 210: H1 is unresolved (adjusted-interval flip from the
+  v1 supported call), H2 is supported, H3 stays unresolved. Presentation copy may use H2 only.
+- Explore section is grouped into Ablation, Sensitivity, Energy, and Confirmation chips with
+  hash deep-links; Sobol runs over mechanics, energy, or all parameter sets with cap-driven
+  base-sample reduction.
+- Next roadmap item remains Phase 22 discrete microtubule breakage; a plan must be written
+  before any engine change.
