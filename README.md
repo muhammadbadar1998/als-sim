@@ -396,10 +396,15 @@ The horizon does not survive a known omitted mechanism. Adding a coarse-grained
 phosphocreatine shuttle (excess ATP loads into PCr, PCr diffuses faster, the terminal regenerates
 ATP) flips the result: parking at 100 um with the shuttle on gives 3.798 ATP and 5/5 survival,
 versus 0.852 and 0/5 with ATP-only transport. The 16 um bound is therefore a property of the
-ATP-only assumption, not a robust biological prediction. The PCr pool in this probe has no
-capacity limit, so the benefit is an upper bound. The honest takeaway is methodological: distal
-ATP conclusions here depend strongly on the energy-transport assumption, and every parking claim
-must state whether a PCr shuttle is on.
+ATP-only assumption, not a robust biological prediction.
+
+A finite pool test (cap 30 ATP-equivalent per bin, 0.01 1/s decay) gives the bounded answer:
+parking at 100 um with a finite shuttle survives at 1.549 ATP (5/5), but leaving mitochondria
+mobile is better at 1.942 ATP (5/5). Pool size 5 and faster decay change this by about 0.04 ATP.
+The defensible claim is narrow: demand-site parking is only viable with a PCr-like buffer, and
+it is never better than leaving cargo in transport in this model. Distal ATP conclusions here
+depend strongly on the energy-transport assumption, so every parking claim must state whether a
+shuttle is on.
 
 ### Multi-shift Sobol stability
 

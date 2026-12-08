@@ -365,12 +365,18 @@ func (m *Module) stepATP(s *engine.State, dt float32) {
 	pcr := s.Fields.PCr
 	if k := float32(m.p.PCrShuttle); k > 0 && len(pcr) == len(atp) {
 		load := k * dt
+		capacity := float32(m.p.PCrCapacity)
 		for i := range atp {
 			excess := atp[i] - 1
 			if excess > 0 {
 				moved := load * excess
-				atp[i] -= moved
-				pcr[i] += moved
+				if room := capacity - pcr[i]; moved > room {
+					moved = room
+				}
+				if moved > 0 {
+					atp[i] -= moved
+					pcr[i] += moved
+				}
 			}
 		}
 	}
@@ -408,7 +414,7 @@ func (m *Module) stepATP(s *engine.State, dt float32) {
 			if i < n-1 {
 				right = pcr[i+1]
 			}
-			v := pcr[i] + Dp*(left+right-2*pcr[i])
+			v := pcr[i] + Dp*(left+right-2*pcr[i]) - float32(m.p.PCrDecay)*dt*pcr[i]
 			if v < 0 {
 				v = 0
 			}

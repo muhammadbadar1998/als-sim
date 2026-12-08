@@ -500,3 +500,8 @@ Tier: T2 execution on the existing T3 design.
   is tracked in `ISSUES.md`.
 - [NOTE] Commit `2b86321` (PCr probe) and the parity changes are on
   `feat/phase18-demand-site`; no PR yet.
+
+- [DONE] Finite PCr pool: cap 30 per bin, decay 0.01 1/s. Parking 100 um gives 1.549 ATP (5/5)
+  versus 0.852 (0/5) without a shuttle, but below no-parking 1.942 (5/5). Claim narrowed.
+- [DONE] Dashboard parity committed as `240408b`: demand-stopped stat card and CSV columns.
+- [NOTE] Commit for the finite-pool slice follows; no PR yet.

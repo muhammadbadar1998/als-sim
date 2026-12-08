@@ -513,6 +513,34 @@ What this means for the earlier finding, and for its score:
 3. The next test is a finite PCr pool with a capacity cap and a comparison at several shuttle
    rates. Until then, do not present the horizon as a biological prediction.
 
+## Finite phosphocreatine pool
+
+The unbounded shuttle overstated the rescue. This version caps each bin at 30 ATP-equivalent of
+PCr and adds 0.01 1/s decay. Five seeds, 120 s, healthy preset, shuttle on at 1 1/s.
+
+| Case | Mean distal ATP | Survived |
+|---|---:|---:|
+| No parking, cap 30 | 1.942 | 5/5 |
+| Parking 100 um, cap 30 | 1.549 | 5/5 |
+| Parking 100 um, cap 5 | 1.508 | 4/5 |
+| Parking 100 um, cap 30, decay 0.10 1/s | 1.547 | 5/5 |
+
+Conclusions that survive all three probes:
+
+1. Without a shuttle, parking 100 um from the synapse collapses the terminal (0.852 ATP, 0/5).
+2. With a finite shuttle, the same parking survives (1.549 ATP, 5/5), but it underperforms
+   leaving mitochondria mobile (1.942 ATP, 5/5).
+3. The honest claim is therefore narrow: demand-site parking is only viable when a PCr-like
+   buffer exists, and even then it is not better than leaving cargo in transport. The earlier
+   "parking horizon" is an ATP-only artifact, and the "shuttle rescue" is an upper bound at
+   infinite pool size.
+4. Pool size between 5 and 30 and faster decay change the result by about 0.04 ATP, less than
+   the gap to the no-parking case.
+
+These are model predictions with proxy shuttle parameters and five seeds. No interval is
+reported yet. The next rigor step is a shuttle-rate and capacity grid with common seeds and
+bootstrap intervals, not a wider claim.
+
 ## Bootstrap phase-boundary intervals
 
 Sweep boundary points now include bootstrap 95% CIs from 1000 deterministic binomial

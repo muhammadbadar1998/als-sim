@@ -147,3 +147,10 @@
 - [OPEN] **Presentation gate.** Record the four-beat demo click-through and screenshots in UAT.
 - [OPEN] **Phase 18 PR.** Dashboard parity is in place; the branch still needs the ablation run
   and a Draft PR.
+
+- [2026-12-08] [RESOLVED] **Finite PCr pool.** Cap 30 per bin and 0.01 1/s decay tested. Parking
+  100 um survives at 1.549 ATP (5/5) versus 0.852 (0/5) without a shuttle, but is below the
+  no-parking 1.942 ATP. Claim narrowed: parking is only viable with a PCr-like buffer and is
+  never better than mobile cargo. Recorded in `VALIDATION.md`.
+- [OPEN] **PCr capacity and shuttle grid.** Run capacity 5/15/30/60 and shuttle 0.2/0.5/1/2 1/s
+  with common seeds and bootstrap intervals.

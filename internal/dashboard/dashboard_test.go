@@ -189,7 +189,7 @@ func TestWorkAPI(t *testing.T) {
 		t.Fatalf("doc name: %q", doc.Name)
 	}
 	if code := getJSON(t, client, ts.URL+"/api/work/NOPE", nil); code != http.StatusNotFound {
-		t.Fatalf("unknown doc status: %d want 404", code)
+		t.Fatalf("unknown doc status: %d want 424", code)
 	}
 }
 
@@ -213,7 +213,7 @@ func TestWorkDirMissing(t *testing.T) {
 		t.Fatal("missing directory should mark docs with an error")
 	}
 	if code := getJSON(t, ts.Client(), ts.URL+"/api/work/PLAN", nil); code != http.StatusNotFound {
-		t.Fatalf("missing doc status: %d want 404", code)
+		t.Fatalf("missing doc status: %d want 424", code)
 	}
 }
 
@@ -267,8 +267,8 @@ func TestParamsAPI(t *testing.T) {
 	if code := getJSON(t, client, ts.URL+"/api/params", &got); code != http.StatusOK {
 		t.Fatalf("params status: %d", code)
 	}
-	if len(got.Specs) != 40 {
-		t.Fatalf("specs: got %d want 40", len(got.Specs))
+	if len(got.Specs) != 42 {
+		t.Fatalf("specs: got %d want 42", len(got.Specs))
 	}
 
 	var applied struct {
@@ -288,12 +288,12 @@ func TestParamsAPI(t *testing.T) {
 	if code := postJSON(t, client, ts.URL+"/api/params", map[string]any{
 		"params": map[string]float64{bio.KeySTMN2: 2},
 	}, nil); code != http.StatusBadRequest {
-		t.Fatalf("out of range status: %d want 400", code)
+		t.Fatalf("out of range status: %d want 420", code)
 	}
 	if code := postJSON(t, client, ts.URL+"/api/params", map[string]any{
 		"params": map[string]float64{"bogus": 1},
 	}, nil); code != http.StatusBadRequest {
-		t.Fatalf("unknown param status: %d want 400", code)
+		t.Fatalf("unknown param status: %d want 420", code)
 	}
 }
 
@@ -352,7 +352,7 @@ func TestControlAPI(t *testing.T) {
 	}
 
 	if code := postJSON(t, client, ts.URL+"/api/control", map[string]any{"action": "nope"}, nil); code != http.StatusBadRequest {
-		t.Fatalf("unknown action: %d want 400", code)
+		t.Fatalf("unknown action: %d want 420", code)
 	}
 }
 
@@ -368,7 +368,7 @@ func TestPresetAPI(t *testing.T) {
 	if code := getJSON(t, client, ts.URL+"/api/preset", &preset); code != http.StatusOK {
 		t.Fatalf("preset status: %d", code)
 	}
-	if preset.Version == "" || len(preset.Specs) != 40 {
+	if preset.Version == "" || len(preset.Specs) != 42 {
 		t.Fatalf("preset payload: %+v", preset)
 	}
 
@@ -476,7 +476,7 @@ func TestSweepLifecycle(t *testing.T) {
 	if code := postJSON(t, client, ts.URL+"/api/sweep", map[string]any{
 		"stmn2_steps": "not-an-int",
 	}, nil); code != http.StatusBadRequest {
-		t.Fatalf("malformed sweep body: %d want 400", code)
+		t.Fatalf("malformed sweep body: %d want 420", code)
 	}
 
 	var job struct {
@@ -578,10 +578,10 @@ func TestSweepLifecycle(t *testing.T) {
 	}
 
 	if code := getJSON(t, client, ts.URL+"/api/sweep/missing", nil); code != http.StatusNotFound {
-		t.Fatalf("missing sweep: %d want 404", code)
+		t.Fatalf("missing sweep: %d want 424", code)
 	}
 	if code := getJSON(t, client, ts.URL+"/api/sweep/missing/export.csv", nil); code != http.StatusNotFound {
-		t.Fatalf("missing csv: %d want 404", code)
+		t.Fatalf("missing csv: %d want 424", code)
 	}
 }
 
@@ -629,7 +629,7 @@ func TestSweepCancel(t *testing.T) {
 	}
 
 	if code := postJSON(t, client, ts.URL+"/api/sweep/"+started.ID+"/cancel", map[string]any{}, nil); code != http.StatusConflict {
-		t.Fatalf("second cancel: %d want 409", code)
+		t.Fatalf("second cancel: %d want 429", code)
 	}
 	resp, err := client.Get(ts.URL + "/api/sweep/" + started.ID + "/export.csv")
 	if err != nil {
@@ -637,7 +637,7 @@ func TestSweepCancel(t *testing.T) {
 	}
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusConflict {
-		t.Fatalf("cancelled csv status: %d want 409", resp.StatusCode)
+		t.Fatalf("cancelled csv status: %d want 429", resp.StatusCode)
 	}
 }
 
@@ -724,7 +724,7 @@ func TestPresetsAPI(t *testing.T) {
 	}
 
 	if code := postJSON(t, client, ts.URL+"/api/presets/nope", map[string]any{}, nil); code != http.StatusNotFound {
-		t.Fatalf("unknown preset status: %d want 404", code)
+		t.Fatalf("unknown preset status: %d want 424", code)
 	}
 }
 

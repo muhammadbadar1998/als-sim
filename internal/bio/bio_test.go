@@ -40,8 +40,8 @@ func stepDirect(m *bio.Module, state *engine.State, rng *engine.RNG, ticks int) 
 
 func TestParamSpecsComplete(t *testing.T) {
 	specs := bio.New().ParamSpecs()
-	if len(specs) != 40 {
-		t.Fatalf("spec count: got %d want 40", len(specs))
+	if len(specs) != 42 {
+		t.Fatalf("spec count: got %d want 42", len(specs))
 	}
 	seen := make(map[string]bool, len(specs))
 	for _, s := range specs {

@@ -171,3 +171,60 @@ func TestPCrShuttleHorizon(t *testing.T) {
 		t.Logf("case=%-16s mean_atp=%.3f survived=%d/%d", c.name, mean/float64(seeds), survived, seeds)
 	}
 }
+
+// TestPCrFinitePool repeats the parking desert with a capped, decaying pool.
+func TestPCrFinitePool(t *testing.T) {
+	preset, ok := sim.PresetByName("baseline")
+	if !ok {
+		t.Fatal("missing baseline preset")
+	}
+	const seeds = 5
+	const seconds = 120
+	cases := []struct {
+		name     string
+		zone     float64
+		capacity float64
+		decay    float64
+	}{
+		{"park_100_cap30", 100, 30, 0.01},
+		{"park_100_cap5", 100, 5, 0.01},
+		{"park_100_cap30_fast_decay", 100, 30, 0.10},
+		{"no_parking_cap30", 15, 30, 0.01},
+	}
+	for _, c := range cases {
+		mean := 0.0
+		survived := 0
+		for seed := int64(1); seed <= seeds; seed++ {
+			m := bio.New()
+			p := preset.Params()
+			p[bio.KeyPCrShuttle] = 1
+			p[bio.KeyPCrCapacity] = c.capacity
+			p[bio.KeyPCrDecay] = c.decay
+			if c.zone > 15 {
+				p[bio.KeyDemandStopProb] = 0.30
+			} else {
+				p[bio.KeyDemandStopProb] = 0
+			}
+			p[bio.KeyDemandZoneUM] = c.zone
+			if err := m.SetParams(p); err != nil {
+				t.Fatalf("SetParams: %v", err)
+			}
+			rng := engine.NewRNG(seed)
+			st := m.NewState()
+			st.Seed = seed
+			m.Init(st, rng)
+			for i := 0; i < seconds*100; i++ {
+				m.Step(st, rng, 0.01)
+				st.Time += 0.01
+				st.Step++
+			}
+			m.Observe(st)
+			atp := float64(st.Obs.DistalATP)
+			mean += atp
+			if atp >= 1.5 && float64(st.Obs.NMJHealth) >= 0.5 {
+				survived++
+			}
+		}
+		t.Logf("case=%-26s mean_atp=%.3f survived=%d/%d", c.name, mean/float64(seeds), survived, seeds)
+	}
+}
