@@ -456,6 +456,10 @@ Verification ledger:
   VALIDATION.md. The old ALS-like collapse was largely an artifact of the compounding bug.
 - [DONE] Empirical calibration audit committed (`66be68e`), report in CALIBRATION.md.
 - [OPEN] Gates and Draft PR pending.
+- [2026-12-08] [DONE] Gates green (`verify: ok`, `dashboard smoke: ok`, `dashboard uat: ok`);
+  merged as PR #24 (`0f3c846`). Phase 22 and the calibration audit are closed; next roadmap item
+  is a fresh phase plan (for example activity-dependent transport or a boundary-resolution
+  sweep), to be written before any engine change.
 
 ## Phase 23 Activity-Dependent Transport Planned 2026-12-08 (awaiting approval)
 
@@ -522,3 +526,16 @@ Verification ledger:
 - [CORRECTED 2026-12-08] CI is green on PR #30; the earlier un-runnable note is superseded.
 - [DONE] Phase 27 committed `9d6f7f5` and `7f8e9fa`, pushed, Draft PR #30; CI green on both
   commits. Merge order #28, #29, #30; PR #25 remains open.
+
+## Phase 28 Record Truth-Up and Rebaseline 2026-12-08
+
+- [DONE] Plan at `.kilo/plans/1796768770850-phase28-29-truth-up-rebaseline-h5-scope.md`.
+- [DONE] Main synced to PR #30 merge `b798534`; PR #25 useful entries ported; branch
+  `docs/phase28-model-truth-up`.
+- [DONE] Current-model map: 810 runs in 56 s, only SNPH 0.95 crosses; current 10-seed comparison:
+  Healthy 4.504, ALS-like 0.843, Release 15.669, Dual 17.178.
+- [DONE] Docs and About reconciled to v4; historical blocks labeled by era.
+- [OPEN] Gates, Draft PR, PR #25 close, `v0.2.0` tag and release, repo About. Phase 29 follows the
+  merge and tag.
+- [2026-12-08] [DONE] Gates green: `verify: ok`, `dashboard smoke: ok`, `dashboard uat: ok`,
+  `node check: ok`.

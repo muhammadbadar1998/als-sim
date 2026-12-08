@@ -69,3 +69,9 @@
 - [DONE] One two-state hazard reuses `Cargo.State` and `Cargo.Timer`; no new per-cargo field and
   no separate docking queue.
 - [DONE] The observable is derived in `ObserveState`; no stored duplicate in `Observables`.
+
+## 2026-12-08 Phase 28 Record Truth-Up
+
+- [DONE] No code simplification. Phase 28 is docs, About copy, and saved-run evidence only.
+- [DONE] The README now points to the current plan and keeps historical model numbers in labeled
+  sections instead of presenting them as current.

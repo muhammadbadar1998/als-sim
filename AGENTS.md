@@ -27,11 +27,17 @@ localhost dashboard.
 | `internal/engine/` | SoA state, ChaCha8 RNG, params, runner, telemetry, kymograph ring, snapshots. **No `net/http`, no UI imports.** |
 | `internal/bio/` | ALS module: tracks/`STMN2`, mitochondria, motors, `SNPH`, ATP, NMJ. **No `net/http`, no UI imports.** |
 | `internal/sim/` | Module registry, presets, deterministic sweep runner. |
-| `internal/dashboard/` | Stdlib HTTP server, REST API, SSE streams, sweep job manager, work-doc parser. |
+| `internal/dashboard/` | Stdlib HTTP server, REST API, SSE streams, sweep job manager, run store, work-doc parser. |
 | `internal/dashboard/web/` | `//go:embed` HTML/CSS/JS. Zero build step; no npm or CDN. |
+| `internal/logging/` | Structured `slog` events and request IDs. |
+| `internal/golden/` | Deterministic fingerprint gate over a fixed run matrix. |
+| `internal/version/` | Build identity stamped by the Makefile; feeds `-version` and `/api/version`. |
 | `.kilo/work/` | Six append-only trackers plus the antislop core. |
 | `scripts/verify.sh` | Format, vet, test, race, build gate. |
+| `scripts/golden_check.sh` | Golden fingerprint gate used before evidence runs. |
 | `scripts/dashboard_smoke.sh` | HTTP, SSE, sweep, and CSV smoke against a running server. |
+| `scripts/dashboard_uat.sh` | Playwright 1.65.1 browser click-through against a scratch server. |
+| `.github/workflows/ci.yml` | Remote `verify.sh` and probe-suite gate. |
 
 `internal/engine` and `internal/bio` must have **zero** imports of `net/http` or
 `internal/dashboard`. Verify with `go list -deps ./internal/engine ./internal/bio`.

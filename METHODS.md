@@ -13,16 +13,18 @@ observed values are in [`RESULTS.md`](./RESULTS.md).
 - Primary endpoint: mean distal NMJ ATP at 120 s.
 - Secondary endpoints: survival fraction (ATP at least 1.50 and NMJ health at least 0.50) and mean
   NMJ health.
-- Calibration seeds 1 to 10. Confirmation seeds 101 to 110 (v1) and 201 to 210 (v2), never used for
-  tuning. v2 runs under the amended decision rule recorded in HYPOTHESES.md.
+- Calibration seeds 1 to 10. Confirmation seeds 101 to 110 (v1), 201 to 210 (v2), 301 to 310
+  (v3), and 401 to 710 (v4). Confirmation seeds are never used for tuning.
+- Analysis v2 decision rules apply to every block from v2 onward, with the seed block and the
+  goal decision recorded in HYPOTHESES.md before the run.
 
 ## Inference
 
 - Paired differences by seed for every comparison, so random variation shared by both arms cancels.
 - Two-sided paired t tests. 95% intervals use the t critical value at n-1 degrees of freedom.
-- Holm adjustment within three pre-declared families: F1 scenario effects, F2 horizon supply,
-  F3 grid shuttle rate. Any other comparison is exploratory.
-- Analysis v2 (frozen in `HYPOTHESES.md` before the 201 to 210 run): decisions use Holm-adjusted
+- Holm adjustment within the pre-declared families: F1 scenario effects, F2 horizon supply,
+  F3 grid shuttle rate, and in v4 the F5 docking ablation. Any other comparison is exploratory.
+  Analysis v2 (frozen in `HYPOTHESES.md` before the 201 to 210 run): decisions use Holm-adjusted
   intervals, one per family member at per-rank alpha alpha/(m-r), and zero-variance contrasts are
   excluded from their family and reported as not applicable. v1 (seeds 101 to 110) used adjusted
   p-values with raw intervals and is retained as the historical record.
@@ -38,6 +40,10 @@ observed values are in [`RESULTS.md`](./RESULTS.md).
 A difference smaller than the MDE in its family is not interpreted, even when a raw p-value looks
 small. This is why the F3 shuttle result is reported as unresolved.
 
+The v4 F1 block uses n = 310 per scenario. Its realized MDE is 1.186 ATP, computed from the
+observed paired standard deviations. The v2 table above is retained as the seed-block record that
+the rules were frozen on; it is not the v4 MDE.
+
 ## Assumptions and known threats
 
 | Assumption | Consequence | Mitigation |
@@ -45,7 +51,7 @@ small. This is why the F3 shuttle result is reported as unresolved.
 | ATP and PCr are per-bin scalars with Fickian diffusion | Energy reach is set by the diffusion length | Report the assumption with every claim; compare ATP-only and PCr arms |
 | PCr capacity, rate, decay, and demand-stop probability are proxies | Values are not measured biology | Label every parameter with an evidence class; state the class in the dashboard |
 | One-dimensional geometry | No real microdomains, organelle crowding, or glia | Claims are about model behavior, not tissue |
-| Ten seeds per cell | Wide intervals, limited power | Report MDE; do not interpret sub-MDE effects |
+| Ten seeds per cell in the horizon, shuttle, docking, and phase-map families | Wide intervals, limited power | Report MDE; do not interpret sub-MDE effects. The v4 F1 scenario block uses 310 seeds. |
 | Same simulator version for calibration and confirmation | Guards seed selection, not model misspecification | Confirmation is described as such, never as external validation |
 | Holm family definitions | Control is valid only inside declared families | Families frozen in HYPOTHESES.md before confirmation |
 
@@ -58,17 +64,19 @@ content hash, and raw per-run CSV. Confirmation and exploratory outputs are sepa
 ## Decision outcomes
 
 - H1 combination beats single intervention: supported on v1 (101-110), unresolved on v2
-  (201-210), unresolved on v3 (301-310) on the corrected engine. On v3 release alone beats the
-  ALS-like state (+4.620, adjusted p 0.0289), but dual minus ALS-like (+2.527) is inside its MDE
-  7.716 and its adjusted interval crosses zero.
-- H2 finite PCr rescues long axons: supported on v1, v2, and v3.
-- H3 shuttle rate helps impaired transport: unresolved on v1-v3; on v3 the shuttle contrasts are
-  exactly zero-variance, consistent with the mechanism analysis where the energy-buffer parameters
-  are within noise of zero on the corrected model.
+  (201-210), unresolved on v3 (301-310), and unresolved on v4 (401-710). On v4 release alone
+  beats ALS-like (+14.668 ATP), but dual minus release is +0.309 ATP, adjusted CI [-0.363,
+  +0.981], inside the realized F1 MDE of 1.186.
+- H2 finite PCr rescues long axons: supported on v1, v2, v3, and v4 (2000 and 3000 um).
+- H3 shuttle rate helps impaired transport: unresolved on v1 to v3; supported as exploratory in
+  the v4 ALS-like grid (+0.067 ATP). The Healthy and Dual cells are zero-variance and excluded.
+- H5 mid-axon docking mechanism: tested on v4, supported. Docking on minus off in ALS-like is
+  -9.712 ATP, adjusted CI [-11.750, -7.674], and jam density falls from 0.787 to 0.094 when
+  docking is off.
 
-v3 is the only current-claims block (seed block 301-310, corrected engine, pre-registered decision
-log). Presentation and README claims may use H2. H1 is unresolved and H3 is not testable on v3.
-Corroborative statistics (Cohen's d, seeded bootstrap CI) are reported but never decide.
+v4 is the current-claims block (seed block 401-710, docked model, pre-registered decision log).
+H5 is the primary goal; H2 is supported; H3 is exploratory support; H1 is unresolved and stays on
+record. Corroborative statistics (Cohen's d, seeded bootstrap CI) are reported but never decide.
 
 ## Glycolysis extension (exploratory)
 
@@ -189,4 +197,19 @@ set. Treat this as a screening ordering, not calibrated variance shares.
   and fails, then passes after restore.
 - Run schema v2: old v1 records load with a `legacy` marker and the dashboard renders their
   `stationary_fraction` as `n/a`. No value is invented for records that predate the observable.
+
+## Record truth-up and current-model rebaseline (Phase 28)
+
+- The Phase 28 map is descriptive calibration, not confirmation. It uses seeds 1 to 10 with a
+  common random number seed of 7, 10 replicates per cell, 120 s, 800 mitochondria, and the frozen
+  Phase 25 docked engine. It does not enter any confirmation family.
+- Map: 9 x 9 STMN2 x SNPH cells, 810 runs. The boundary is interpolated at 0.50 survival with a
+  1000-resample binomial bootstrap, and it is labeled grid-limited. Only the SNPH 0.95 row
+  crosses.
+- The four-scenario comparison uses seeds 1 to 10 and is labeled descriptive. The current claims
+  remain the v4 held-out block.
+- Docs policy: `README.md` is the reader summary; `RESULTS.md`, `VALIDATION.md`, `HYPOTHESES.md`,
+  and this file keep every historical block with an era label. `.kilo/work/*.md` is append-only.
+- The golden gate must be green immediately before the rebaseline. A map produced on an unfrozen
+  model is not recorded as evidence.
 

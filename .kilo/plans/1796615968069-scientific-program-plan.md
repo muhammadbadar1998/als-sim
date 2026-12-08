@@ -792,3 +792,17 @@ that cannot finish within the job budget, or a correlation that is not reproduci
   base-sample reduction.
 - Next roadmap item remains Phase 22 discrete microtubule breakage; a plan must be written
   before any engine change.
+
+## Status after Phase 22 and the calibration audit (2026-12-08)
+
+- Phase 22 shipped as PR #24 (`0f3c846`): load-gated discrete track breakage (total-cargo load
+  proxy, `break_threshold` 3, quadratic load scaling, hard stall on broken bins), `break_events`
+  and `break_fraction` observables with dashboard parity, plus the motor velocity de-compounding
+  fix and an empirical calibration audit with published sources for all 46 parameters
+  (`CALIBRATION.md`).
+- The calibration gate reran the four scenarios under the corrected model: all sustain
+  (Healthy 13.48, ALS-like 10.91, Release 13.09, Dual rescue 15.41). The old ALS-like collapse
+  was largely an artifact of the velocity-compounding bug; the confirmation families and v1/v2
+  results stay on record as historical (VALIDATION.md).
+- The queued activity-dependent transport phase remains; the next phase needs a written plan
+  before any engine change.

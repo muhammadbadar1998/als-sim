@@ -81,3 +81,12 @@
 - [ADDED] `internal/version` as the single build identity contract; the dashboard version reads it.
 - [ADDED] `.github/workflows/ci.yml` as the remote gate mirroring `scripts/verify.sh` plus the
   probe suite.
+
+## 2026-12-08 Phase 28 Record Truth-Up
+
+- [DONE] Docs now use era labels: current claims are v4 plus the Phase 28 rebaseline; earlier
+  sections are historical. No new runtime boundary was introduced.
+- [DONE] `.kilo/BIO_CONTEXT.md` dashboard contract now names the seven tabs and the current
+  parameter surface.
+- [OPEN] Phase 29 adds a dock-grid experiment and a run-store kind; that contract is not yet
+  implemented.

@@ -3,6 +3,15 @@
 Model observations, not validated biology. This file records one reproducibility run from the
 local dashboard with the current model. It is not a clinical claim.
 
+## Record index
+
+- **Current claims:** confirmation v4 on the Phase 25 docked model, at the `Confirmation v4` section
+  near the end. H5 is supported, H1 is unresolved, H2 is supported, H3 is exploratory support.
+- **Current-model phase map:** the Phase 28 9 x 9 x 10 rebaseline section near the end.
+- **Historical:** the Phase 12a to 12c, Phase 13 to 21, and corrected-model gate sections below.
+  They record the model at the time of that phase. Do not compare them with v4 as if the engine
+  were unchanged.
+
 - Date: 2026-12-07
 - Model: Phase 12a motor kinetics, Phase 12b stress field, Phase 12c fission and fusion
 - Distal ATP survival threshold: 1.50
@@ -603,7 +612,7 @@ are mild at the defaults, so the phase records activity as a mild distal modulat
 restored ALS-like deficit. This matches the Phase 23 plan's Q3 default: accept and record the
 phenotype.
 
-## Confirmation v3 2026-12-08 (current claims)
+## Confirmation v3 2026-12-08 (historical)
 
 Seeds 301-310, 120 s, corrected model, analysis-v2 rules with the degenerate-contrast exclusion.
 
@@ -638,13 +647,137 @@ ALS-like grid as exploratory. H5 supported: docking on minus off -9.712 ATP, adj
 [-11.750, -7.674], jam density 0.787 vs 0.094. Goal decision: adopt H5 as the primary goal; keep
 the combination claim on record as unresolved. Full table in RESULTS.md.
 
+## Phase 28 current-model rebaseline 2026-12-08
+
+Descriptive calibration record, not a confirmation. Frozen Phase 25 docked model, golden gate green
+before the runs. Server command:
+
+```bash
+go run ./cmd/als-sim -addr 127.0.0.1:18083 -data-dir data -log-level warn
+```
+
+Phase sweep request:
+
+```json
+{"stmn2_min":0.05,"stmn2_max":0.95,"stmn2_steps":9,"snph_min":0.05,"snph_max":0.95,"snph_steps":9,"duration_s":120,"seed":7,"mito_count":800,"replicates":10,"threshold":1.5,"nmj_health_threshold":0.5}
+```
+
+Saved run `sweep-1796769384231764937-sweep-1`: 810 runs in 56 s, seed 7, 10 replicates per cell.
+
+### Full phase map
+
+| STMN2 | SNPH | n | Mean ATP | 95% CI | Survival | Track | Jam | Stationary |
+|---:|---:|---:|---:|---|---:|---:|---:|---:|
+| 0.05 | 0.05 | 10 | 15.904 | 12.633 to 19.174 | 10/10 | 0.976 | 0.026 | 0.018 |
+| 0.05 | 0.16 | 10 | 17.096 | 14.308 to 19.883 | 10/10 | 0.976 | 0.100 | 0.066 |
+| 0.05 | 0.27 | 10 | 15.946 | 13.050 to 18.842 | 10/10 | 0.975 | 0.176 | 0.128 |
+| 0.05 | 0.39 | 10 | 13.776 | 10.882 to 16.670 | 10/10 | 0.976 | 0.270 | 0.204 |
+| 0.05 | 0.50 | 10 | 12.037 | 9.998 to 14.075 | 10/10 | 0.976 | 0.356 | 0.304 |
+| 0.05 | 0.61 | 10 | 9.698 | 7.012 to 12.384 | 10/10 | 0.976 | 0.456 | 0.416 |
+| 0.05 | 0.72 | 10 | 5.327 | 3.806 to 6.847 | 8/10 | 0.976 | 0.564 | 0.563 |
+| 0.05 | 0.84 | 10 | 3.429 | 2.390 to 4.467 | 6/10 | 0.976 | 0.653 | 0.718 |
+| 0.05 | 0.95 | 10 | 1.516 | 1.049 to 1.982 | 3/10 | 0.977 | 0.746 | 0.881 |
+| 0.16 | 0.05 | 10 | 16.351 | 13.322 to 19.381 | 10/10 | 0.977 | 0.026 | 0.018 |
+| 0.16 | 0.16 | 10 | 16.876 | 14.219 to 19.533 | 10/10 | 0.977 | 0.099 | 0.068 |
+| 0.16 | 0.27 | 10 | 16.058 | 12.654 to 19.463 | 10/10 | 0.977 | 0.181 | 0.129 |
+| 0.16 | 0.39 | 10 | 13.677 | 10.807 to 16.547 | 10/10 | 0.977 | 0.279 | 0.209 |
+| 0.16 | 0.50 | 10 | 12.043 | 10.049 to 14.038 | 10/10 | 0.977 | 0.364 | 0.305 |
+| 0.16 | 0.61 | 10 | 9.634 | 7.046 to 12.222 | 10/10 | 0.977 | 0.456 | 0.428 |
+| 0.16 | 0.72 | 10 | 5.287 | 3.983 to 6.591 | 9/10 | 0.978 | 0.567 | 0.573 |
+| 0.16 | 0.84 | 10 | 3.389 | 2.370 to 4.408 | 6/10 | 0.978 | 0.645 | 0.714 |
+| 0.16 | 0.95 | 10 | 1.283 | 0.901 to 1.666 | 4/10 | 0.978 | 0.758 | 0.884 |
+| 0.27 | 0.05 | 10 | 17.109 | 13.736 to 20.482 | 10/10 | 0.978 | 0.026 | 0.018 |
+| 0.27 | 0.16 | 10 | 17.116 | 14.757 to 19.474 | 10/10 | 0.979 | 0.097 | 0.065 |
+| 0.27 | 0.27 | 10 | 16.135 | 12.755 to 19.515 | 10/10 | 0.979 | 0.183 | 0.131 |
+| 0.27 | 0.39 | 10 | 13.676 | 10.596 to 16.756 | 9/10 | 0.978 | 0.274 | 0.213 |
+| 0.27 | 0.50 | 10 | 12.232 | 10.141 to 14.322 | 10/10 | 0.978 | 0.342 | 0.290 |
+| 0.27 | 0.61 | 10 | 9.683 | 7.239 to 12.127 | 10/10 | 0.979 | 0.464 | 0.426 |
+| 0.27 | 0.72 | 10 | 5.065 | 3.694 to 6.437 | 9/10 | 0.979 | 0.553 | 0.562 |
+| 0.27 | 0.84 | 10 | 3.539 | 2.336 to 4.741 | 7/10 | 0.979 | 0.665 | 0.731 |
+| 0.27 | 0.95 | 10 | 1.387 | 0.936 to 1.837 | 3/10 | 0.979 | 0.743 | 0.883 |
+| 0.39 | 0.05 | 10 | 16.596 | 13.212 to 19.980 | 10/10 | 0.980 | 0.028 | 0.020 |
+| 0.39 | 0.16 | 10 | 17.961 | 15.045 to 20.876 | 10/10 | 0.980 | 0.094 | 0.064 |
+| 0.39 | 0.27 | 10 | 16.111 | 13.002 to 19.220 | 10/10 | 0.980 | 0.181 | 0.130 |
+| 0.39 | 0.39 | 10 | 14.630 | 11.306 to 17.953 | 10/10 | 0.980 | 0.252 | 0.196 |
+| 0.39 | 0.50 | 10 | 12.367 | 9.713 to 15.021 | 10/10 | 0.980 | 0.362 | 0.301 |
+| 0.39 | 0.61 | 10 | 9.643 | 7.451 to 11.836 | 10/10 | 0.980 | 0.459 | 0.419 |
+| 0.39 | 0.72 | 10 | 5.473 | 3.723 to 7.223 | 9/10 | 0.980 | 0.571 | 0.573 |
+| 0.39 | 0.84 | 10 | 3.188 | 2.390 to 3.985 | 6/10 | 0.980 | 0.654 | 0.717 |
+| 0.39 | 0.95 | 10 | 1.462 | 0.985 to 1.939 | 4/10 | 0.980 | 0.746 | 0.882 |
+| 0.50 | 0.05 | 10 | 16.200 | 12.997 to 19.403 | 10/10 | 0.981 | 0.025 | 0.018 |
+| 0.50 | 0.16 | 10 | 17.705 | 15.319 to 20.091 | 10/10 | 0.981 | 0.099 | 0.066 |
+| 0.50 | 0.27 | 10 | 16.486 | 13.277 to 19.696 | 10/10 | 0.981 | 0.187 | 0.130 |
+| 0.50 | 0.39 | 10 | 14.191 | 11.036 to 17.346 | 10/10 | 0.981 | 0.268 | 0.203 |
+| 0.50 | 0.50 | 10 | 12.872 | 10.265 to 15.480 | 10/10 | 0.981 | 0.352 | 0.304 |
+| 0.50 | 0.61 | 10 | 9.517 | 6.980 to 12.055 | 10/10 | 0.981 | 0.458 | 0.418 |
+| 0.50 | 0.72 | 10 | 5.879 | 4.028 to 7.731 | 9/10 | 0.981 | 0.561 | 0.558 |
+| 0.50 | 0.84 | 10 | 3.206 | 2.507 to 3.905 | 7/10 | 0.981 | 0.657 | 0.714 |
+| 0.50 | 0.95 | 10 | 1.505 | 1.076 to 1.935 | 5/10 | 0.982 | 0.747 | 0.884 |
+| 0.61 | 0.05 | 10 | 16.365 | 13.472 to 19.258 | 10/10 | 0.982 | 0.029 | 0.019 |
+| 0.61 | 0.16 | 10 | 18.136 | 15.197 to 21.075 | 10/10 | 0.982 | 0.098 | 0.067 |
+| 0.61 | 0.27 | 10 | 16.773 | 13.145 to 20.402 | 10/10 | 0.982 | 0.183 | 0.128 |
+| 0.61 | 0.39 | 10 | 13.890 | 11.025 to 16.755 | 10/10 | 0.982 | 0.269 | 0.206 |
+| 0.61 | 0.50 | 10 | 12.602 | 10.248 to 14.956 | 10/10 | 0.982 | 0.366 | 0.302 |
+| 0.61 | 0.61 | 10 | 9.449 | 7.109 to 11.790 | 10/10 | 0.982 | 0.464 | 0.421 |
+| 0.61 | 0.72 | 10 | 5.828 | 3.901 to 7.755 | 9/10 | 0.982 | 0.565 | 0.568 |
+| 0.61 | 0.84 | 10 | 3.421 | 2.336 to 4.506 | 6/10 | 0.982 | 0.664 | 0.725 |
+| 0.61 | 0.95 | 10 | 1.374 | 1.003 to 1.746 | 4/10 | 0.982 | 0.751 | 0.885 |
+| 0.72 | 0.05 | 10 | 16.257 | 12.880 to 19.634 | 10/10 | 0.983 | 0.031 | 0.021 |
+| 0.72 | 0.16 | 10 | 17.255 | 14.813 to 19.697 | 10/10 | 0.983 | 0.097 | 0.068 |
+| 0.72 | 0.27 | 10 | 15.893 | 12.898 to 18.887 | 10/10 | 0.983 | 0.177 | 0.125 |
+| 0.72 | 0.39 | 10 | 14.284 | 11.220 to 17.349 | 10/10 | 0.983 | 0.268 | 0.204 |
+| 0.72 | 0.50 | 10 | 12.159 | 9.734 to 14.584 | 10/10 | 0.983 | 0.366 | 0.307 |
+| 0.72 | 0.61 | 10 | 9.800 | 6.853 to 12.748 | 9/10 | 0.983 | 0.466 | 0.431 |
+| 0.72 | 0.72 | 10 | 5.612 | 3.919 to 7.306 | 8/10 | 0.983 | 0.571 | 0.567 |
+| 0.72 | 0.84 | 10 | 3.127 | 2.304 to 3.950 | 7/10 | 0.983 | 0.653 | 0.716 |
+| 0.72 | 0.95 | 10 | 1.405 | 0.974 to 1.836 | 5/10 | 0.983 | 0.753 | 0.884 |
+| 0.84 | 0.05 | 10 | 16.703 | 13.804 to 19.602 | 10/10 | 0.984 | 0.029 | 0.020 |
+| 0.84 | 0.16 | 10 | 17.956 | 14.896 to 21.015 | 10/10 | 0.984 | 0.102 | 0.070 |
+| 0.84 | 0.27 | 10 | 16.294 | 13.113 to 19.475 | 10/10 | 0.984 | 0.177 | 0.126 |
+| 0.84 | 0.39 | 10 | 13.796 | 10.624 to 16.967 | 10/10 | 0.984 | 0.273 | 0.205 |
+| 0.84 | 0.50 | 10 | 11.904 | 9.847 to 13.961 | 10/10 | 0.984 | 0.366 | 0.312 |
+| 0.84 | 0.61 | 10 | 9.359 | 7.056 to 11.662 | 10/10 | 0.984 | 0.464 | 0.420 |
+| 0.84 | 0.72 | 10 | 5.634 | 3.881 to 7.387 | 9/10 | 0.984 | 0.568 | 0.565 |
+| 0.84 | 0.84 | 10 | 3.482 | 2.726 to 4.238 | 7/10 | 0.984 | 0.653 | 0.718 |
+| 0.84 | 0.95 | 10 | 1.355 | 0.941 to 1.768 | 2/10 | 0.984 | 0.743 | 0.874 |
+| 0.95 | 0.05 | 10 | 16.075 | 12.727 to 19.422 | 10/10 | 0.985 | 0.026 | 0.018 |
+| 0.95 | 0.16 | 10 | 18.133 | 14.932 to 21.334 | 10/10 | 0.985 | 0.098 | 0.066 |
+| 0.95 | 0.27 | 10 | 15.579 | 12.382 to 18.775 | 10/10 | 0.985 | 0.182 | 0.131 |
+| 0.95 | 0.39 | 10 | 14.001 | 11.195 to 16.807 | 10/10 | 0.985 | 0.273 | 0.209 |
+| 0.95 | 0.50 | 10 | 11.875 | 9.975 to 13.776 | 10/10 | 0.985 | 0.362 | 0.305 |
+| 0.95 | 0.61 | 10 | 10.129 | 7.851 to 12.407 | 10/10 | 0.985 | 0.468 | 0.423 |
+| 0.95 | 0.72 | 10 | 5.263 | 3.780 to 6.746 | 9/10 | 0.985 | 0.552 | 0.556 |
+| 0.95 | 0.84 | 10 | 3.873 | 2.663 to 5.084 | 9/10 | 0.985 | 0.650 | 0.716 |
+| 0.95 | 0.95 | 10 | 1.319 | 0.903 to 1.734 | 4/10 | 0.985 | 0.751 | 0.887 |
+
+Boundary at 0.50 survival: only SNPH 0.95 crosses, at STMN2 0.50, method interpolated and
+grid-limited, bootstrap 95% CI 0.05 to 0.69. Every other SNPH row is not crossed in the grid. The
+current boundary is therefore not monotonic across SNPH; it is a single high-brake crossing.
+
+### Four-scenario comparison
+
+Saved run `comparison-1796769780748485452-demo-1`, 10 common seeds (1 to 10), 120 s.
+
+| Scenario | n | Mean ATP | 95% CI | Survival |
+|---|---:|---:|---|---:|
+| Healthy | 10 | 4.504 | 3.014 to 5.994 | 9/10 |
+| ALS-like | 10 | 0.843 | 0.536 to 1.151 | 0/10 |
+| Release the brake | 10 | 15.669 | 13.020 to 18.318 | 10/10 |
+| Dual rescue | 10 | 17.178 | 14.298 to 20.058 | 10/10 |
+
+Paired effects: release minus ALS-like +14.826 ATP, 95% CI +12.040 to +17.611; dual minus ALS-like
++16.335 ATP, +13.458 to +19.211; healthy minus ALS-like +3.660 ATP, +2.404 to +4.917. These are
+descriptive calibration values, not the v4 confirmation.
+
 ## Limitations
 
 - The model is not clinically validated.
 - The motor, stress, and fission/fusion parameters are calibration targets, not measured values.
 - Fission and fusion are simplified: size changes ATP output, fusion merges two cargo in the same
   lane within the fusion distance, and the population is capped at twice the initial count.
-- Ten seeds per cell is a small sample; intervals are wide and the boundary is grid-limited.
+- Ten seeds per cell is a small sample for the phase maps and the horizon, shuttle, and docking
+  families; intervals are wide and the boundary is grid-limited. The v4 F1 scenario block uses 310
+  seeds and reports its own minimum detectable difference.
 - The comparison uses four preset scenarios, not a continuous parameter sweep.
 - Earlier validation records for the pre-12a, pre-12b, and pre-12c models are superseded by this
   record, and the 2026-12-08 gate record supersedes the Phase 12a-12c scenario means.

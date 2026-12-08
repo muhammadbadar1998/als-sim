@@ -6,6 +6,19 @@ timestamped; nothing above an amendment may be rewritten after seed 101 is run.
 This file is the decision contract for Phase 20. It declares what will be measured, on which
 seeds, with which correction, and what result would refute each claim.
 
+## Current status (2026-12-08)
+
+- **Current block:** confirmation v4 on the Phase 25 docked model, held-out seeds 401 to 710.
+- **Primary goal:** H5, the mid-axon SNPH docking mechanism, is supported. Docking on minus off in
+  ALS-like is -9.712 ATP, adjusted CI [-11.750, -7.674].
+- **H1:** unresolved. Dual rescue minus release is +0.309 ATP, adjusted CI [-0.363, +0.981],
+  inside the realized F1 MDE of 1.186. The original combination claim stays on record, unresolved.
+- **H2:** supported at 2000 and 3000 um. **H3:** supported as exploratory in the ALS-like grid.
+- **Historical blocks:** v1 (101-110), v2 (201-210), and v3 (301-310) remain separate below. Their
+  numbers belong to earlier engine versions and are never merged with v4.
+- **Next:** Phase 29 H5 scope and robustness, pre-registered before any run. The design is in
+  `.kilo/plans/1796768770850-phase28-29-truth-up-rebaseline-h5-scope.md`.
+
 ## Fixed design
 
 - Simulator: this repository at the commit that adds this file.

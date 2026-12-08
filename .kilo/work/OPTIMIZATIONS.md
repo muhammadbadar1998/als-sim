@@ -101,3 +101,12 @@
   environment; the local gates are green.
 - [CORRECTED 2026-12-08] CI is green on PR #30. Both `verify` jobs passed (2m26s and 2m35s), and
   GitGuardian passed. The earlier un-runnable note is superseded.
+
+## 2026-12-08 Phase 28 Rebaseline
+
+- [OBSERVED] 9 x 9 x 10 phase map, 810 runs, 56 s wall time with four workers, under the 60 s
+  scale budget. Step800 remains 19.6 us/op and zero allocations.
+- [OBSERVED] Four-scenario 10-seed comparison completed in 9 s.
+- [DONE] Phase map and comparison exported to `output/phase28/` (gitignored); run ids recorded in
+  RESULTS.md and VALIDATION.md.
+- [OPEN] No performance regression found; no optimization change needed in Phase 28.

@@ -598,6 +598,8 @@ Tier: T2 execution on the existing T3 design.
 - [NOTE] Confirmation families F1-F3 and v1/v2 results were run on the pre-fix model and stay
   historical; the corrected-model baseline is in VALIDATION.md.
 - [OPEN] Verify, smoke, UAT gates and Draft PR for the branch.
+- [2026-12-08] [DONE] Gates green (`verify: ok`, `dashboard smoke: ok`, `dashboard uat: ok`);
+  merged as PR #24 (`0f3c846`). Phase closed.
 
 ## 2026-12-08 Phase 23 Activity-Dependent Transport
 
@@ -660,3 +662,23 @@ Tier: T2 execution on the existing T3 design.
   earlier un-runnable note is superseded.
 - [DONE] Phase 27 committed `9d6f7f5` and `7f8e9fa`, pushed, Draft PR #30. CI green on both
   commits (latest verify 2m34s and 2m1s). Merge order #28, #29, #30; PR #25 remains open.
+
+## Phase 28 Record Truth-Up and Rebaseline 2026-12-08
+
+- [DONE] Synced local `main` from `8363a6d` to PR #30 merge `b798534`; `scripts/verify.sh` green.
+  Branch `docs/phase28-model-truth-up`.
+- [DONE] Ported the useful Phase 22 closeout entries from PR #25: Phase 22 plan ledger, PROGRESS,
+  PLAN, CALIBRATION item 4, and the program-plan status.
+- [DONE] Golden gate green immediately before the runs.
+- [OBSERVED] Phase 28 9 x 9 x 10 map, 810 runs in 56 s, seed 7, saved run
+  `sweep-1796769384231764937-sweep-1`. SNPH dominates: most cells survive; only SNPH 0.95 crosses
+  at STMN2 about 0.50 (CI 0.05 to 0.69, grid-limited).
+- [OBSERVED] Four-scenario 10-seed comparison, saved run
+  `comparison-1796769780748485452-demo-1`: Healthy 4.504 (9/10), ALS-like 0.843 (0/10), Release
+  15.669 (10/10), Dual 17.178 (10/10). Descriptive, not confirmation.
+- [DONE] README, RESULTS, VALIDATION, METHODS, HYPOTHESES, CALIBRATION, BIO_CONTEXT, AGENTS, and
+  the dashboard About copy reconciled to v4 and the docked model.
+- [OPEN] Full gates, commit, push, Draft PR, PR #25 close, `v0.2.0` release and repo About. Phase 29
+  starts only after merge and tag.
+- [2026-12-08] [DONE] Gates green: `verify: ok`, `dashboard smoke: ok`, `dashboard uat: ok`,
+  `node check: ok`. Docs stale-phrase grep and em-dash grep returned no hits.
