@@ -19,6 +19,9 @@ const (
 	confirmationBase    = 101
 	confirmationMaxSeed = 10
 	confirmationDurMax  = 600.0
+	// degenerateSD marks a contrast too close to zero variance to estimate a
+	// difference, an effect size, or a p-value (ATP values are order 1-15).
+	degenerateSD = 1e-4
 )
 
 var confirmationScenarios = []GridScenario{
@@ -343,7 +346,7 @@ func applyHolm(family string, effects []PairedEffect) []PairedEffect {
 	p := make([]float64, 0, len(effects))
 	for i, e := range effects {
 		effects[i].Family = family
-		if e.SD > 0 && e.N > 1 {
+		if e.SD > degenerateSD && e.N > 1 {
 			p = append(p, e.PValue)
 			validIdx = append(validIdx, i)
 		}
@@ -372,6 +375,9 @@ func confirmationDecisions(effects []PairedEffect, groups []ConfirmationGroup, h
 		e, ok := findEffect(effects, label)
 		if !ok {
 			return false, "effect missing"
+		}
+		if e.SD < degenerateSD {
+			return false, "not applicable, zero variance"
 		}
 		if e.MeanDiff > 0 && e.PAdjusted < 0.05 && e.CI95LowAdj > 0 {
 			return true, "positive, Holm-adjusted p below 0.05, adjusted interval excludes zero"
@@ -457,7 +463,7 @@ func ConfirmationCSV(res ConfirmationResult) ([]byte, error) {
 		pRaw, pAdj := csvFloat(e.PValue), csvFloat(e.PAdjusted)
 		lowAdj, highAdj := csvFloat(e.CI95LowAdj), csvFloat(e.CI95HighAdj)
 		note := ""
-		if e.SD == 0 {
+		if e.SD < degenerateSD {
 			d, bLow, bHigh = "", "", ""
 			pRaw, pAdj, lowAdj, highAdj = "", "", "", ""
 			note = "not applicable, zero variance"
@@ -492,7 +498,7 @@ func ConfirmationReport(res ConfirmationResult) string {
 	}
 	b.WriteString("\n## Effects\n\n| Family | Effect | n | Mean diff | d | 95% CI | Adjusted 95% CI | Bootstrap CI | p | p adjusted |\n|---|---|---:|---:|---:|---|---:|---:|---:|---:|\n")
 	for _, e := range res.Effects {
-		if e.SD == 0 {
+		if e.SD < degenerateSD {
 			fmt.Fprintf(&b, "| %s | %s | %d | %+.3f | n/a | [%+.3f, %+.3f] | n/a | n/a | n/a | n/a |\n", e.Family, e.Label, e.N, e.MeanDiff, e.CIDiffLow, e.CIDiffHigh)
 			continue
 		}
