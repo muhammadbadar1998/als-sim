@@ -19,6 +19,9 @@ const (
 	confirmationBase    = 101
 	confirmationMaxSeed = 10
 	confirmationDurMax  = 600.0
+	// degenerateSD marks a contrast too close to zero variance to estimate a
+	// difference, an effect size, or a p-value (ATP values are order 1-15).
+	degenerateSD = 1e-4
 )
 
 var confirmationScenarios = []GridScenario{
@@ -49,16 +52,17 @@ type ConfirmationDecision struct {
 
 // ConfirmationResult is the held-out confirmation summary.
 type ConfirmationResult struct {
-	Seeds     int                    `json:"seeds"`
-	BaseSeed  int64                  `json:"base_seed"`
-	Runs      int                    `json:"runs"`
-	Threshold float64                `json:"threshold"`
-	Groups    []ConfirmationGroup    `json:"groups"`
-	Horizon   []HorizonCell          `json:"horizon_cells"`
-	Grid      []PCrGridCell          `json:"grid_cells"`
-	Effects   []PairedEffect         `json:"effects"`
-	Decisions []ConfirmationDecision `json:"decisions"`
-	MDE       []FamilyMDE            `json:"mde"`
+	Seeds       int                    `json:"seeds"`
+	BaseSeed    int64                  `json:"base_seed"`
+	Runs        int                    `json:"runs"`
+	Threshold   float64                `json:"threshold"`
+	DecisionLog string                 `json:"decision_log,omitempty"`
+	Groups      []ConfirmationGroup    `json:"groups"`
+	Horizon     []HorizonCell          `json:"horizon_cells"`
+	Grid        []PCrGridCell          `json:"grid_cells"`
+	Effects     []PairedEffect         `json:"effects"`
+	Decisions   []ConfirmationDecision `json:"decisions"`
+	MDE         []FamilyMDE            `json:"mde"`
 }
 
 // FamilyMDE records the minimum detectable difference per declared family.
@@ -229,16 +233,7 @@ func SummarizeConfirmation(steps []DemoStep, results []DemoResult) ConfirmationR
 		if len(a) == 0 || len(b) == 0 {
 			return
 		}
-		as := make([]sim.Sample, len(a))
-		bs := make([]sim.Sample, len(b))
-		for i := range a {
-			as[i] = demoResultSample(a[i])
-		}
-		for i := range b {
-			bs[i] = demoResultSample(b[i])
-		}
-		st := sim.PairedDiff(as, bs)
-		f1 = append(f1, PairedEffect{Label: label, N: st.N, MeanDiff: st.MeanDiff, SD: st.SD, CIDiffLow: st.CIDiffLow, CIDiffHigh: st.CIDiffHigh, PositiveFraction: st.PositiveFraction, PValue: st.PValue})
+		f1 = append(f1, pairedEffect(label, a, b))
 	}
 	addEffect("Release minus ALS-like", release, als)
 	addEffect("Dual rescue minus ALS-like", dual, als)
@@ -277,23 +272,70 @@ func SummarizeConfirmation(steps []DemoStep, results []DemoResult) ConfirmationR
 		}
 		out.BaseSeed = minSeed
 	}
+	out.DecisionLog = confirmationDecisionLog(out)
 	return out
+}
+
+// confirmationDecisionLog renders the pre-registered decision log for the run:
+// rule, seed block, thresholds, families, and each decision with its evidence.
+func confirmationDecisionLog(res ConfirmationResult) string {
+	var b strings.Builder
+	base := res.BaseSeed
+	if base <= 0 {
+		base = confirmationBase
+	}
+	b.WriteString("## Decision log (pre-registered)\n\n")
+	b.WriteString("- Rule: analysis v2. A contrast is supported when the paired mean difference is positive, the Holm-adjusted p is below 0.05, and the adjusted interval excludes zero; zero-variance contrasts are excluded from their family and reported as not applicable.\n")
+	fmt.Fprintf(&b, "- Seed block: %d to %d, %d seeds per cell. Corroborative only: Cohen's d and a seeded bootstrap 95%% CI; neither decides.\n", base, base+int64(res.Seeds)-1, res.Seeds)
+	fmt.Fprintf(&b, "- Alpha: 0.05 per family, Holm within family. Type-II: MDE reported per family with n = %d; a contrast inside its MDE is unresolved, not absent.\n", res.Seeds)
+	if len(res.MDE) > 0 {
+		b.WriteString("\n| Family | n | MDE |\n|---|---:|---:|\n")
+		for _, m := range res.MDE {
+			fmt.Fprintf(&b, "| %s | %d | %.3f |\n", m.Family, m.N, m.MDE)
+		}
+	}
+	if len(res.Decisions) > 0 {
+		b.WriteString("\n| ID | Claim | Outcome | Evidence |\n|---|---|---|---|\n")
+		for _, d := range res.Decisions {
+			fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", d.ID, d.Claim, d.Outcome, d.Reason)
+		}
+	}
+	return b.String()
 }
 
 func addEffectPair(dst *[]PairedEffect, label string, a, b []DemoResult) {
 	if len(a) == 0 || len(b) == 0 {
 		return
 	}
+	*dst = append(*dst, pairedEffect(label, a, b))
+}
+
+// pairedEffect builds the paired effect with Cohen's d and a seeded bootstrap
+// 95% CI (corroborative; never a decision input).
+func pairedEffect(label string, a, b []DemoResult) PairedEffect {
 	as := make([]sim.Sample, len(a))
 	bs := make([]sim.Sample, len(b))
+	diffs := make([]float64, len(a))
 	for i := range a {
 		as[i] = demoResultSample(a[i])
-	}
-	for i := range b {
 		bs[i] = demoResultSample(b[i])
+		diffs[i] = a[i].DistalATP - b[i].DistalATP
 	}
 	st := sim.PairedDiff(as, bs)
-	*dst = append(*dst, PairedEffect{Label: label, N: st.N, MeanDiff: st.MeanDiff, SD: st.SD, CIDiffLow: st.CIDiffLow, CIDiffHigh: st.CIDiffHigh, PositiveFraction: st.PositiveFraction, PValue: st.PValue})
+	low, high := sim.SeededBootstrapCI(diffs, 0x9e3779b97f4a7c15, 10000)
+	return PairedEffect{
+		Label:            label,
+		N:                st.N,
+		MeanDiff:         st.MeanDiff,
+		SD:               st.SD,
+		CohensD:          st.CohensD,
+		CIDiffLow:        st.CIDiffLow,
+		CIDiffHigh:       st.CIDiffHigh,
+		BootstrapCILow:   low,
+		BootstrapCIHigh:  high,
+		PositiveFraction: st.PositiveFraction,
+		PValue:           st.PValue,
+	}
 }
 
 func applyHolm(family string, effects []PairedEffect) []PairedEffect {
@@ -304,7 +346,7 @@ func applyHolm(family string, effects []PairedEffect) []PairedEffect {
 	p := make([]float64, 0, len(effects))
 	for i, e := range effects {
 		effects[i].Family = family
-		if e.SD > 0 && e.N > 1 {
+		if e.SD > degenerateSD && e.N > 1 {
 			p = append(p, e.PValue)
 			validIdx = append(validIdx, i)
 		}
@@ -333,6 +375,9 @@ func confirmationDecisions(effects []PairedEffect, groups []ConfirmationGroup, h
 		e, ok := findEffect(effects, label)
 		if !ok {
 			return false, "effect missing"
+		}
+		if e.SD < degenerateSD {
+			return false, "not applicable, zero variance"
 		}
 		if e.MeanDiff > 0 && e.PAdjusted < 0.05 && e.CI95LowAdj > 0 {
 			return true, "positive, Holm-adjusted p below 0.05, adjusted interval excludes zero"
@@ -410,20 +455,22 @@ func confirmationMDE(effects []PairedEffect) []FamilyMDE {
 func ConfirmationCSV(res ConfirmationResult) ([]byte, error) {
 	var buf bytes.Buffer
 	w := csv.NewWriter(&buf)
-	if err := w.Write([]string{"family", "effect", "n", "mean_diff", "ci95_low", "ci95_high", "ci95_low_adj", "ci95_high_adj", "positive_fraction", "p_value", "p_adjusted", "p_note"}); err != nil {
+	if err := w.Write([]string{"family", "effect", "n", "mean_diff", "cohens_d", "ci95_low", "ci95_high", "ci95_low_adj", "ci95_high_adj", "bootstrap_ci_low", "bootstrap_ci_high", "positive_fraction", "p_value", "p_adjusted", "p_note"}); err != nil {
 		return nil, err
 	}
 	for _, e := range res.Effects {
+		d, bLow, bHigh := csvFloat(e.CohensD), csvFloat(e.BootstrapCILow), csvFloat(e.BootstrapCIHigh)
 		pRaw, pAdj := csvFloat(e.PValue), csvFloat(e.PAdjusted)
 		lowAdj, highAdj := csvFloat(e.CI95LowAdj), csvFloat(e.CI95HighAdj)
 		note := ""
-		if e.SD == 0 {
+		if e.SD < degenerateSD {
+			d, bLow, bHigh = "", "", ""
 			pRaw, pAdj, lowAdj, highAdj = "", "", "", ""
 			note = "not applicable, zero variance"
 		}
 		if err := w.Write([]string{
-			e.Family, e.Label, fmt.Sprint(e.N), csvFloat(e.MeanDiff), csvFloat(e.CIDiffLow),
-			csvFloat(e.CIDiffHigh), lowAdj, highAdj, csvFloat(e.PositiveFraction), pRaw, pAdj, note,
+			e.Family, e.Label, fmt.Sprint(e.N), csvFloat(e.MeanDiff), d, csvFloat(e.CIDiffLow),
+			csvFloat(e.CIDiffHigh), lowAdj, highAdj, bLow, bHigh, csvFloat(e.PositiveFraction), pRaw, pAdj, note,
 		}); err != nil {
 			return nil, err
 		}
@@ -440,18 +487,22 @@ func ConfirmationReport(res ConfirmationResult) string {
 		base = confirmationBase
 	}
 	fmt.Fprintf(&b, "# ALS Axon Lab confirmation report\n\n")
+	if res.DecisionLog != "" {
+		b.WriteString(res.DecisionLog)
+		b.WriteString("\n")
+	}
 	fmt.Fprintf(&b, "Held-out seeds %d to %d. %d runs, %d seeds per cell. Model observations, not validated biology.\n\n", base, base+int64(res.Seeds)-1, res.Runs, res.Seeds)
 	b.WriteString("## Decisions\n\n| ID | Claim | Outcome | Reason |\n|---|---|---|---|\n")
 	for _, d := range res.Decisions {
 		fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", d.ID, d.Claim, d.Outcome, d.Reason)
 	}
-	b.WriteString("\n## Effects\n\n| Family | Effect | n | Mean diff | 95% CI | Adjusted 95% CI | p | p adjusted |\n|---|---|---:|---:|---|---:|---:|---:|\n")
+	b.WriteString("\n## Effects\n\n| Family | Effect | n | Mean diff | d | 95% CI | Adjusted 95% CI | Bootstrap CI | p | p adjusted |\n|---|---|---:|---:|---:|---|---:|---:|---:|---:|\n")
 	for _, e := range res.Effects {
-		if e.SD == 0 {
-			fmt.Fprintf(&b, "| %s | %s | %d | %+.3f | [%+.3f, %+.3f] | n/a | n/a | n/a |\n", e.Family, e.Label, e.N, e.MeanDiff, e.CIDiffLow, e.CIDiffHigh)
+		if e.SD < degenerateSD {
+			fmt.Fprintf(&b, "| %s | %s | %d | %+.3f | n/a | [%+.3f, %+.3f] | n/a | n/a | n/a | n/a |\n", e.Family, e.Label, e.N, e.MeanDiff, e.CIDiffLow, e.CIDiffHigh)
 			continue
 		}
-		fmt.Fprintf(&b, "| %s | %s | %d | %+.3f | [%+.3f, %+.3f] | [%+.3f, %+.3f] | %.4f | %.4f |\n", e.Family, e.Label, e.N, e.MeanDiff, e.CIDiffLow, e.CIDiffHigh, e.CI95LowAdj, e.CI95HighAdj, e.PValue, e.PAdjusted)
+		fmt.Fprintf(&b, "| %s | %s | %d | %+.3f | %.3f | [%+.3f, %+.3f] | [%+.3f, %+.3f] | [%+.3f, %+.3f] | %.4f | %.4f |\n", e.Family, e.Label, e.N, e.MeanDiff, e.CohensD, e.CIDiffLow, e.CIDiffHigh, e.CI95LowAdj, e.CI95HighAdj, e.BootstrapCILow, e.BootstrapCIHigh, e.PValue, e.PAdjusted)
 	}
 	b.WriteString("\n## Minimum detectable difference\n\n| Family | n | Max SD | MDE |\n|---|---:|---:|---:|\n")
 	for _, m := range res.MDE {

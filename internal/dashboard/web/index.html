@@ -431,13 +431,14 @@
           <h2>Sobol sensitivity</h2>
           <span class="hint">Variance-based indices.</span>
         </div>
-        <p class="hint">Saltelli A/B/AB sampling with scrambled Halton quasi-random points over the selected parameter set. With repeats above one, independent shifts are run and the table shows the median index plus the observed range. The all set is capped by the 800-step job budget, so its base samples may be reduced and the result reports the real count. This is the stronger screening method; it is still within-model evidence.</p>
+        <p class="hint">Saltelli A/B/AB sampling with scrambled Halton quasi-random points over the selected parameter set. With repeats above one, independent shifts are run and the table shows the median index plus the observed range. The all and full sets are capped by the 800-step job budget, so their base samples may be reduced and the result reports the real count. This is the stronger screening method; it is still within-model evidence.</p>
         <form id="sens-sobol-form" class="formgrid">
           <label for="sens-sobol-group">Parameter set
             <select id="sens-sobol-group">
               <option value="mechanics">Mechanics (8 keys)</option>
               <option value="energy">Energy buffers (7 keys)</option>
-              <option value="all">All parameters</option>
+              <option value="all">All parameters (15 keys)</option>
+              <option value="full">Full parameters (20 keys)</option>
             </select>
           </label>
           <label for="sens-sobol-samples">Base samples<input id="sens-sobol-samples" type="number" min="16" max="64" step="1" value="32"></label>
@@ -492,10 +493,11 @@
             <thead><tr><th scope="col">ID</th><th scope="col">Claim</th><th scope="col">Outcome</th><th scope="col">Reason</th></tr></thead>
             <tbody id="conf-decision-body"></tbody>
           </table>
+          <pre id="conf-decision-log" class="hint"></pre>
         </div>
         <div class="tablewrap">
           <table class="compare-table">
-            <thead><tr><th scope="col">Family</th><th scope="col">Effect</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">95% CI</th><th scope="col">Adjusted 95% CI</th><th scope="col">p</th><th scope="col">p adjusted</th></tr></thead>
+            <thead><tr><th scope="col">Family</th><th scope="col">Effect</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">d</th><th scope="col">95% CI</th><th scope="col">Adjusted 95% CI</th><th scope="col">Bootstrap CI</th><th scope="col">p</th><th scope="col">p adjusted</th></tr></thead>
             <tbody id="conf-effect-body"></tbody>
           </table>
         </div>

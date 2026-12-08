@@ -326,6 +326,8 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     await page.waitForFunction(() => document.getElementById('conf-state')?.textContent?.includes('Confirmation complete'), null, { timeout: 120000 }).catch(() => {});
     check(((await page.locator('#conf-state').textContent()) || '').includes('Confirmation complete'), 'confirmation did not complete');
     check((await page.locator('#conf-decision-body tr').count()) === 3, 'confirmation decisions');
+    const decisionLog = (await page.locator('#conf-decision-log').textContent()) || '';
+    check(decisionLog.includes('Decision log (pre-registered)') && decisionLog.includes('Seed block'), 'confirmation decision log missing');
     check((await page.locator('#conf-effect-body tr').count()) === 9, 'confirmation effects');
     check((await page.locator('#conf-mde-body tr').count()) === 3, 'confirmation MDE rows');
     check(await page.locator('#conf-csv').isVisible(), 'confirmation csv link hidden');

@@ -610,3 +610,17 @@ Tier: T2 execution on the existing T3 design.
   Release 13.64, Dual rescue 15.16, all 10/10; activity is a mild distal modulator; no ALS-like
   deficit restored (accepted per the plan Q3 default).
 - [OPEN] Gates and Draft PR pending.
+
+## 2026-12-08 Phase 24 Scientific Method Hardening
+
+- [DONE] `21e2157` HYPOTHESES v3 pre-registration (seeds 301-310, analysis-v2, decision log).
+- [DONE] `69a17ba` Cohen's d and seeded bootstrap CI (corroborative) with dashboard columns.
+- [DONE] `e48618a` pre-registered decision log exported with the report; UAT coverage.
+- [DONE] `3cb9cae` golden determinism gate (fixed matrix, verify.sh, mutation-proof test).
+- [DONE] `5291546` behavioral suite: velocity gate passes; stationary-pool gap recorded; density deviation recorded.
+- [DONE] `5e9486e` full Sobol group (20 keys), corrected Saltelli/Jansen estimators, mechanism ranking recorded.
+- [DONE] `0465c37` evidence-class enforcement lint with rejection proof.
+- [DONE] `f1d6276` degenerate-contrast hardening (near-zero variance excluded, n/a reason).
+- [OBSERVED] Confirmation v3: Healthy 13.625, ALS-like 10.365, Release 14.984, Dual 12.892 (10/10); H1 unresolved, H2 supported, H3 zero-variance unresolved.
+- [OBSERVED] Mechanism ranking: snph_anchor dominant (total 1.625); energy/activity/stress within noise.
+- [OPEN] Verify/smoke/UAT gates and Draft PR.

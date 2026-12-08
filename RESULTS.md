@@ -237,3 +237,43 @@ Reading the 2x2:
 
 This is exploratory evidence that local glycolytic ATP cannot replace spatial energy transport at this calibration, while a phosphocreatine shuttle can. It does not enter the pre-registered confirmation set.
 
+## Confirmation v3 on the corrected model (current claims)
+
+The only current-claims confirmation. Pre-registered in HYPOTHESES.md (amendment 2026-12-08) and run
+on the corrected engine (velocity de-compounding, load-gated breakage, activity transport,
+calibration audit) with held-out seeds 301 to 310, 120 s, analysis-v2 decision rules. v1 (101-110)
+and v2 (201-210) stay above as historical; the tables are never merged.
+
+| ID | Claim | Outcome | Reason |
+|---|---|---|---|
+| H1 | Combination beats either single intervention | unresolved | Dual-minus-ALS +2.527, d 0.498, adjusted p 0.2990, adjusted interval [-1.779, 6.834] crosses zero; dual-minus-release -2.092; both inside the F1 MDE 7.716 |
+| H2 | Finite PCr rescues long axons | supported | 2000 um: ATP-only 0.85, PCr 1.58; 3000 um: ATP-only 0.00, PCr 1.58; positive, Holm-adjusted p below 0.05, adjusted interval excludes zero |
+| H3 | Shuttle rate helps impaired transport | unresolved | The shuttle 0.5 vs 0.2 contrasts are exactly zero variance on v3; reported not applicable |
+
+| Family | Effect | n | Mean diff | d | Adjusted 95% CI | Bootstrap 95% CI | p adjusted |
+|---|---|---|---:|---:|---|---|---:|
+| F1 scenario effects | Release minus ALS-like | 10 | +4.620 | 1.035 | [+0.480, +8.760] | [+2.063, +7.372] | 0.0289 |
+| F1 scenario effects | Dual rescue minus ALS-like | 10 | +2.527 | 0.498 | [-1.779, +6.834] | [-0.239, +5.662] | 0.2990 |
+| F1 scenario effects | Dual rescue minus Release | 10 | -2.092 | -0.381 | [-6.016, +1.832] | [-5.197, +1.277] | 0.2990 |
+| F2 horizon supply | Finite PCr minus ATP only at 1000 um | 10 | -0.597 | n/a | n/a | n/a | n/a |
+| F2 horizon supply | Finite PCr minus ATP only at 2000 um | 10 | +0.731 | 1.421 | [+0.363, +1.098] | [+0.424, +1.030] | 0.0015 |
+| F2 horizon supply | Finite PCr minus ATP only at 3000 um | 10 | +1.577 | 22.207 | [+1.517, +1.638] | [+1.537, +1.620] | 0.0000 |
+| F3 grid shuttle | Shuttle 0.5 minus 0.2, all scenarios | 10 | 0.000 | n/a | n/a | n/a | n/a |
+
+v3 means: Healthy 13.625 (10/10), ALS-like 10.365 (10/10), Release 14.984 (10/10), Dual rescue
+12.892 (10/10). MDE v3: F1 7.716, F2 0.723, F3 0.000.
+
+What v3 shows:
+
+1. H2 replicates on the corrected engine at both long horizons, so finite phosphocreatine supply
+   remains the one supported claim.
+2. H1 stays unresolved. Release alone now beats the ALS-like state (+4.620, adjusted p 0.0289,
+   adjusted interval excludes zero), but the combination contrast (dual minus ALS-like) is inside
+   its MDE and its adjusted interval crosses zero, so the combination claim is not supported.
+3. H3 is not testable on v3: the shuttle rate has no effect on the grid cells (exact zero
+   variance), consistent with the mechanism analysis where the energy-buffer parameters are within
+   noise of zero on the corrected model.
+4. Degenerate contrasts (zero variance, and the 1000 um horizon where the difference is
+   numerically constant) are excluded from their Holm family and reported not applicable, per the
+   analysis-v2 rule.
+

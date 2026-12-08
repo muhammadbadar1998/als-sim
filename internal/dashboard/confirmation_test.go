@@ -51,11 +51,17 @@ func TestConfirmationJob(t *testing.T) {
 		t.Fatalf("effects: %d", len(res.Effects))
 	}
 	for _, e := range res.Effects {
-		if e.N != 2 || e.Family == "" || e.PValue < 0 || e.PAdjusted < e.PValue-1e-12 {
+		if e.N != 2 || e.Family == "" || e.PValue < 0 {
 			t.Fatalf("bad effect: %+v", e)
 		}
-		if e.SD > 0 && e.CI95LowAdj > e.CI95HighAdj {
+		if e.SD >= 1e-4 && e.PAdjusted < e.PValue-1e-12 {
+			t.Fatalf("bad effect: %+v", e)
+		}
+		if e.SD >= 1e-4 && e.CI95LowAdj > e.CI95HighAdj {
 			t.Fatalf("adjusted interval inverted: %+v", e)
+		}
+		if e.SD < 1e-4 && (e.PAdjusted != 0 || e.CI95LowAdj != 0 || e.CI95HighAdj != 0) {
+			t.Fatalf("degenerate effect not excluded: %+v", e)
 		}
 	}
 	if len(res.Decisions) != 3 {

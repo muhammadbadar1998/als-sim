@@ -1,6 +1,9 @@
 package sim
 
-import "math"
+import (
+	"math"
+	"sort"
+)
 
 // Sample is one simulation run used for uncertainty summaries.
 type Sample struct {
@@ -62,6 +65,7 @@ type PairedStats struct {
 	N                int     `json:"n"`
 	MeanDiff         float64 `json:"mean_diff"`
 	SD               float64 `json:"sd"`
+	CohensD          float64 `json:"cohens_d"`
 	CIDiffLow        float64 `json:"ci95_low"`
 	CIDiffHigh       float64 `json:"ci95_high"`
 	PositiveFraction float64 `json:"positive_fraction"`
@@ -206,8 +210,33 @@ func PairedDiff(a, b []Sample) PairedStats {
 	if n > 1 && out.SD > 0 {
 		t := out.MeanDiff / (out.SD / math.Sqrt(float64(n)))
 		out.PValue = studentTTwoSidedP(t, n-1)
+		out.CohensD = out.MeanDiff / out.SD
 	}
 	return out
+}
+
+// SeededBootstrapCI returns the 95% percentile interval for the mean of the
+// paired differences, resampling with replacement. The RNG is seeded so the
+// interval is deterministic for the same input and seed.
+func SeededBootstrapCI(diffs []float64, seed uint64, resamples int) (low, high float64) {
+	n := len(diffs)
+	if n == 0 {
+		return 0, 0
+	}
+	if resamples < 100 {
+		resamples = 100
+	}
+	rng := &bootstrapRNG{state: seed}
+	means := make([]float64, resamples)
+	for r := 0; r < resamples; r++ {
+		sum := 0.0
+		for i := 0; i < n; i++ {
+			sum += diffs[int(rng.next()%uint64(n))]
+		}
+		means[r] = sum / float64(n)
+	}
+	sort.Float64s(means)
+	return bootstrapPercentile(means, 0.025), bootstrapPercentile(means, 0.975)
 }
 
 // HolmAdjust returns Holm-adjusted p-values in the input order.

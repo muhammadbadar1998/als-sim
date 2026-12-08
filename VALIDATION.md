@@ -603,6 +603,21 @@ are mild at the defaults, so the phase records activity as a mild distal modulat
 restored ALS-like deficit. This matches the Phase 23 plan's Q3 default: accept and record the
 phenotype.
 
+## Confirmation v3 2026-12-08 (current claims)
+
+Seeds 301-310, 120 s, corrected model, analysis-v2 rules with the degenerate-contrast exclusion.
+
+| Scenario | Mean distal ATP | SD | Survival (of 10) |
+|---|---:|---:|---:|
+| Healthy | 13.625 | 4.522 | 10/10 |
+| ALS-like | 10.365 | 3.160 | 10/10 |
+| Release | 14.984 | 3.737 | 10/10 |
+| Dual rescue | 12.892 | 4.560 | 10/10 |
+
+H1 unresolved (dual minus ALS-like +2.527, inside MDE 7.716; adjusted interval crosses zero);
+H2 supported (2000/3000 um); H3 unresolved (shuttle contrasts zero-variance). Full table in
+RESULTS.md; this block is the only current-claims confirmation.
+
 ## Limitations
 
 - The model is not clinically validated.

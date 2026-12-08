@@ -57,15 +57,18 @@ content hash, and raw per-run CSV. Confirmation and exploratory outputs are sepa
 
 ## Decision outcomes
 
-- H1 combination beats single intervention: supported on v1 (seeds 101 to 110), unresolved on v2
-  (seeds 201 to 210) under the adjusted-interval rule. The raw dual-rescue-minus-ALS-like interval
-  is positive on v2 but the Holm-adjusted interval crosses zero.
-- H2 finite PCr rescues long axons: supported on both v1 and v2.
-- H3 shuttle rate helps impaired transport: unresolved on both v1 and v2; the held-out effect is
-  within the MDE.
+- H1 combination beats single intervention: supported on v1 (101-110), unresolved on v2
+  (201-210), unresolved on v3 (301-310) on the corrected engine. On v3 release alone beats the
+  ALS-like state (+4.620, adjusted p 0.0289), but dual minus ALS-like (+2.527) is inside its MDE
+  7.716 and its adjusted interval crosses zero.
+- H2 finite PCr rescues long axons: supported on v1, v2, and v3.
+- H3 shuttle rate helps impaired transport: unresolved on v1-v3; on v3 the shuttle contrasts are
+  exactly zero-variance, consistent with the mechanism analysis where the energy-buffer parameters
+  are within noise of zero on the corrected model.
 
-Presentation and README claims may use H2. H1 is unresolved under the current v2 rule and H3 stays
-exploratory until a larger design is pre-registered.
+v3 is the only current-claims block (seed block 301-310, corrected engine, pre-registered decision
+log). Presentation and README claims may use H2. H1 is unresolved and H3 is not testable on v3.
+Corroborative statistics (Cohen's d, seeded bootstrap CI) are reported but never decide.
 
 ## Glycolysis extension (exploratory)
 
@@ -91,7 +94,60 @@ Long log-only probes (the demand-site horizon and phosphocreatine experiments) r
 go test -tags probe ./internal/bio
 ```
 
-They are reproduction commands, not pass/fail claims; `verify.sh` stays untagged.
+They are reproduction commands, not pass/fail claims; `verify.sh` stays untagged. The behavioral
+suite runs under the same tag:
+
+```
+go test -tags probe ./internal/bio -run TestBehavior
+```
+
+It gates motile velocity (0.568 um/s against the published 0.5 +/- 0.4 um/s band, passes) and
+records the stationary-pool deviation (0.1% anchored against the published ~62%) as a surfaced
+gap, not a hidden one; see CALIBRATION.md "Behavioral gaps".
+
+## Golden determinism gate
+
+`internal/golden` fingerprints a fixed matrix (the four preset scenarios at seeds 1-2 plus two
+sweep-grid cells) as the state signature plus final telemetry, committed in
+`internal/golden/testdata/golden.json`. `verify.sh` runs `scripts/golden_check.sh`, so any silent
+engine change that alters any fingerprinted run fails the gate. This exists because the
+velocity-compounding bug silently changed every recorded number; the gate catches that class of
+change.
+
+Deliberate engine changes bump the golden file and must record the cause in the calibration change
+log (see CALIBRATION.md and the phase records):
+
+```
+GOLDEN_UPDATE=1 go test ./internal/golden -run TestGoldenUpdate
+go test ./internal/golden -run TestGoldenGate   # confirms the new file is reproducible
+```
+
+A bump without a recorded engine change in the change log is a process violation.
+
+## Mechanism contribution (full Sobol, corrected model)
+
+Run: `group=full` (20 keys: mechanics 8 + energy 7 + break_threshold + 4 activity), base samples
+16, one shift, seed 1, 60 s, corrected model. The Sobol estimator was corrected to the Saltelli
+2010 first-order and Jansen 1999 total-effect forms (the earlier implementation paired the wrong
+hybrid for the total effect and produced non-physical negative totals).
+
+| Rank | Parameter | Total effect |
+|--:|---|---:|
+| 1 | `snph_anchor` | 1.625 |
+| 2 | `snph_release` | 0.219 |
+| 3 | `fusion_rate` | 0.209 |
+| 4 | `fission_rate` | 0.205 |
+| 5 | `break_threshold` | 0.121 |
+| 6 | `stress_production` | 0.034 |
+| 7-20 | `track_repair`, `stmn2`, `pcr_decay`, `track_catastrophe`, `glycolysis_rate`, `glucose_supply`, `lactate_clearance`, `pcr_shuttle`, `activity_stop_prob`, `pcr_capacity`, `pcr_diffusion`, `activity_rate`, `activity_anchor_bonus`, `activity_decay` | 0.017 or below |
+
+Conclusion: the SNPH anchoring propensity dominates distal ATP variance, with the anchoring
+release and the fission/fusion cluster secondary and breakage small; the energy-buffer, activity,
+and stress parameters are within noise of zero on this budget. Caveat: at 16 base samples and 20
+dimensions the first-order estimates are noisy (several negative, which is not physical), so only
+the total-effect ranking is trustworthy; the 800-step cap allows at most 36 base samples for 20
+keys. A trustworthy first-order decomposition needs a larger step budget or a reduced parameter
+set. Treat this as a screening ordering, not calibrated variance shares.
 
 ## Activity-dependent transport (Phase 23)
 

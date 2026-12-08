@@ -36,7 +36,7 @@ func TestApplyHolmExcludesDegenerate(t *testing.T) {
 
 func TestConfirmationCSVZeroVarianceNote(t *testing.T) {
 	res := ConfirmationResult{Effects: []PairedEffect{
-		{Family: "F1", Label: "ok", N: 10, MeanDiff: 0.5, SD: 1, CIDiffLow: 0.1, CIDiffHigh: 0.9, PValue: 0.01, PAdjusted: 0.02, CI95LowAdj: 0.05, CI95HighAdj: 0.95},
+		{Family: "F1", Label: "ok", N: 10, MeanDiff: 0.5, SD: 1, CohensD: 0.5, CIDiffLow: 0.1, CIDiffHigh: 0.9, BootstrapCILow: 0.2, BootstrapCIHigh: 0.8, PValue: 0.01, PAdjusted: 0.02, CI95LowAdj: 0.05, CI95HighAdj: 0.95},
 		{Family: "F2", Label: "flat", N: 10, MeanDiff: 1.0, SD: 0, PValue: 0},
 	}}
 	raw, err := ConfirmationCSV(res)
@@ -51,21 +51,54 @@ func TestConfirmationCSVZeroVarianceNote(t *testing.T) {
 		t.Fatalf("rows: %d", len(rows))
 	}
 	flat := rows[2]
-	if flat[9] != "" || flat[10] != "" {
-		t.Fatalf("degenerate p cells must be empty: %+v", flat)
+	if flat[4] != "" || flat[12] != "" || flat[13] != "" {
+		t.Fatalf("degenerate effect-size and p cells must be empty: %+v", flat)
 	}
-	if flat[6] != "" || flat[7] != "" {
+	if flat[7] != "" || flat[8] != "" {
 		t.Fatalf("degenerate adjusted CI cells must be empty: %+v", flat)
 	}
-	if flat[11] != "not applicable, zero variance" {
-		t.Fatalf("p_note: %q", flat[11])
+	if flat[9] != "" || flat[10] != "" {
+		t.Fatalf("degenerate bootstrap CI cells must be empty: %+v", flat)
 	}
-	if !strings.Contains(rows[1][10], "0.02") {
+	if flat[14] != "not applicable, zero variance" {
+		t.Fatalf("p_note: %q", flat[14])
+	}
+	if !strings.Contains(rows[1][13], "0.02") {
 		t.Fatalf("valid row missing adjusted p: %+v", rows[1])
+	}
+	if rows[1][4] == "" || !strings.Contains(rows[1][4], "0.5") {
+		t.Fatalf("valid row missing cohens d: %+v", rows[1])
+	}
+	if rows[1][9] == "" || rows[1][10] == "" {
+		t.Fatalf("valid row missing bootstrap CI: %+v", rows[1])
 	}
 }
 
 func csvReader(raw string) ([][]string, error) {
 	r := csv.NewReader(strings.NewReader(raw))
 	return r.ReadAll()
+}
+
+func TestConfirmationDecisionLog(t *testing.T) {
+	res := ConfirmationResult{
+		BaseSeed: 301,
+		Seeds:    10,
+		MDE:      []FamilyMDE{{Family: "F1 scenario effects", N: 10, MDE: 1.990}},
+		Decisions: []ConfirmationDecision{
+			{ID: "H1", Claim: "Combination beats either single intervention", Outcome: "supported", Reason: "positive, Holm-adjusted p below 0.05, adjusted interval excludes zero"},
+		},
+	}
+	log := confirmationDecisionLog(res)
+	for _, want := range []string{
+		"Decision log (pre-registered)",
+		"301 to 310",
+		"0.05 per family",
+		"F1 scenario effects",
+		"supported",
+		"Corroborative only",
+	} {
+		if !strings.Contains(log, want) {
+			t.Fatalf("decision log missing %q:\n%s", want, log)
+		}
+	}
 }

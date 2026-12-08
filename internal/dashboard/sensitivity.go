@@ -420,9 +420,18 @@ var sobolEnergyKeys = []string{
 	bio.KeyLactateClearance,
 }
 
+var sobolFullExtraKeys = []string{
+	bio.KeyBreakThreshold,
+	bio.KeyActivityRate,
+	bio.KeyActivityDecay,
+	bio.KeyActivityStopProb,
+	bio.KeyActivityAnchorBonus,
+}
+
 // sobolGroupKeys returns the parameter keys for a Sobol group. Mechanics is the
 // default mechanism set; energy covers the buffer and metabolism parameters; all
-// unions both, deduplicated.
+// unions mechanics and energy, deduplicated; full unions all of those plus the
+// Phase 22-23 breakage and activity parameters.
 func sobolGroupKeys(group string) []string {
 	switch group {
 	case "energy":
@@ -435,6 +444,19 @@ func sobolGroupKeys(group string) []string {
 			out = append(out, key)
 		}
 		for _, key := range sobolEnergyKeys {
+			if !seen[key] {
+				seen[key] = true
+				out = append(out, key)
+			}
+		}
+		return out
+	case "full":
+		out := sobolGroupKeys("all")
+		seen := make(map[string]bool, len(out))
+		for _, key := range out {
+			seen[key] = true
+		}
+		for _, key := range sobolFullExtraKeys {
 			if !seen[key] {
 				seen[key] = true
 				out = append(out, key)
@@ -489,7 +511,7 @@ func sobolSpecs(group string) []engine.ParamSpec {
 	return out
 }
 
-var haltonPrimes = []int{2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53}
+var haltonPrimes = []int{2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89}
 
 func halton(index, base int) float64 {
 	f := 1.0
@@ -510,7 +532,7 @@ func qmcMatrix(seed uint64, start, n, dims int, specs []engine.ParamSpec) [][]fl
 			shift := float64((seed+uint64(j+1)*0x9e3779b97f4a7c15)%1000003) / 1000003.0
 			u := halton(start+i, haltonPrimes[j]) + shift
 			u -= math.Floor(u)
-			out[i][j] = specs[j].Min + u*(specs[j].Max-specs[j].Min)
+			out[i][j] = roundForKind(specs[j].Min+u*(specs[j].Max-specs[j].Min), specs[j])
 		}
 	}
 	return out
@@ -529,22 +551,21 @@ func sobolIndices(ya, yb []float64, yab [][]float64) (first, total []float64) {
 	if variance <= 0 {
 		return first, total
 	}
-	f0 := 0.0
-	for i := 0; i < n; i++ {
-		f0 += ya[i] * yb[i]
-	}
-	f0 /= float64(n)
+	f0 := meanValues(ya)
+	f0sq := f0 * f0
 	for j := 0; j < p; j++ {
-		meanAC := 0.0
-		meanBC := 0.0
+		sumAC := 0.0
+		sumDiffSq := 0.0
 		for i := 0; i < n; i++ {
-			meanAC += ya[i] * yab[j][i]
-			meanBC += yb[i] * yab[j][i]
+			sumAC += ya[i] * yab[j][i]
+			d := yb[i] - yab[j][i]
+			sumDiffSq += d * d
 		}
-		meanAC /= float64(n)
-		meanBC /= float64(n)
-		first[j] = (meanAC - f0) / variance
-		total[j] = 1 - (meanBC-f0)/variance
+		// yab[j] is B with column j taken from A. The Saltelli first-order
+		// estimator pairs A with this hybrid; the Jansen total-effect estimator
+		// pairs B with it (complementary hybrid). Both are non-negative.
+		first[j] = (sumAC/float64(n) - f0sq) / variance
+		total[j] = (sumDiffSq / (2 * float64(n))) / variance
 	}
 	return first, total
 }
@@ -579,7 +600,7 @@ func SobolRequestRepeats(baseSamples int, baseSeed int64, durationS float64, rep
 	if durationS > sobolDurationMax {
 		durationS = sobolDurationMax
 	}
-	if group != "energy" && group != "all" {
+	if group != "energy" && group != "all" && group != "full" {
 		group = "mechanics"
 	}
 	specs := sobolSpecs(group)
@@ -720,7 +741,7 @@ func sobolGroupOf(steps []DemoStep) string {
 		if len(parts) < 3 || parts[0] != "sobol" {
 			continue
 		}
-		if parts[1] == "energy" || parts[1] == "all" {
+		if parts[1] == "energy" || parts[1] == "all" || parts[1] == "full" {
 			return parts[1]
 		}
 		return "mechanics"

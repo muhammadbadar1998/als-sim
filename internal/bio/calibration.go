@@ -30,7 +30,7 @@ func CalibrationEntries() []CalibrationEntry {
 	entries := []CalibrationEntry{
 		{Key: KeySTMN2, Target: "0.35 baseline (about 65% depletion)", ReferenceMin: 0.15, ReferenceMax: 0.5, HasRange: true, Source: "Klim et al. 2019 Nat Neurosci 22:167-179 and Melamed et al. 2019 Nat Neurosci (PMC6348009): STMN2 mRNA reduced about 50-85% after TDP-43 knockdown; the 0.35 baseline sits inside that range."},
 		{Key: KeyTrackCatastrophe, Target: "0.005 1/s", Source: "Reference-informed starting target; no measured catastrophe rate exists in these per-bin units."},
-		{Key: KeyTrackRepair, Target: "0.010 1/s", Source: "Model target; track regrowth rate not measured in these units."},
+		{Key: KeyTrackRepair, Target: "0.010 1/s", Source: "Model target informed by the cytosim_MT_breaking discrete breakage reference; track regrowth rate not measured in these units."},
 		{Key: KeyBreakThreshold, Target: "3 cargo per bin", Source: "Model proxy for the segment break-load threshold concept in the cytosim_MT_breaking reference (breaking_threshold 50 pN example). Chosen at the 2026-12-08 calibration gate: threshold 3 with quadratic load scaling keeps the baseline above the survival threshold while leaving the load-gated mechanism visible; thresholds 5-6 make breakage too rare to matter in this geometry."},
 		{Key: KeyActivityRate, Target: "2.0 1/s", Source: "Model proxy for distal synaptic firing; neuronal activity immobilizes axonal mitochondria (Kang et al. 2013 J Cell Biol 202:351). Arrival rate not measured in these units."},
 		{Key: KeyActivityDecay, Target: "0.5 1/s", Source: "Model proxy for the decay of the activity signal between bursts; not measured."},
