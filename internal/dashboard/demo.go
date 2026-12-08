@@ -171,6 +171,8 @@ type DemoStatus struct {
 	Sensitivity       *SensitivityResult       `json:"sensitivity,omitempty"`
 	GlobalSensitivity *GlobalSensitivityResult `json:"global_sensitivity,omitempty"`
 	Sobol             *SobolResult             `json:"sobol,omitempty"`
+	PCrGrid           *PCrGridResult           `json:"pcr_grid,omitempty"`
+	Horizon           *HorizonResult           `json:"horizon,omitempty"`
 	Error             string                   `json:"error,omitempty"`
 	Started           string                   `json:"started"`
 	Finished          string                   `json:"finished,omitempty"`
@@ -196,6 +198,8 @@ type DemoJob struct {
 	sensitivity       *SensitivityResult
 	globalSensitivity *GlobalSensitivityResult
 	sobol             *SobolResult
+	pcrGrid           *PCrGridResult
+	horizon           *HorizonResult
 	err               string
 	finished          time.Time
 	subs              map[chan DemoProgress]struct{}
@@ -294,11 +298,16 @@ func (m *DemoManager) Start(req DemoRequest) (*DemoJob, error) {
 		job.run(ctx, m.runner, m.log)
 		if m.store != nil {
 			st := job.Snapshot()
-			if st.Status == "done" && len(st.Results) > 0 && (st.Label == "comparison" || st.Label == "validation" || st.Label == "ablation") {
+			if st.Status == "done" && len(st.Results) > 0 {
 				var err error
-				if st.Label == "ablation" {
+				switch st.Label {
+				case "ablation":
 					_, err = m.store.SaveAblation(id, st)
-				} else {
+				case pcrGridLabel:
+					_, err = m.store.SavePCrGrid(id, st)
+				case horizonLabel:
+					_, err = m.store.SaveHorizon(id, st)
+				case "comparison", "validation":
 					_, err = m.store.SaveDemo(id, st)
 				}
 				if err != nil {
@@ -700,6 +709,8 @@ func (j *DemoJob) finish(log *slog.Logger) {
 	j.sensitivity = nil
 	j.globalSensitivity = nil
 	j.sobol = nil
+	j.pcrGrid = nil
+	j.horizon = nil
 	if j.label == "sensitivity" {
 		sensitivity := SummarizeSensitivity(j.results)
 		j.sensitivity = &sensitivity
@@ -709,6 +720,12 @@ func (j *DemoJob) finish(log *slog.Logger) {
 	} else if j.label == "sensitivity-sobol" {
 		sobol := SummarizeSobol(j.steps, j.results)
 		j.sobol = &sobol
+	} else if j.label == pcrGridLabel {
+		grid := SummarizePCrGrid(j.steps, j.results)
+		j.pcrGrid = &grid
+	} else if j.label == horizonLabel {
+		horizon := SummarizeHorizon(j.steps, j.results)
+		j.horizon = &horizon
 	} else {
 		for _, r := range j.results {
 			if r.Config != "" {
@@ -819,6 +836,23 @@ func (j *DemoJob) Snapshot() DemoStatus {
 		cp.Effects = append([]SobolEffect(nil), j.sobol.Effects...)
 		sobol = &cp
 	}
+	var pcrGrid *PCrGridResult
+	if j.pcrGrid != nil {
+		cp := *j.pcrGrid
+		cp.Capacities = append([]float64(nil), j.pcrGrid.Capacities...)
+		cp.ShuttleRates = append([]float64(nil), j.pcrGrid.ShuttleRates...)
+		cp.Scenarios = append([]GridScenario(nil), j.pcrGrid.Scenarios...)
+		cp.Cells = append([]PCrGridCell(nil), j.pcrGrid.Cells...)
+		pcrGrid = &cp
+	}
+	var horizon *HorizonResult
+	if j.horizon != nil {
+		cp := *j.horizon
+		cp.Lengths = append([]float64(nil), j.horizon.Lengths...)
+		cp.Buffers = append([]HorizonBuffer(nil), j.horizon.Buffers...)
+		cp.Cells = append([]HorizonCell(nil), j.horizon.Cells...)
+		horizon = &cp
+	}
 	out := DemoStatus{
 		ID:                j.id,
 		Label:             j.label,
@@ -834,6 +868,8 @@ func (j *DemoJob) Snapshot() DemoStatus {
 		Sensitivity:       sensitivity,
 		GlobalSensitivity: globalSensitivity,
 		Sobol:             sobol,
+		PCrGrid:           pcrGrid,
+		Horizon:           horizon,
 		Error:             j.err,
 		Started:           j.started.Format(time.RFC3339),
 	}

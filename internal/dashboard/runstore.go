@@ -33,6 +33,8 @@ const (
 	RunKindSweep      RunKind = "sweep"
 	RunKindComparison RunKind = "comparison"
 	RunKindAblation   RunKind = "ablation"
+	RunKindPCrGrid    RunKind = "pcr-grid"
+	RunKindHorizon    RunKind = "horizon"
 )
 
 // ErrRunNotFound means the requested run is missing or has an invalid id.
@@ -67,6 +69,8 @@ type SavedRun struct {
 	Sweep              *SavedSweep      `json:"sweep,omitempty"`
 	Comparison         *SavedComparison `json:"comparison,omitempty"`
 	EDA                *EDAResult       `json:"eda,omitempty"`
+	PCrGrid            *PCrGridResult   `json:"pcr_grid,omitempty"`
+	Horizon            *HorizonResult   `json:"horizon,omitempty"`
 	RawFile            string           `json:"raw_file,omitempty"`
 	RawRows            int              `json:"raw_rows,omitempty"`
 	RawHash            string           `json:"raw_hash,omitempty"`
@@ -159,6 +163,72 @@ func (s *RunStore) SaveAblation(jobID string, st DemoStatus) (RunSummary, error)
 		NMJHealthThreshold: sim.SweepDefaultNMJThreshold,
 		Steps:              append([]DemoStep(nil), st.Steps...),
 		EDA:                eda,
+	}
+	raw, err := demoRunsCSV(st.Results)
+	if err != nil {
+		return RunSummary{}, err
+	}
+	return s.save(record, jobID, raw)
+}
+
+// SavePCrGrid persists a completed PCr grid and its raw per-run rows.
+func (s *RunStore) SavePCrGrid(jobID string, st DemoStatus) (RunSummary, error) {
+	if len(st.Results) == 0 {
+		return RunSummary{}, errors.New("pcr grid has no results")
+	}
+	threshold := st.Results[0].Threshold
+	seed := int64(0)
+	if len(st.Steps) > 0 {
+		seed = st.Steps[0].Seed
+	}
+	grid := st.PCrGrid
+	if grid == nil {
+		summarized := SummarizePCrGrid(st.Steps, st.Results)
+		grid = &summarized
+	}
+	record := SavedRun{
+		SchemaVersion:      RunSchemaVersion,
+		Kind:               RunKindPCrGrid,
+		Label:              st.Label,
+		Created:            time.Now().UTC().Format(time.RFC3339Nano),
+		Seed:               seed,
+		Threshold:          threshold,
+		NMJHealthThreshold: sim.SweepDefaultNMJThreshold,
+		Steps:              append([]DemoStep(nil), st.Steps...),
+		PCrGrid:            grid,
+	}
+	raw, err := demoRunsCSV(st.Results)
+	if err != nil {
+		return RunSummary{}, err
+	}
+	return s.save(record, jobID, raw)
+}
+
+// SaveHorizon persists a completed horizon probe and its raw per-run rows.
+func (s *RunStore) SaveHorizon(jobID string, st DemoStatus) (RunSummary, error) {
+	if len(st.Results) == 0 {
+		return RunSummary{}, errors.New("horizon probe has no results")
+	}
+	threshold := st.Results[0].Threshold
+	seed := int64(0)
+	if len(st.Steps) > 0 {
+		seed = st.Steps[0].Seed
+	}
+	horizon := st.Horizon
+	if horizon == nil {
+		summarized := SummarizeHorizon(st.Steps, st.Results)
+		horizon = &summarized
+	}
+	record := SavedRun{
+		SchemaVersion:      RunSchemaVersion,
+		Kind:               RunKindHorizon,
+		Label:              st.Label,
+		Created:            time.Now().UTC().Format(time.RFC3339Nano),
+		Seed:               seed,
+		Threshold:          threshold,
+		NMJHealthThreshold: sim.SweepDefaultNMJThreshold,
+		Steps:              append([]DemoStep(nil), st.Steps...),
+		Horizon:            horizon,
 	}
 	raw, err := demoRunsCSV(st.Results)
 	if err != nil {
@@ -270,14 +340,14 @@ func (s *RunStore) List() ([]RunSummary, error) {
 	return out, nil
 }
 
-// LatestAblation returns the newest saved ablation run.
-func (s *RunStore) LatestAblation() (SavedRun, bool) {
+// LatestKind returns the newest saved run of one kind.
+func (s *RunStore) LatestKind(kind RunKind) (SavedRun, bool) {
 	runs, err := s.List()
 	if err != nil {
 		return SavedRun{}, false
 	}
 	for _, run := range runs {
-		if run.Kind != RunKindAblation {
+		if run.Kind != kind {
 			continue
 		}
 		rec, err := s.Load(run.ID)
@@ -286,6 +356,11 @@ func (s *RunStore) LatestAblation() (SavedRun, bool) {
 		}
 	}
 	return SavedRun{}, false
+}
+
+// LatestAblation returns the newest saved ablation run.
+func (s *RunStore) LatestAblation() (SavedRun, bool) {
+	return s.LatestKind(RunKindAblation)
 }
 
 // Load returns one saved run and verifies its hashes.
@@ -409,6 +484,12 @@ func summaryOf(rec SavedRun) RunSummary {
 	if rec.EDA != nil {
 		out.Cells = len(rec.EDA.Groups)
 	}
+	if rec.PCrGrid != nil {
+		out.Cells = len(rec.PCrGrid.Cells)
+	}
+	if rec.Horizon != nil {
+		out.Cells = len(rec.Horizon.Cells)
+	}
 	return out
 }
 
@@ -433,6 +514,8 @@ type hashPayload struct {
 	Sweep              *SavedSweep      `json:"sweep,omitempty"`
 	Comparison         *SavedComparison `json:"comparison,omitempty"`
 	EDA                *EDAResult       `json:"eda,omitempty"`
+	PCrGrid            *PCrGridResult   `json:"pcr_grid,omitempty"`
+	Horizon            *HorizonResult   `json:"horizon,omitempty"`
 }
 
 func contentHash(rec SavedRun) string {
@@ -445,6 +528,8 @@ func contentHash(rec SavedRun) string {
 		Sweep:              rec.Sweep,
 		Comparison:         rec.Comparison,
 		EDA:                rec.EDA,
+		PCrGrid:            rec.PCrGrid,
+		Horizon:            rec.Horizon,
 	}
 	data, err := json.Marshal(payload)
 	if err != nil {

@@ -171,7 +171,7 @@ fs.mkdirSync(artifacts, { recursive: true });
       calRows = await page.locator('#calibration-body tr').count();
       if (calRows !== 35) await page.waitForTimeout(200);
     }
-    check(calRows === 35, 'calibration rows ' + calRows);
+    check(calRows === 42, 'calibration rows ' + calRows);
     check((await page.locator('#repro-body tr').count()) === 4, 'repro rows');
     check((await page.locator('#validation-boundary-body tr').count()) === 5, 'validation boundary rows');
     check((await page.locator('#validation-paired-body tr').count()) === 3, 'validation paired rows');
