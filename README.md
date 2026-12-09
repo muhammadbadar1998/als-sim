@@ -339,6 +339,13 @@ What this means, and what it does not:
    stationary and 0.383 motile, and the snph-deletion perturbation raises the motile fraction to
    0.903.
 
+Phase 29 H5 core scope (2026-12-09) adds 18 cells by 64 held-out seeds, seeds 801 to 864, for 1152
+runs. The docking-off rescue is supported at STMN2 0.10 (+10.15 ATP), 0.35 (+10.31), and 0.80
+(+10.25), and no STMN2 interaction is detected. The magnitude is length-dependent: +19.3 ATP at
+1000 um, +10.3 at 2000 um, and +4.4 at 3000 um. At 3000 um the docking-off mean is 4.37 ATP but
+only 19 of 64 seeds survive, so the rescue is incomplete there. H5 is supported, with a
+length-dependent magnitude.
+
 The Phase 28 rebaseline comparison on seeds 1 to 10 is descriptive, not confirmatory. It records
 Healthy 4.504 (9/10), ALS-like 0.843 (0/10), Release 15.669 (10/10), and Dual rescue 17.178 (10/10)
 ATP. The held-out v4 block above remains the current claim.
@@ -539,14 +546,17 @@ is off. H2 (finite PCr rescues long axons) is supported at 2000 and 3000 um. H3 
 supported as exploratory in the ALS-like grid. H1 (combination beats either single intervention) is
 unresolved: dual rescue minus release is +0.309 ATP, adjusted CI [-0.363, +0.981], inside the
 realized 1.186 ATP minimum detectable difference. Release alone is the dominant rescue, and STMN2
-rescue with the brake engaged does not rescue. The v1, v2, v3, and v4 blocks are kept separate and
-never merged. See RESULTS.md for every block.
+rescue with the brake engaged does not rescue. Phase 29 scopes H5 on 18 cells by 64 held-out seeds:
+the rescue is supported at all three STMN2 levels (+10.15 to +10.31 ATP), length-dependent (+19.3
+at 1000 um, +10.3 at 2000 um, +4.4 at 3000 um), and incomplete at 3000 um. The v1, v2, v3, v4, and
+Phase 29 blocks are kept separate and never merged. See RESULTS.md for every block.
 
 ## Results
 
-[`RESULTS.md`](./RESULTS.md) holds the current v4 confirmation and the Phase 28 current-model
-phase map, plus the historical Phase 19 energy experiments. Current headline: H5 is supported
-(docking off raises ALS-like ATP by 9.7), H1 is unresolved, H2 is supported, and H3 is supported as
+[`RESULTS.md`](./RESULTS.md) holds the current v4 confirmation, the Phase 29 H5 core scope, and the
+Phase 28 current-model phase map, plus the historical Phase 19 energy experiments. Current
+headline: H5 is supported and length-dependent (docking off raises ALS-like ATP by 10.3 at
+2000 um), H1 is unresolved, H2 is supported, and H3 is supported as
 exploratory. The Phase 28 9 x 9 x 10 map records 810 runs in 56 s and shows that the SNPH axis
 dominates the current model.
 
@@ -648,8 +658,8 @@ Phase 12a, 12b, and 12c. The Phase 12c 5 by 5 by 10 validation sweep (250 runs) 
 
 ## Experiment and program status
 
-The project is delivered in sequential phases. Phases 1 to 27 are done; Phase 28 is the current
-record truth-up and rebaseline; Phase 29 is the next science program.
+The project is delivered in sequential phases. Phases 1 to 29 are done. Phase 30 is the next
+falsification battery: energy context, density, duration, and mechanism ablations.
 
 | Phase | Status | Delivered |
 |---|---|---|
@@ -659,8 +669,9 @@ record truth-up and rebaseline; Phase 29 is the next science program.
 | 18 to 21 | done | Glycolysis and lactate, analysis v2, discrete load-gated breakage and the calibration audit, activity-dependent transport. |
 | 22 to 24 | done | Breakage plus corrected-model baseline, method hardening (confirmation v3, golden gate, behavioral suite, full Sobol, evidence lint), stationary-pool closure. |
 | 25 to 27 | done | Mid-axon docking and `stationary_fraction`, confirmation v4 and the goal decision, benchmark and release hardening. |
-| 28 | in progress | Record truth-up, About update, current-model 9 x 9 x 10 phase map, `v0.2.0` release. |
-| 29 | next | H5 scope and robustness grid across STMN2, energy supply, and axon length. |
+| 28 | done | Record truth-up, About update, current-model 9 x 9 x 10 phase map, `v0.2.0` release. |
+| 29 | done | Pre-registered H5 core scope: 18 cells x 64 seeds; H5 supported with a length-dependent magnitude. |
+| 30 | next | Falsification battery: energy context, density, duration, and mechanism ablations. |
 
 The program plan for the current work is in
 `.kilo/plans/1796768770850-phase28-29-truth-up-rebaseline-h5-scope.md`. The Phase 25 to 27 plan is

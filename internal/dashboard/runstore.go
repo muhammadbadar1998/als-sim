@@ -24,7 +24,7 @@ import (
 )
 
 // RunSchemaVersion is the on-disk run record schema.
-const RunSchemaVersion = 2
+const RunSchemaVersion = 3
 
 // RunKind identifies a saved experiment.
 type RunKind string
@@ -37,6 +37,7 @@ const (
 	RunKindHorizon      RunKind = "horizon"
 	RunKindConfirmation RunKind = "confirmation"
 	RunKindGlycolysis   RunKind = "glycolysis-2x2"
+	RunKindScopeGrid    RunKind = "scope-grid"
 )
 
 // ErrRunNotFound means the requested run is missing or has an invalid id.
@@ -75,6 +76,7 @@ type SavedRun struct {
 	Horizon            *HorizonResult      `json:"horizon,omitempty"`
 	Confirmation       *ConfirmationResult `json:"confirmation,omitempty"`
 	Glycolysis         *GlycolysisResult   `json:"glycolysis,omitempty"`
+	ScopeGrid          *ScopeResult        `json:"scope_grid,omitempty"`
 	RawFile            string              `json:"raw_file,omitempty"`
 	RawRows            int                 `json:"raw_rows,omitempty"`
 	RawHash            string              `json:"raw_hash,omitempty"`
@@ -201,6 +203,39 @@ func (s *RunStore) SavePCrGrid(jobID string, st DemoStatus) (RunSummary, error) 
 		NMJHealthThreshold: sim.SweepDefaultNMJThreshold,
 		Steps:              append([]DemoStep(nil), st.Steps...),
 		PCrGrid:            grid,
+	}
+	raw, err := demoRunsCSV(st.Results)
+	if err != nil {
+		return RunSummary{}, err
+	}
+	return s.save(record, jobID, raw)
+}
+
+// SaveScopeGrid persists a completed pre-registered scope grid and its raw per-run rows.
+func (s *RunStore) SaveScopeGrid(jobID string, st DemoStatus) (RunSummary, error) {
+	if len(st.Results) == 0 {
+		return RunSummary{}, errors.New("scope grid has no results")
+	}
+	threshold := st.Results[0].Threshold
+	seed := int64(0)
+	if len(st.Steps) > 0 {
+		seed = st.Steps[0].Seed
+	}
+	grid := st.ScopeGrid
+	if grid == nil {
+		summarized := SummarizeScope(ScopeStageH5Core, st.Steps, st.Results)
+		grid = &summarized
+	}
+	record := SavedRun{
+		SchemaVersion:      RunSchemaVersion,
+		Kind:               RunKindScopeGrid,
+		Label:              st.Label,
+		Created:            time.Now().UTC().Format(time.RFC3339Nano),
+		Seed:               seed,
+		Threshold:          threshold,
+		NMJHealthThreshold: sim.SweepDefaultNMJThreshold,
+		Steps:              append([]DemoStep(nil), st.Steps...),
+		ScopeGrid:          grid,
 	}
 	raw, err := demoRunsCSV(st.Results)
 	if err != nil {
@@ -568,6 +603,9 @@ func summaryOf(rec SavedRun) RunSummary {
 	if rec.Glycolysis != nil {
 		out.Cells = len(rec.Glycolysis.Cells)
 	}
+	if rec.ScopeGrid != nil {
+		out.Cells = len(rec.ScopeGrid.Cells)
+	}
 	return out
 }
 
@@ -596,6 +634,7 @@ type hashPayload struct {
 	Horizon            *HorizonResult      `json:"horizon,omitempty"`
 	Confirmation       *ConfirmationResult `json:"confirmation,omitempty"`
 	Glycolysis         *GlycolysisResult   `json:"glycolysis,omitempty"`
+	ScopeGrid          *ScopeResult        `json:"scope_grid,omitempty"`
 }
 
 func contentHash(rec SavedRun) string {
@@ -612,6 +651,7 @@ func contentHash(rec SavedRun) string {
 		Horizon:            rec.Horizon,
 		Confirmation:       rec.Confirmation,
 		Glycolysis:         rec.Glycolysis,
+		ScopeGrid:          rec.ScopeGrid,
 	}
 	data, err := json.Marshal(payload)
 	if err != nil {

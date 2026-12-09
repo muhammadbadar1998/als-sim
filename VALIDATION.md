@@ -769,6 +769,72 @@ Paired effects: release minus ALS-like +14.826 ATP, 95% CI +12.040 to +17.611; d
 +16.335 ATP, +13.458 to +19.211; healthy minus ALS-like +3.660 ATP, +2.404 to +4.917. These are
 descriptive calibration values, not the v4 confirmation.
 
+## Phase 29 H5 core scope 2026-12-09
+
+Pre-registered v5. Frozen Phase 25 docked model, golden green before the run. Server command:
+
+```bash
+go run ./cmd/als-sim -addr 127.0.0.1:18088 -data-dir data -work-dir .kilo/work -log-level warn
+```
+
+Request:
+
+```json
+{"stage":"h5-core","seeds":64,"base_seed":801,"duration_s":120}
+```
+
+Saved run `scope-grid-1796775359618345780-demo-1`: 1152 runs in 233 s, seeds 801 to 864, 64 per cell.
+A first job completed with the same deterministic effects but mislabeled a supported negative
+interaction as falsified. The label logic was corrected and the same seed block rerun; the second run
+is the record.
+
+### MDE
+
+| Family | n | Max SD | MDE |
+|---|---:|---:|---:|
+| F6 STMN2 scope | 64 | 3.350 | 1.685 |
+| F7 length interaction | 64 | 5.734 | 2.885 |
+| F8 STMN2 interaction | 64 | 2.154 | 1.083 |
+
+### Full cell table
+
+| STMN2 | Length | Dock | n | Mean ATP | 95% CI | Survival | Jam | Stationary | Verdict |
+|---:|---:|---:|---:|---:|---|---:|---:|---:|---|
+| 0.10 | 1000 | 0.00 | 64 | 28.333 | 26.950 to 29.716 | 64/64 | 0.184 | 0.088 | Survives |
+| 0.10 | 2000 | 0.00 | 64 | 11.068 | 10.189 to 11.947 | 63/64 | 0.095 | 0.073 | Survives |
+| 0.10 | 3000 | 0.00 | 64 | 4.373 | 3.889 to 4.856 | 18/64 | 0.066 | 0.067 | Collapse |
+| 0.35 | 1000 | 0.00 | 64 | 28.301 | 27.151 to 29.451 | 64/64 | 0.180 | 0.086 | Survives |
+| 0.35 | 2000 | 0.00 | 64 | 11.208 | 10.382 to 12.034 | 64/64 | 0.095 | 0.073 | Survives |
+| 0.35 | 3000 | 0.00 | 64 | 4.372 | 3.884 to 4.860 | 19/64 | 0.063 | 0.064 | Collapse |
+| 0.80 | 1000 | 0.00 | 64 | 28.981 | 27.596 to 30.366 | 64/64 | 0.180 | 0.087 | Survives |
+| 0.80 | 2000 | 0.00 | 64 | 11.127 | 10.299 to 11.956 | 63/64 | 0.097 | 0.074 | Survives |
+| 0.80 | 3000 | 0.00 | 64 | 4.459 | 3.939 to 4.978 | 18/64 | 0.066 | 0.066 | Collapse |
+| 0.10 | 1000 | 0.27 | 64 | 9.090 | 8.630 to 9.550 | 64/64 | 0.924 | 0.951 | Survives |
+| 0.10 | 2000 | 0.27 | 64 | 0.916 | 0.806 to 1.027 | 4/64 | 0.784 | 0.953 | Collapse |
+| 0.10 | 3000 | 0.27 | 64 | 0.001 | -0.001 to 0.002 | 0/64 | 0.669 | 0.954 | Collapse |
+| 0.35 | 1000 | 0.27 | 64 | 8.964 | 8.506 to 9.422 | 64/64 | 0.923 | 0.952 | Survives |
+| 0.35 | 2000 | 0.27 | 64 | 0.899 | 0.792 to 1.006 | 5/64 | 0.784 | 0.953 | Collapse |
+| 0.35 | 3000 | 0.27 | 64 | 0.001 | -0.001 to 0.003 | 0/64 | 0.669 | 0.954 | Collapse |
+| 0.80 | 1000 | 0.27 | 64 | 9.032 | 8.582 to 9.481 | 64/64 | 0.924 | 0.952 | Survives |
+| 0.80 | 2000 | 0.27 | 64 | 0.882 | 0.787 to 0.978 | 3/64 | 0.786 | 0.954 | Collapse |
+| 0.80 | 3000 | 0.27 | 64 | 0.002 | -0.002 to 0.005 | 0/64 | 0.670 | 0.956 | Collapse |
+
+### Families and decisions
+
+| Family | Contrast | Mean diff | Adjusted 95% CI | Outcome |
+|---|---|---:|---|---|
+| F6 | STMN2 0.10: docking off - on | +10.152 ATP | +9.315 to +10.989 | supported |
+| F6 | STMN2 0.35: docking off - on | +10.309 ATP | +9.343 to +11.275 | supported |
+| F6 | STMN2 0.80: docking off - on | +10.245 ATP | +9.332 to +11.158 | supported |
+| F7 | Length 1000 vs 2000: effect difference | +9.091 ATP | +7.659 to +10.524 | supported interaction, positive |
+| F7 | Length 3000 vs 2000: effect difference | -5.780 ATP | -6.532 to -5.027 | supported interaction, negative |
+| F8 | STMN2 0.10 vs 0.35: effect difference | -0.157 ATP | -0.768 to +0.453 | unresolved |
+| F8 | STMN2 0.80 vs 0.35: effect difference | -0.064 ATP | -0.602 to +0.474 | unresolved |
+
+Overall decision: **H5 is supported; the rescue magnitude is length-dependent.** STMN2 does not
+modify the rescue at this scope. At 3000 um the docking-off mean is 4.37 ATP with 19 of 64 seeds
+surviving, so the rescue is incomplete in the ATP-only condition.
+
 ## Limitations
 
 - The model is not clinically validated.

@@ -96,3 +96,9 @@
 - [ADDED] The comparison contract now exposes a direct `Dual rescue - Release the brake` paired
   effect, so the guided demo can decide the combination question without inferring it from two
   ALS-like contrasts.
+
+## 2026-12-09 Phase 29 Scope Grid
+
+- [ADDED] `ScopeGridRequest`, `ScopeResult`, `ScopeCell`, and `ScopeEffect` as the pre-registered
+  contrast-grid contract; Stage A (`h5-core`) is the first builder. The run store kind is
+  `scope-grid`, schema v3.

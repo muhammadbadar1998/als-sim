@@ -234,6 +234,36 @@ head -n 1 "$TMP/gly.csv" | grep -q 'glycolysis,pcr,scenario'
 curl -fsS "$BASE/api/runs/$gly_run_id/glycolysis.md" >"$TMP/gly.md"
 grep -q 'Glycolysis' "$TMP/gly.md"
 
+echo "scope grid"
+curl -fsS -X POST "$BASE/api/eda/scope-grid" \
+  -H 'Content-Type: application/json' \
+  -d '{"stage":"h5-core","seeds":1,"base_seed":801,"duration_s":1}' >"$TMP/scope.json"
+SCOPE_ID="$(grep -o '"id":"[^"]*"' "$TMP/scope.json" | head -n 1 | sed 's/"id":"//;s/"//')"
+test -n "$SCOPE_ID"
+scope_done=0
+for _ in $(seq 1 120); do
+  curl -fsS "$BASE/api/demo/$SCOPE_ID" >"$TMP/scope-status.json"
+  if grep -q '"status":"done"' "$TMP/scope-status.json"; then scope_done=1; break; fi
+  sleep 0.5
+done
+test "$scope_done" -eq 1
+grep -q '"scope_grid"' "$TMP/scope-status.json"
+grep -q '"decisions"' "$TMP/scope-status.json"
+scope_run_id=""
+for _ in $(seq 1 40); do
+  if curl -fsS "$BASE/api/eda/scope-grid/latest" >"$TMP/scope-latest.json"; then
+    scope_run_id="$(grep -o '"id":"[^"]*"' "$TMP/scope-latest.json" | head -n 1 | sed 's/"id":"//;s/"//')"
+    if [ -n "$scope_run_id" ]; then break; fi
+  fi
+  sleep 0.5
+done
+test -n "$scope_run_id"
+grep -q '"kind":"scope-grid"' "$TMP/scope-latest.json"
+curl -fsS "$BASE/api/runs/$scope_run_id/scope-grid.csv" >"$TMP/scope.csv"
+head -n 1 "$TMP/scope.csv" | grep -q 'stage,dock_rate,stmn2'
+curl -fsS "$BASE/api/runs/$scope_run_id/scope-grid.md" >"$TMP/scope.md"
+grep -q 'h5-core' "$TMP/scope.md"
+
 echo "confirmation"
 curl -fsS -X POST "$BASE/api/eda/confirmation" \
   -H 'Content-Type: application/json' \

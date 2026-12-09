@@ -189,6 +189,7 @@ type DemoStatus struct {
 	Horizon           *HorizonResult           `json:"horizon,omitempty"`
 	Confirmation      *ConfirmationResult      `json:"confirmation,omitempty"`
 	Glycolysis        *GlycolysisResult        `json:"glycolysis,omitempty"`
+	ScopeGrid         *ScopeResult             `json:"scope_grid,omitempty"`
 	Error             string                   `json:"error,omitempty"`
 	Started           string                   `json:"started"`
 	Finished          string                   `json:"finished,omitempty"`
@@ -218,6 +219,7 @@ type DemoJob struct {
 	horizon           *HorizonResult
 	confirmation      *ConfirmationResult
 	glycolysis        *GlycolysisResult
+	scopeGrid         *ScopeResult
 	err               string
 	finished          time.Time
 	subs              map[chan DemoProgress]struct{}
@@ -329,6 +331,8 @@ func (m *DemoManager) Start(req DemoRequest) (*DemoJob, error) {
 					_, err = m.store.SaveConfirmation(id, st)
 				case glycolysisLabel:
 					_, err = m.store.SaveGlycolysis(id, st)
+				case scopeGridLabel:
+					_, err = m.store.SaveScopeGrid(id, st)
 				case "comparison", "validation":
 					_, err = m.store.SaveDemo(id, st)
 				}
@@ -540,6 +544,9 @@ func demoResultSample(r DemoResult) sim.Sample {
 	return sim.Sample{
 		DistalATP:          r.DistalATP,
 		TrackIntegrity:     r.MeanTrackIntegrity,
+		BreakFraction:      r.BreakFraction,
+		ActivityState:      r.ActivityState,
+		DockedCount:        float64(r.DockedCount),
 		JamDensity:         r.JamDensity,
 		StationaryFraction: r.StationaryFraction,
 		NMJHealth:          r.NMJHealth,
@@ -744,6 +751,7 @@ func (j *DemoJob) finish(log *slog.Logger) {
 	j.horizon = nil
 	j.confirmation = nil
 	j.glycolysis = nil
+	j.scopeGrid = nil
 	if j.label == "sensitivity" {
 		sensitivity := SummarizeSensitivity(j.results)
 		j.sensitivity = &sensitivity
@@ -765,6 +773,9 @@ func (j *DemoJob) finish(log *slog.Logger) {
 	} else if j.label == glycolysisLabel {
 		glycolysis := SummarizeGlycolysis(j.steps, j.results)
 		j.glycolysis = &glycolysis
+	} else if j.label == scopeGridLabel {
+		grid := SummarizeScope(ScopeStageH5Core, j.steps, j.results)
+		j.scopeGrid = &grid
 	} else {
 		for _, r := range j.results {
 			if r.Config != "" {
@@ -910,6 +921,15 @@ func (j *DemoJob) Snapshot() DemoStatus {
 		cp.Cells = append([]HorizonCell(nil), j.horizon.Cells...)
 		horizon = &cp
 	}
+	var scopeGrid *ScopeResult
+	if j.scopeGrid != nil {
+		cp := *j.scopeGrid
+		cp.Cells = append([]ScopeCell(nil), j.scopeGrid.Cells...)
+		cp.Effects = append([]ScopeEffect(nil), j.scopeGrid.Effects...)
+		cp.Decisions = append([]ConfirmationDecision(nil), j.scopeGrid.Decisions...)
+		cp.MDE = append([]FamilyMDE(nil), j.scopeGrid.MDE...)
+		scopeGrid = &cp
+	}
 	out := DemoStatus{
 		ID:                j.id,
 		Label:             j.label,
@@ -929,6 +949,7 @@ func (j *DemoJob) Snapshot() DemoStatus {
 		Horizon:           horizon,
 		Confirmation:      confirmation,
 		Glycolysis:        glycolysis,
+		ScopeGrid:         scopeGrid,
 		Error:             j.err,
 		Started:           j.started.Format(time.RFC3339),
 	}

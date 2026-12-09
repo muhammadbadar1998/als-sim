@@ -4,7 +4,7 @@ package version
 
 var (
 	// Version is the release version. It is overridden at build time.
-	Version = "0.2.0"
+	Version = "0.3.0"
 	// Commit is the short git commit. It is overridden at build time.
 	Commit = "dev"
 	// Date is the UTC build time. It is overridden at build time.

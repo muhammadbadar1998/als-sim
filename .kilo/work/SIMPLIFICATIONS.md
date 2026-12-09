@@ -81,3 +81,9 @@
 - [DONE] Removed the hardcoded combination-win branch in `buildTakeaway`; the direct paired effect
   now carries the decision and the unresolved caveat.
 - [DONE] No new state or helper; the pair is one entry in the existing comparison pair list.
+
+## 2026-12-09 Phase 29 Scope Grid
+
+- [DONE] One reusable scope-grid contract covers the Stage A builder, effects, MDEs, decisions,
+  CSV, and Markdown. Later stages add a builder, not a second reporting path.
+- [DONE] No new runtime state; the experiment uses the existing demo job runner and saved-run store.

@@ -287,6 +287,7 @@
         <button class="chip" type="button" aria-pressed="true" data-explore="ablation">Ablation</button>
         <button class="chip" type="button" aria-pressed="false" data-explore="sensitivity">Sensitivity</button>
         <button class="chip" type="button" aria-pressed="false" data-explore="energy">Energy</button>
+        <button class="chip" type="button" aria-pressed="false" data-explore="scope">Scope</button>
         <button class="chip" type="button" aria-pressed="false" data-explore="confirmation">Confirmation</button>
       </div>
       <div class="explore-group" data-explore-group="ablation">
@@ -506,6 +507,59 @@
           <table class="compare-table">
             <thead><tr><th scope="col">Family</th><th scope="col">n</th><th scope="col">Max SD</th><th scope="col">Minimum detectable difference</th></tr></thead>
             <tbody id="conf-mde-body"></tbody>
+          </table>
+        </div>
+      </div>
+      </div>
+
+      <div class="explore-group" data-explore-group="scope">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>H5 core scope</h2>
+          <span class="hint">Pre-registered docking x STMN2 x length grid.</span>
+        </div>
+        <p class="hint">Docking on and off across STMN2 0.10, 0.35, and 0.80 and axon lengths 1000, 2000, and 3000 um, with the ALS-like brake and ATP-only energy. This is the Phase 29 confirmatory scope grid, not an exploratory sweep.</p>
+        <form id="scope-form" class="formgrid">
+          <label for="scope-stage">Stage
+            <select id="scope-stage" aria-label="Scope stage">
+              <option value="h5-core">H5 core scope</option>
+            </select>
+          </label>
+          <label for="scope-seeds">Seeds per cell<input id="scope-seeds" type="number" min="1" max="128" step="1" value="64"></label>
+          <label for="scope-duration">Duration (s)<input id="scope-duration" type="number" min="1" max="600" step="1" value="120"></label>
+          <label for="scope-seed">Base seed<input id="scope-seed" type="number" min="1" step="1" value="801"></label>
+          <button id="btn-scope-start" class="btn primary span-all" type="submit">Run scope grid</button>
+        </form>
+        <p class="status-line" id="scope-state" aria-live="polite">No scope grid yet. The pre-registered run uses seeds 801 to 864.</p>
+        <div class="progresswrap">
+          <progress id="scope-progress" value="0" max="1" aria-label="Scope grid progress"></progress>
+          <span class="hint" id="scope-progress-label">idle</span>
+        </div>
+        <div class="btnrow">
+          <button id="btn-scope-cancel" class="btn danger" type="button" hidden>Cancel scope grid</button>
+          <a id="scope-csv" class="btn" href="#" hidden>Download cell CSV</a>
+          <a id="scope-report" class="btn" href="#" hidden>Download scope report</a>
+        </div>
+        <canvas id="scope-heatmap" width="1000" height="340" aria-label="Docking-off minus on distal ATP by STMN2 and axon length"></canvas>
+        <p class="hint" id="scope-decision" aria-live="polite">No decision yet.</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Scope cells</h2><span class="hint" id="scope-cells-hint">No results yet.</span></div>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">STMN2</th><th scope="col">Length</th><th scope="col">Dock</th><th scope="col">n</th><th scope="col">Mean ATP</th><th scope="col">95% CI</th><th scope="col">Survival</th><th scope="col">Jam</th><th scope="col">Stationary</th><th scope="col">Verdict</th></tr></thead>
+            <tbody id="scope-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Paired families</h2><span class="hint">F6 STMN2, F7 length interaction, F8 STMN2 interaction.</span></div>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">Family</th><th scope="col">Contrast</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">95% CI</th><th scope="col">Adjusted CI</th><th scope="col">Adjusted p</th></tr></thead>
+            <tbody id="scope-effect-body"></tbody>
           </table>
         </div>
       </div>
