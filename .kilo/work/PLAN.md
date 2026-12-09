@@ -560,3 +560,5 @@ Verification ledger:
   unresolved. H5 supported with a length-dependent magnitude; incomplete at 3000 um.
 - [DONE] RESULTS, VALIDATION, METHODS, HYPOTHESES decision log, README, BIO_CONTEXT updated.
 - [OPEN] Final gate, commit, Draft PR, `v0.3.0` tag and release.
+- [DONE] Committed `86a9da6`, Draft PR #33: https://github.com/muhammadbadar1998/als-sim/pull/33.
+  CI green. `v0.3.0` release follows merge.

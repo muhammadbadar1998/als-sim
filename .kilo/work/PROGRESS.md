@@ -717,3 +717,6 @@ Tier: T2 execution on the existing T3 design.
   energy context.
 - [OPEN] Full gate, mutation and migration proofs recorded, commit, push, Draft PR, `v0.3.0`
   release.
+- [DONE] Committed `86a9da6`, pushed, Draft PR #33:
+  https://github.com/muhammadbadar1998/als-sim/pull/33. CI green (verify 1m54s and 2m44s,
+  GitGuardian pass). `v0.3.0` release follows merge.
