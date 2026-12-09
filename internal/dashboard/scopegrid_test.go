@@ -39,6 +39,7 @@ func TestScopeGridJob(t *testing.T) {
 	if st.Status != "done" || st.ScopeGrid == nil {
 		t.Fatalf("scope status=%s err=%s", st.Status, st.Error)
 	}
+	waitRunCount(t, client, ts.URL, 1)
 	if len(st.ScopeGrid.Cells) != 18 {
 		t.Fatalf("scope cells: %d", len(st.ScopeGrid.Cells))
 	}

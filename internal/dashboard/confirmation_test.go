@@ -43,6 +43,7 @@ func TestConfirmationJob(t *testing.T) {
 	if st.Status != "done" || st.Confirmation == nil {
 		t.Fatalf("confirmation status=%s err=%s", st.Status, st.Error)
 	}
+	waitRunCount(t, client, ts.URL, 1)
 	res := st.Confirmation
 	if len(res.Groups) != 6 || len(res.Horizon) != 6 || len(res.Grid) != 6 {
 		t.Fatalf("groups=%d horizon=%d grid=%d", len(res.Groups), len(res.Horizon), len(res.Grid))
