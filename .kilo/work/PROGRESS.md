@@ -702,3 +702,18 @@ Tier: T2 execution on the existing T3 design.
 - [DONE] Demo branch committed `04472e5`, pushed, Draft PR #32:
   https://github.com/muhammadbadar1998/als-sim/pull/32. CI green (verify 2m6s and 2m36s,
   GitGuardian pass). Release follows merge.
+
+## Phase 29 H5 Core Scope 2026-12-09
+
+- [DONE] Plan committed `4b97f78`; pre-registration v5 committed alone `8965b86` before any run.
+- [DONE] Scope-grid backend, schema v3, saved-run kind, API routes, Explore panel, smoke, UAT, and
+  tests implemented on `feat/phase29-h5-scope`.
+- [OBSERVED] Golden green before the run. Run `scope-grid-1796775359618345780-demo-1`: 1152 runs,
+  64 seeds per cell, seeds 801-864, 233 s.
+- [OBSERVED] F6 supported at all STMN2 levels: +10.152, +10.309, +10.245 ATP. F7 interactions
+  supported: +9.091 at 1000 vs 2000, -5.780 at 3000 vs 2000. F8 unresolved.
+- [RESULT] H5 is supported; the rescue magnitude is length-dependent. At 3000 um the docking-off
+  mean is 4.37 ATP with 19/64 surviving, so the rescue is incomplete. Phase 30A owns the floor and
+  energy context.
+- [OPEN] Full gate, mutation and migration proofs recorded, commit, push, Draft PR, `v0.3.0`
+  release.

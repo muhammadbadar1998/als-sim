@@ -244,3 +244,8 @@
 - [2026-12-08] [RESOLVED] **Demo copy contradicted v4.** `app.js` hardcoded "combination beat the
   single intervention"; the guided demo now uses a direct 10-seed dual-minus-release pair and says
   the combination is unresolved. UAT guards the copy.
+- [2026-12-09] [RESOLVED] **H5 core scope.** H5 is supported across STMN2 at 2000 um and is
+  length-dependent. At 3000 um the rescue is incomplete (4.37 ATP mean, 19/64 survival).
+- [2026-12-09] [OPEN] **3000 um floor and energy context.** Handed to Phase 30A: parking desert and
+  energy buffers at 3000 um.
+- [2026-12-09] [OPEN] **H1 not tested.** Phase 31 owns the threshold discovery and confirmation.

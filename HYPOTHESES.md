@@ -314,3 +314,25 @@ pre-registration timestamp is auditable.
 This amendment is committed alone before the Phase 29 run. The run id, wall time, realized MDEs,
 and decision log are appended to RESULTS.md and VALIDATION.md after the run.
 
+
+## v5 Decision Log: Phase 29 H5 Core Scope
+
+- Run: `scope-grid-1796775359618345780-demo-1`, seeds 801 to 864, 64 per cell, 1152 runs, 233 s.
+  Golden green before the run. Model unchanged.
+- Realized MDE: F6 1.685 ATP, F7 2.885 ATP, F8 1.083 ATP.
+- F6 STMN2 0.10: +10.152 ATP, adjusted CI +9.315 to +10.989. Supported.
+- F6 STMN2 0.35: +10.309 ATP, adjusted CI +9.343 to +11.275. Supported.
+- F6 STMN2 0.80: +10.245 ATP, adjusted CI +9.332 to +11.158. Supported.
+- F7 length 1000 vs 2000: +9.091 ATP, adjusted CI +7.659 to +10.524. Supported interaction,
+  positive.
+- F7 length 3000 vs 2000: -5.780 ATP, adjusted CI -6.532 to -5.027. Supported interaction,
+  negative.
+- F8 STMN2 0.10 vs 0.35: -0.157 ATP, adjusted CI -0.768 to +0.453. Unresolved.
+- F8 STMN2 0.80 vs 0.35: -0.064 ATP, adjusted CI -0.602 to +0.474. Unresolved.
+- Overall decision: **H5 is supported; the rescue magnitude is length-dependent.** Track integrity
+  does not modify the rescue at this scope. The 3000 um ATP-only arm raises the docking-off mean to
+  4.37 ATP but only 19 of 64 seeds survive, so the rescue is incomplete there.
+- Presentation fix: the first job completed with the same deterministic effects but mislabeled a
+  supported negative interaction as falsified. The label rule was corrected and the same seed block
+  rerun. The pre-registration was not edited. The second run is the record.
+- H1 was not tested in this phase. Phase 30A owns the energy context and the 3000 um floor.

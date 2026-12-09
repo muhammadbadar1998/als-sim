@@ -508,12 +508,12 @@ stops and returns to a model phase; it does not patch the model inside the analy
 | Phase 31 discovery pre-registration | `git log -1 --format=%H -- HYPOTHESES.md` | v7a before discovery | TODO |
 | Phase 31 confirmation pre-registration | `git log -1 --format=%H -- HYPOTHESES.md` | v7b before confirmation | TODO |
 | Phase 32 pre-registration | `git log -1 --format=%H -- HYPOTHESES.md` | v8 before replication | TODO |
-| Scope request shape | `go test ./internal/dashboard -run TestScopeGridRequestShape` | 18 cells x 64 | TODO |
-| Scope job | `go test ./internal/dashboard -run TestScopeGridJob` | 18 cells, n=64 | TODO |
-| Scope effects | `go test ./internal/dashboard -run 'TestScopeGridEffects|TestScopeGridDecisions'` | F6/F7/F8 | TODO |
-| Store migration | `go test ./internal/dashboard -run 'TestRunStoreMigration|TestScopeGridSaved'` | v3 migration | TODO |
-| CSV and report | `go test ./internal/dashboard -run TestScopeGridExport` | headers and rows | TODO |
-| Phase 29 run | 1152-run job | run id, wall time, seed block 801-864 | TODO |
+| Scope request shape | `go test ./internal/dashboard -run TestScopeGridRequestShape` | 18 cells x 64 | pass |
+| Scope job | `go test ./internal/dashboard -run TestScopeGridJob` | 18 cells, 16 effects, 3 MDE | pass |
+| Scope effects | `go test ./internal/dashboard -run 'TestScopeGridJob|TestScopeOutcome'` | F6/F7/F8 and zero-variance | pass |
+| Store migration | `go test ./internal/dashboard -run 'TestRunStoreMigratesV2ScopeGridNil|TestScopeGridSavedAndExported'` | v3 migration, saved run | pass |
+| CSV and report | `go test ./internal/dashboard -run TestScopeGridSavedAndExported` | headers and rows | pass |
+| Phase 29 run | 1152-run job | run id, wall time, seed block 801-864 | `scope-grid-1796775359618345780-demo-1`, 233 s, seeds 801-864 |
 | Golden | `bash scripts/golden_check.sh` | ok before run | TODO |
 | Full gate | `bash scripts/verify.sh` | `verify: ok` | TODO |
 | Smoke | `bash scripts/dashboard_smoke.sh` | `dashboard smoke: ok` | TODO |

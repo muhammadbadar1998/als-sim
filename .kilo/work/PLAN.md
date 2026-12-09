@@ -551,3 +551,12 @@ Verification ledger:
 - [OPEN] Commit, Draft PR, `v0.2.0` release, repo About. Phase 29 remains queued.
 - [DONE] Committed `04472e5`, Draft PR #32: https://github.com/muhammadbadar1998/als-sim/pull/32.
   CI green. Release follows merge.
+
+## Phase 29 H5 Core Scope 2026-12-09
+
+- [DONE] Pre-registration v5 alone `8965b86`; scope-grid implementation on
+  `feat/phase29-h5-scope`.
+- [OBSERVED] 1152 runs in 233 s, seeds 801-864. F6 supported; F7 supported both directions; F8
+  unresolved. H5 supported with a length-dependent magnitude; incomplete at 3000 um.
+- [DONE] RESULTS, VALIDATION, METHODS, HYPOTHESES decision log, README, BIO_CONTEXT updated.
+- [OPEN] Final gate, commit, Draft PR, `v0.3.0` tag and release.

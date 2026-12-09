@@ -85,6 +85,13 @@ rescue does not beat release alone by a detectable margin at the v4 MDE of 1.19 
 experiment remains the `STMN2 x SNPH` phase sweep; the primary readout remains distal NMJ ATP. The
 original combination claim stays on record as unresolved, not deleted.
 
+**Scope update (2026-12-09, after Phase 29):** the docking-off rescue is supported at STMN2 0.10,
+0.35, and 0.80 (+10.15 to +10.31 ATP at 2000 um) and is not modified by track integrity at this
+scope. The magnitude is length-dependent: +19.3 ATP at 1000 um, +10.3 at 2000 um, and +4.4 at
+3000 um. At 3000 um the docking-off mean is 4.37 ATP but only 19 of 64 seeds survive, so the rescue
+is incomplete in the ATP-only condition. H5 remains supported, with a length-dependent magnitude.
+The 3000 um floor and the energy context belong to Phase 30A.
+
 The dashboard's `STMN2 x SNPH` phase sweep is the primary experiment for this question. The
 distal NMJ ATP field is the primary readout; track integrity, jam density, mean mitochondrial
 health, and dying-back are supporting observables.

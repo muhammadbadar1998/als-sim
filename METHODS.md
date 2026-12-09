@@ -213,3 +213,25 @@ set. Treat this as a screening ordering, not calibrated variance shares.
 - The golden gate must be green immediately before the rebaseline. A map produced on an unfrozen
   model is not recorded as evidence.
 
+
+## Phase 29 H5 core scope method
+
+- Pre-registration: HYPOTHESES.md v5, committed before the run. Seed block 801 to 864, 64 per
+  cell. Docking on/off x STMN2 0.10/0.35/0.80 x length 1000/2000/3000 um, ALS-like brake,
+  ATP-only, 800 mitochondria, 120 s. 18 cells, 1152 runs.
+- Families: F6 STMN2 main docking effects at 2000 um (3); F7 length interactions at STMN2 0.10
+  (2); F8 STMN2 interactions at 2000 um (2). Holm within family, zero-variance exclusion, MDE
+  reported.
+- Decision rule: an F6 contrast is supported only if its adjusted interval excludes zero and its
+  mean exceeds the family MDE. An F7/F8 interaction is supported in either direction if its
+  adjusted interval excludes zero above the MDE. A contrast inside its MDE is unresolved.
+- Presentation fix: the first job used a single outcome label that called a supported negative
+  interaction "falsified". The rule was corrected to label interactions by sign, and the same
+  pre-registered seed block was rerun. The effects are deterministic and unchanged; the second run
+  is the record.
+- Run: `scope-grid-1796775359618345780-demo-1`, 1152 runs in 233 s. Golden green before the run.
+  Realized MDE: F6 1.685, F7 2.885, F8 1.083.
+- Result: F6 supported at all three STMN2 levels; F7 supported in both directions; F8 unresolved.
+  The rescue is length-dependent and incomplete at 3000 um in ATP-only.
+- The scope grid is descriptive of the pre-registered conditions. The 3000 um floor and the energy
+  context are handed to Phase 30A, not interpreted as a general failure.

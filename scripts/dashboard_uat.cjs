@@ -313,7 +313,7 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     check(await page.locator('#eda-report').isVisible(), 'explore report link hidden');
     await page.screenshot({ path: path.join(artifacts, 'explore.png'), fullPage: true });
 
-    for (const group of ['sensitivity', 'energy', 'confirmation', 'ablation']) {
+    for (const group of ['sensitivity', 'energy', 'scope', 'confirmation', 'ablation']) {
       await page.locator('[data-explore="' + group + '"]').click();
       const visibleGroups = await page.locator('.explore-group:not([hidden])').count();
       check(visibleGroups === 1, group + ' visible groups ' + visibleGroups);
@@ -346,6 +346,21 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     check((await linkStatus('#conf-csv')) === 200, 'confirmation csv link broken');
     check((await linkStatus('#conf-report')) === 200, 'confirmation report link broken');
     await page.screenshot({ path: path.join(artifacts, 'confirmation.png'), fullPage: true });
+
+    await page.locator('[data-explore="scope"]').click();
+    check(((await page.locator('#scope-state').textContent()) || '').includes('No scope grid yet'), 'scope empty state');
+    await page.fill('#scope-seeds', '2');
+    await page.fill('#scope-duration', '1');
+    await page.locator('#scope-form').evaluate((f) => f.requestSubmit());
+    await page.waitForFunction(() => document.getElementById('scope-state')?.textContent?.includes('Complete:'), null, { timeout: 120000 }).catch(() => {});
+    check(((await page.locator('#scope-state').textContent()) || '').includes('Complete:'), 'scope grid did not complete');
+    check((await page.locator('#scope-body tr').count()) === 18, 'scope cells');
+    check((await page.locator('#scope-effect-body tr').count()) === 7, 'scope effects');
+    check(((await page.locator('#scope-decision').textContent()) || '').includes('Decision:'), 'scope decision missing');
+    check(await page.locator('#scope-csv').isVisible(), 'scope csv link hidden');
+    check((await linkStatus('#scope-csv')) === 200, 'scope csv link broken');
+    check((await linkStatus('#scope-report')) === 200, 'scope report link broken');
+    await page.screenshot({ path: path.join(artifacts, 'scope.png'), fullPage: true });
 
     await page.locator('[data-explore="energy"]').click();
     await page.fill('#gly-seeds', '1');

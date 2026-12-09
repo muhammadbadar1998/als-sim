@@ -62,6 +62,7 @@ const state = {
   horizon: { id: null, es: null, timer: null, running: false, applied: null, result: null, runId: null, loaded: false },
   conf: { id: null, es: null, timer: null, running: false, applied: null, result: null, runId: null, loaded: false },
   gly: { id: null, es: null, timer: null, running: false, applied: null, result: null, runId: null, loaded: false },
+  scope: { id: null, es: null, timer: null, running: false, applied: null, result: null, runId: null, loaded: false },
   demo: {
     id: null,
     es: null,
@@ -136,7 +137,7 @@ function initTabs() {
   });
 }
 
-const EXPLORE_GROUPS = ['ablation', 'sensitivity', 'energy', 'confirmation'];
+const EXPLORE_GROUPS = ['ablation', 'sensitivity', 'energy', 'scope', 'confirmation'];
 
 function exploreFromHash() {
   const m = /#explore-([a-z]+)/.exec(location.hash || '');
@@ -1383,6 +1384,7 @@ function setDemoBusy(busy) {
     'btn-horizon-start', 'horizon-seeds', 'horizon-duration', 'horizon-seed',
     'btn-conf-start', 'conf-seeds', 'conf-duration', 'conf-seed',
     'btn-gly-start', 'gly-seeds', 'gly-duration', 'gly-seed',
+    'btn-scope-start', 'scope-stage', 'scope-seeds', 'scope-duration', 'scope-seed',
   ];
   for (const id of ids) {
     const el = $(id);
@@ -1401,7 +1403,7 @@ function setDemoBusy(busy) {
   if (sensGlobalCancel) sensGlobalCancel.hidden = !busy;
   const sobolCancel = $('btn-sens-sobol-cancel');
   if (sobolCancel) sobolCancel.hidden = !busy;
-  for (const id of ['btn-pcr-cancel', 'btn-horizon-cancel', 'btn-conf-cancel', 'btn-gly-cancel']) {
+  for (const id of ['btn-pcr-cancel', 'btn-horizon-cancel', 'btn-conf-cancel', 'btn-gly-cancel', 'btn-scope-cancel']) {
     const el = $(id);
     if (el) el.hidden = !busy;
   }
@@ -1996,6 +1998,18 @@ async function resumeActiveDemo() {
       }
       return;
     }
+    if (st.label === 'scope-grid') {
+      state.scope.id = st.id;
+      state.scope.running = st.status === 'running';
+      setDemoBusy(state.scope.running);
+      jobProgress('scope', st);
+      if (st.status === 'running') watchJob(state.scope, st.id, 'scope');
+      else if (state.scope.applied !== st.id) {
+        state.scope.applied = st.id;
+        applyJobResult(state.scope, st);
+      }
+      return;
+    }
     if (st.label === 'confirmation') {
       state.conf.id = st.id;
       state.conf.running = st.status === 'running';
@@ -2449,6 +2463,7 @@ async function loadExplore() {
     loadGridAndHorizon();
     loadConfirmation();
     loadGlycolysis();
+    loadScope();
   }
   if (state.eda.loaded || state.eda.running) {
     renderEDA();
@@ -3346,11 +3361,16 @@ function applyJobResult(target, st) {
     renderConfirmation();
     if (!state.conf.runId) loadConfirmation();
   }
+  if (st.scope_grid) {
+    target.result = st.scope_grid;
+    renderScope();
+    if (!state.scope.runId) loadScope();
+  }
   renderJobs();
 }
 
 function setJobLinks(prefix, runId) {
-  const fileByPrefix = { pcr: 'pcr-grid', conf: 'confirmation', gly: 'glycolysis' };
+  const fileByPrefix = { pcr: 'pcr-grid', conf: 'confirmation', gly: 'glycolysis', scope: 'scope-grid' };
   const file = fileByPrefix[prefix] || prefix;
   const links = [
     [prefix + '-csv', runId ? '/api/runs/' + encodeURIComponent(runId) + '/' + file + '.csv' : null],
@@ -3406,6 +3426,7 @@ async function cancelPanelJob(prefix, stateObj) {
 function renderJobs() {
   renderPCrGrid();
   renderHorizon();
+  renderScope();
 }
 
 function gridScenarios(res) {
@@ -3585,6 +3606,157 @@ async function loadGridAndHorizon() {
     }
   }
   renderJobs();
+}
+
+function renderScope() {
+  const res = state.scope.result;
+  const cells = res && Array.isArray(res.cells) ? res.cells : [];
+  const body = $('scope-body');
+  if (body) {
+    body.textContent = '';
+    if (cells.length === 0) emptyBody('scope-body', 10, 'No scope grid yet.');
+    else for (const c of cells) {
+      const st = c.stats || {};
+      const n = Number(st.n) || 0;
+      const tr = document.createElement('tr');
+      const vals = [
+        fix(c.stmn2, 2),
+        fix(c.axon_length_um, 0) + ' um',
+        fix(c.dock_rate, 2),
+        String(n),
+        fix(st.distal_atp_mean, 2),
+        n > 1 ? '[' + fix(st.distal_atp_ci95_low, 2) + ', ' + fix(st.distal_atp_ci95_high, 2) + ']' : '-',
+        n > 0 ? (Number(st.survival_count) || 0) + '/' + n : '-',
+        fix(st.jam_density_mean, 3),
+        fix(st.stationary_fraction_mean, 3),
+      ];
+      for (const v of vals) {
+        const td = document.createElement('td');
+        td.className = 'num';
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      const verdict = document.createElement('td');
+      verdict.textContent = c.verdict;
+      verdict.className = c.verdict === 'Survives' ? 'verdict-ok' : 'verdict-bad';
+      tr.appendChild(verdict);
+      body.appendChild(tr);
+    }
+  }
+  const effects = res && Array.isArray(res.effects) ? res.effects.filter((e) => e.family !== 'cell') : [];
+  const ebody = $('scope-effect-body');
+  if (ebody) {
+    ebody.textContent = '';
+    if (effects.length === 0) emptyBody('scope-effect-body', 7, 'No paired families yet.');
+    else for (const e of effects) {
+      const tr = document.createElement('tr');
+      const vals = [
+        e.family,
+        e.label,
+        String(Number(e.n) || 0),
+        fix(e.mean_diff, 3),
+        '[' + fix(e.ci95_low, 3) + ', ' + fix(e.ci95_high, 3) + ']',
+        '[' + fix(e.ci95_low_adj, 3) + ', ' + fix(e.ci95_high_adj, 3) + ']',
+        fix(e.p_adjusted, 4),
+      ];
+      for (const v of vals) {
+        const td = document.createElement('td');
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      ebody.appendChild(tr);
+    }
+  }
+  const hint = $('scope-cells-hint');
+  if (hint) hint.textContent = cells.length ? cells.length + ' cells, ' + (res.runs || 0) + ' runs, ' + (res.seeds || 0) + ' seeds per cell.' : 'No results yet.';
+  const dec = res && Array.isArray(res.decisions) ? res.decisions.find((d) => d.id === 'H5-core') : null;
+  const decisionEl = $('scope-decision');
+  if (decisionEl) {
+    decisionEl.textContent = dec ? 'Decision: ' + dec.outcome + '. ' + dec.reason : 'No decision yet.';
+  }
+  drawScopeHeatmap();
+  if (!state.scope.running && cells.length === 0) setStatus('scope-state', 'No scope grid yet. The pre-registered run uses seeds 801 to 864.', null);
+}
+
+function drawScopeHeatmap() {
+  const cv = $('scope-heatmap');
+  if (!cv) return;
+  cv.width = 1000;
+  cv.height = 340;
+  const ctx = cv.getContext('2d');
+  if (!ctx) return;
+  ctx.fillStyle = '#0b0e11';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  const res = state.scope.result;
+  const cells = res && Array.isArray(res.effects) ? res.effects.filter((e) => e.family === 'cell') : [];
+  if (cells.length === 0) {
+    ctx.fillStyle = '#a7b3bf';
+    ctx.font = '14px system-ui, sans-serif';
+    ctx.fillText('No scope grid yet.', 16, 28);
+    cv.setAttribute('aria-label', 'Scope heatmap with no completed run.');
+    return;
+  }
+  const stmn2 = [0.10, 0.35, 0.80];
+  const lengths = [1000, 2000, 3000];
+  const left = 120;
+  const top = 38;
+  const cellW = 150;
+  const cellH = 64;
+  let max = 1;
+  for (const e of cells) max = Math.max(max, Math.abs(Number(e.mean_diff) || 0));
+  ctx.fillStyle = '#e7ebef';
+  ctx.font = '13px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  stmn2.forEach((s, j) => ctx.fillText(fix(s, 2), left + cellW * j + cellW / 2, top - 12));
+  ctx.textAlign = 'left';
+  ctx.fillText('STMN2', left, 16);
+  lengths.forEach((len, i) => {
+    const y = top + i * cellH;
+    ctx.fillStyle = '#e7ebef';
+    ctx.textAlign = 'right';
+    ctx.fillText(fix(len, 0) + ' um', left - 10, y + cellH / 2 + 4);
+    ctx.textAlign = 'left';
+    stmn2.forEach((s, j) => {
+      const e = cells.find((x) => Number(x.stmn2) === s && Number(x.axon_length_um) === len);
+      const v = e ? Number(e.mean_diff) || 0 : 0;
+      const t = Math.max(-1, Math.min(1, v / max));
+      const red = Math.round(40 + 190 * Math.max(0, t));
+      const green = Math.round(40 + 190 * Math.max(0, -t));
+      ctx.fillStyle = 'rgb(' + red + ',' + green + ',70)';
+      ctx.fillRect(left + cellW * j + 2, y + 2, cellW - 4, cellH - 4);
+      ctx.fillStyle = '#e7ebef';
+      ctx.font = '12px ui-monospace, monospace';
+      ctx.fillText(e ? fix(v, 2) : '-', left + cellW * j + 12, y + cellH / 2 + 4);
+    });
+  });
+  ctx.fillStyle = '#a7b3bf';
+  ctx.font = '12px system-ui, sans-serif';
+  ctx.fillText('Cell value: docking off minus on mean distal ATP. Green is a rescue, red is a reversal.', left, cv.height - 12);
+  cv.setAttribute('aria-label', 'Heatmap of docking-off minus on distal ATP by STMN2 and axon length.');
+}
+
+async function loadScope() {
+  try {
+    const r = await fetch('/api/eda/scope-grid/latest', { headers: { Accept: 'application/json' } });
+    if (r.status === 204 || !r.ok) return;
+    const rec = await r.json();
+    if (!rec.scope_grid) return;
+    state.scope.result = rec.scope_grid;
+    state.scope.runId = rec.id;
+    state.scope.applied = 'stored';
+    setJobLinks('scope', rec.id);
+    renderScope();
+  } catch (e) {
+    /* keep empty state */
+  }
+}
+
+function startScope(ev) {
+  const stage = $('scope-stage').value || 'h5-core';
+  const seeds = Math.min(128, Math.max(1, parseInt($('scope-seeds').value, 10) || 64));
+  const duration = Math.min(600, Math.max(1, parseFloat($('scope-duration').value) || 120));
+  const seed = Math.max(1, parseInt($('scope-seed').value, 10) || 801);
+  return startPanelJob(ev, 'scope', '/api/eda/scope-grid', state.scope, { stage: stage, seeds: seeds, base_seed: seed, duration_s: duration }, 'Running ' + stage + ': 18 cells, ' + seeds + ' seeds per cell...');
 }
 
 function startPCrGrid(ev) {
@@ -4368,6 +4540,8 @@ function init() {
   $('btn-sens-sobol-cancel').addEventListener('click', cancelSobolSensitivity);
   $('pcr-form').addEventListener('submit', startPCrGrid);
   $('btn-pcr-cancel').addEventListener('click', () => cancelPanelJob('pcr', state.grid));
+  $('scope-form').addEventListener('submit', startScope);
+  $('btn-scope-cancel').addEventListener('click', () => cancelPanelJob('scope', state.scope));
   $('pcr-scenario').addEventListener('change', (ev) => {
     state.grid.scenario = ev.target.value;
     drawPCrHeatmap();

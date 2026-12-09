@@ -1117,6 +1117,101 @@ func (s *Server) handleHorizon(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, job.Snapshot())
 }
 
+func (s *Server) handleScopeGrid(w http.ResponseWriter, r *http.Request) {
+	raw, err := readAll(r, 1<<20)
+	if err != nil && !errors.Is(err, io.EOF) {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	var req struct {
+		Stage     string  `json:"stage"`
+		Seeds     int     `json:"seeds"`
+		BaseSeed  int64   `json:"base_seed"`
+		DurationS float64 `json:"duration_s"`
+	}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &req); err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+	}
+	gridReq, err := ScopeGridRequest(req.Stage, req.Seeds, req.BaseSeed, req.DurationS)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	job, err := s.demos.Start(gridReq)
+	if errors.Is(err, ErrDemoBusy) {
+		writeError(w, http.StatusConflict, err)
+		return
+	}
+	if err != nil {
+		s.log.Warn("scope grid rejected", "component", "demo", "event", "scope_grid_reject",
+			"request_id", logging.RequestID(r.Context()), "err", err)
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	s.log.Info("scope grid started", "component", "demo", "event", "scope_grid_start",
+		"request_id", logging.RequestID(r.Context()), "demo_id", job.id, "stage", req.Stage,
+		"steps", len(job.Snapshot().Steps))
+	writeJSON(w, http.StatusAccepted, job.Snapshot())
+}
+
+func (s *Server) handleScopeGridLatest(w http.ResponseWriter, r *http.Request) {
+	s.handleLatestRunKind(w, r, RunKindScopeGrid)
+}
+
+func (s *Server) handleRunScopeGridCSV(w http.ResponseWriter, r *http.Request) {
+	store, ok := s.runStore(w)
+	if !ok {
+		return
+	}
+	rec, err := store.Load(r.PathValue("id"))
+	if errors.Is(err, ErrRunNotFound) {
+		writeError(w, http.StatusNotFound, err)
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	if rec.Kind != RunKindScopeGrid || rec.ScopeGrid == nil {
+		writeError(w, http.StatusConflict, fmt.Errorf("run is not a scope grid"))
+		return
+	}
+	raw, err := ScopeGridCSV(*rec.ScopeGrid)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", rec.ID+"-scope-grid.csv"))
+	_, _ = w.Write(raw)
+}
+
+func (s *Server) handleRunScopeGridReport(w http.ResponseWriter, r *http.Request) {
+	store, ok := s.runStore(w)
+	if !ok {
+		return
+	}
+	rec, err := store.Load(r.PathValue("id"))
+	if errors.Is(err, ErrRunNotFound) {
+		writeError(w, http.StatusNotFound, err)
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	if rec.Kind != RunKindScopeGrid || rec.ScopeGrid == nil {
+		writeError(w, http.StatusConflict, fmt.Errorf("run is not a scope grid"))
+		return
+	}
+	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", rec.ID+"-scope-grid.md"))
+	_, _ = w.Write([]byte(ScopeGridReport(*rec.ScopeGrid)))
+}
+
 func (s *Server) handleLatestRunKind(w http.ResponseWriter, r *http.Request, kind RunKind) {
 	store, ok := s.runStore(w)
 	if !ok {

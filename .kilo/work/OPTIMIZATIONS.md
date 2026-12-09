@@ -116,3 +116,9 @@
 - [OBSERVED] Demo key comparison doubled from 20 to 40 runs (10 seeds); UAT still completes
   comfortably inside its 180 s comparison wait and its total click-through took 162 s.
 - [OBSERVED] No engine or allocation change; Step800 and the golden fingerprints are unchanged.
+
+## 2026-12-09 Phase 29 Scope Grid
+
+- [OBSERVED] 18 cells x 64 seeds = 1152 runs in 233 s, about 0.81 s per run including 3000 um
+  restarts. Well inside the 2500-step cap and the evidence-run budget.
+- [OBSERVED] No engine or allocation change; golden fingerprints unchanged.

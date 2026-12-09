@@ -8,9 +8,10 @@ Model observations, not validated biology.
 
 The current claims are confirmation v4 on the Phase 25 docked model (section
 `Confirmation v4 on the docked model`): H5 is supported, H1 is unresolved, H2 is supported, and H3
-is supported as exploratory. The Phase 28 section records the current-model phase map and a
-descriptive 10-seed comparison. Everything above the v4 section is historical and labeled by the
-model era that produced it.
+is supported as exploratory. Phase 29 scopes H5 across STMN2 and length: the docking-off rescue is
+supported at all three STMN2 levels and is length-dependent. The Phase 28 section records the
+current-model phase map and a descriptive 10-seed comparison. Everything above the v4 section is
+historical and labeled by the model era that produced it.
 
 ## Commands
 
@@ -416,3 +417,62 @@ Paired effects:
 
 These are calibration values. The current-claims table is the v4 block above, not this 10-seed
 comparison.
+
+## Phase 29 H5 core scope (2026-12-09)
+
+Pre-registered v5, held-out seeds 801 to 864, 64 per cell. 18 cells, 1152 runs, 233 s. Saved run
+`scope-grid-1796775359618345780-demo-1`. The model was frozen and the golden gate was green before
+the run.
+
+Presentation note: the first 1152-run job completed with the same effects, but its decision labels
+called a supported negative interaction "falsified". The label logic was corrected and the same
+pre-registered seed block was rerun. The effects are deterministic and unchanged; the second run is
+the record. The pre-registration was not edited.
+
+### MDE
+
+| Family | n | Max SD | MDE |
+|---|---:|---:|---:|
+| F6 STMN2 scope | 64 | 3.350 | 1.685 |
+| F7 length interaction | 64 | 5.734 | 2.885 |
+| F8 STMN2 interaction | 64 | 2.154 | 1.083 |
+
+### Families
+
+| Family | Contrast | Mean diff | Adjusted 95% CI | Outcome |
+|---|---|---:|---|---|
+| F6 | STMN2 0.10: docking off - on | +10.152 ATP | +9.315 to +10.989 | supported |
+| F6 | STMN2 0.35: docking off - on | +10.309 ATP | +9.343 to +11.275 | supported |
+| F6 | STMN2 0.80: docking off - on | +10.245 ATP | +9.332 to +11.158 | supported |
+| F7 | Length 1000 vs 2000: effect difference | +9.091 ATP | +7.659 to +10.524 | supported interaction, positive |
+| F7 | Length 3000 vs 2000: effect difference | -5.780 ATP | -6.532 to -5.027 | supported interaction, negative |
+| F8 | STMN2 0.10 vs 0.35: effect difference | -0.157 ATP | -0.768 to +0.453 | unresolved |
+| F8 | STMN2 0.80 vs 0.35: effect difference | -0.064 ATP | -0.602 to +0.474 | unresolved |
+
+### Length dependence at STMN2 0.35
+
+The three STMN2 levels are within about 0.2 ATP of each other at every length, so the 0.35 row is
+representative.
+
+| Axon length | Docking off: mean ATP (survival) | Docking on: mean ATP (survival) | Off minus on |
+|---:|---|---|---:|
+| 1000 um | 28.30 ATP (64/64) | 8.96 ATP (64/64) | +19.34 ATP |
+| 2000 um | 11.21 ATP (64/64) | 0.90 ATP (5/64) | +10.31 ATP |
+| 3000 um | 4.37 ATP (19/64) | 0.001 ATP (0/64) | +4.37 ATP |
+
+### Decision log
+
+- F6 is supported at all three STMN2 levels. Track integrity does not modify the docking-off rescue
+  at this scope.
+- F7 is supported in both directions. The rescue is strongest at 1000 um and weakest at 3000 um.
+- F8 is unresolved at both contrasts. The STMN2 interaction is smaller than 1.1 ATP.
+- Overall: **H5 is supported; the rescue magnitude is length-dependent.** At 3000 um the docking-off
+  mean rises above threshold but only 19 of 64 seeds survive, so the rescue is incomplete at that
+  length in the ATP-only condition.
+- H1 was not tested in this phase.
+
+### Limitations
+
+- 120 s, ATP-only, standard 15 um demand zone, ALS-like brake, 800 mitochondria.
+- The 3000 um ATP-only arm is floor-limited. Phase 30A tests the parking desert and energy buffers.
+- These are model observations, not validated biology.
