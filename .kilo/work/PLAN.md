@@ -562,3 +562,11 @@ Verification ledger:
 - [OPEN] Final gate, commit, Draft PR, `v0.3.0` tag and release.
 - [DONE] Committed `86a9da6`, Draft PR #33: https://github.com/muhammadbadar1998/als-sim/pull/33.
   CI green. `v0.3.0` release follows merge.
+
+## Phase 30 Validity Foundation 2026-12-09
+
+- [DONE] Assumption register, model card, embedded target table, API, and Validation tab target
+  table.
+- [DONE] Phase 29 density confound corrected in README, RESULTS, and BIO_CONTEXT.
+- [OBSERVED] Target tests, API tests, verify, smoke, and UAT green.
+- [OPEN] Commit, Draft PR, `v0.3.1` release. Phase 31 is next.

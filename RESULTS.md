@@ -474,5 +474,8 @@ representative.
 ### Limitations
 
 - 120 s, ATP-only, standard 15 um demand zone, ALS-like brake, 800 mitochondria.
+- Density was not held constant across length. With 800 mitochondria, density was 1.0 at 1000 um,
+  0.50 at 2000 um, and 0.33 at 3000 um. The length effect is confounded with density and is
+  provisional until the constant-density rerun.
 - The 3000 um ATP-only arm is floor-limited. Phase 30A tests the parking desert and energy buffers.
 - These are model observations, not validated biology.

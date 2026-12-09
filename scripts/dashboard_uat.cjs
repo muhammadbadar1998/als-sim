@@ -195,6 +195,12 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     await page.locator('[data-heat-mode="mean"]').click();
 
     await page.getByRole('tab', { name: 'Validation' }).click();
+    await page.waitForFunction(() => document.querySelectorAll('#validation-targets-body tr').length >= 9, null, { timeout: 15000 }).catch(() => {});
+    const targetRows = await page.locator('#validation-targets-body tr').count();
+    check(targetRows >= 9, 'validation target rows ' + targetRows);
+    const targetText = (await page.locator('#validation-targets-body').textContent()) || '';
+    check(targetText.includes('not measured'), 'validation targets fabricated observed values');
+    check(((await page.locator('#validation-targets-state').textContent()) || '').includes('external targets'), 'validation targets status missing');
     const specCount = await page.evaluate(async () => {
       const r = await fetch('/api/params', { headers: { Accept: 'application/json' } });
       const j = await r.json();

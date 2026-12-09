@@ -102,3 +102,10 @@
 - [ADDED] `ScopeGridRequest`, `ScopeResult`, `ScopeCell`, and `ScopeEffect` as the pre-registered
   contrast-grid contract; Stage A (`h5-core`) is the first builder. The run store kind is
   `scope-grid`, schema v3.
+
+## 2026-12-09 Phase 30 Validity Foundation
+
+- [ADDED] `bio.ValidationTarget` and embedded `validation_targets.csv` as the external-phenotype
+  contract. `GET /api/validation` serves the rows; the Validation tab renders them with observed
+  values marked `not measured` until a validation panel exists.
+- [ADDED] `ASSUMPTIONS.md` and `MODEL_CARD.md` as the assumption and unit-contract boundary.

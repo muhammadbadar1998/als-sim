@@ -1,9 +1,14 @@
-# Phase 28 to 32: Truth-Up, Rebaseline, Demo, and Scientific Validation Program
+# Phase 28 to 33: Truth-Up, Rebaseline, Demo, and Biological Validity Overhaul
 
 ## Status and baseline
 
-- **Reading order:** Phase 28 and Phase 28.9 are complete history. The active work is the
-  "Scientific validation program: Phases 29 to 32" section above the target files.
+- **Reading order:** Phase 28 and Phase 28.9 are complete history. Phase 29 is complete and its
+  evidence is in PR #33. The active work is the "Biological Assumptions, Data, and Validity
+  Overhaul" section at the end of this file. The old Phase 30 to 32 scientific grids are paused and
+  renumbered after the validity program.
+- **Update 2026-12-09:** Phase 29 found that STMN2 0.10 versus 0.80 changes track integrity only
+  from 0.976 to 0.985 and has no ATP effect. That is a structural assumption problem, not a
+  parameter problem. The validity overhaul is the next program.
 - **Update 2026-12-08T23:36Z:** `v0.2.0` is tagged and released. Demo readiness merged as PR #32
   (`a750b75`). The scientific program below is the next work.
 - **Update 2026-12-08T23:07Z:** PR #31 merged as `a78b396`. Phase 28 docs are on main.
@@ -222,6 +227,10 @@ Done when: `gh release view v0.2.0` shows the release and `gh repo view --json d
 shows the updated fields.
 
 ## Scientific validation program: Phases 29 to 32
+
+**Status 2026-12-09:** Phase 29 is complete (PR #33). Phase 30 to 32 below are paused and renumbered
+to Phase 34 and later. The active plan is the Biological Assumptions, Data, and Validity Overhaul at
+the end of this file.
 
 Phase 29 starts after `v0.2.0` and after the demo. Phases 30 to 32 are gated: each one starts only
 after the prior phase's decision log is committed, and each gets its own pre-registration commit
@@ -623,24 +632,29 @@ not keep a second copy here.
 
 ## Open questions with defaults
 
-1. Program staging: four phases, each with its own pre-registration. Default: yes.
-2. Phase 29 seed block: 801 to 864, 64 seeds. Default: yes, for the interaction MDE target.
-3. Phase 30A energy context: parking desert at 3000 um. Default: yes, because PCr is inert at the
-   15 um demand zone.
-4. Phase 30B density levels: 800, 1600, 2720. Default: yes, with a 2400 fallback if the 2720 arm
-   breaks the wall-time budget.
-5. Phase 31 confirmation: 128 seeds per arm and a 1.0 ATP MDE target. Default: yes.
-6. Extend `demoResultSample` to the three missing observables. Default: yes, required for the
-   ablation and calibration tables.
+1. Structural scope: change track integrity, STMN2 recovery, density, and fission/fusion in one
+   validity program. Default: yes, staged in Phases 31 and 32.
+2. STMN2 role: make recovery primary and keep the basal catastrophe effect weak. Default: yes,
+   because the baseline literature conflicts and the recovery phenotype is consistent.
+3. Density default: 2720 for 8 lanes and 2000 um, with a 2400 fallback if performance fails.
+   Default: yes.
+4. ATP units: keep model units and validate normalized behavior only. Default: yes.
+5. Old grids: pause Phase 30A to 32 until confirmation v6 exists. Default: yes.
+6. Recovery horizon: 600 s for the injury assay, separate from the 120 s transport runs. Default:
+   yes.
+7. Confirmation v6 seed block: new block starting at 2001, pre-registered before the run. Default:
+   yes.
 
 ## Merge order
 
 1. Phase 28 docs and rebaseline. Merged, `v0.2.0` tagged.
 2. Demo readiness. Merged as PR #32.
-3. Phase 29 H5 core scope. Merge, tag `v0.3.0`.
-4. Phase 30 falsification battery. Merge, tag `v0.3.1`.
-5. Phase 31 H1 threshold. Merge, tag `v0.4.0`.
-6. Phase 32 replication and calibration. Merge, tag `v0.4.1`.
+3. Phase 29 H5 core scope. Done, PR #33; tag `v0.3.0` after merge.
+4. Phase 30 validity foundation. Merge, tag `v0.3.1`.
+5. Phase 31 track integrity and STMN2 recovery. Merge, tag `v0.3.2`.
+6. Phase 32 density, fission/fusion, and units. Merge, tag `v0.3.3`.
+7. Phase 33 confirmation v6 and external validation. Merge, tag `v0.4.0`.
+8. Old Phase 34 grids resume after the validity program.
 
 ## Phase 28.9 Demo Readiness 2026-12-08
 
@@ -831,3 +845,224 @@ Done when: `gh release view v0.2.0` shows the release and the demo branch is mer
 - Engine, biology, or parameter changes.
 - New dashboard features beyond the demo copy and paired effect.
 - Clinical claims and patient data.
+
+## Biological Assumptions, Data, and Validity Overhaul (Phase 30 to 33, 2026-12-09)
+
+Status: new direction after Phase 29. This supersedes the old Phase 30 to 32 grid designs, which
+are paused and renumbered to Phase 34 and later. The H5 Phase 29 result is current only for the
+current model; any model change invalidates it and requires a new confirmation.
+
+### What Phase 29 exposed
+
+- STMN2 0.10 versus 0.80 changed mean track integrity only from 0.976 to 0.985 and did not change
+  distal ATP. The STMN2 axis is structurally weak.
+- The current `updateTracks` code applies catastrophe only when a bin load is at or above
+  `break_threshold`. Unloaded bins therefore never accumulate damage, and STMN2 loss is nearly
+  inert. This is a structural assumption, not a calibration miss.
+- The current law `kCat = track_catastrophe * (1 + 2 * (1 - stmn2))` treats STMN2 as a basal
+  catastrophe promoter. Recent work instead supports a recovery and resilience role: STMN2
+  depletion impairs microtubule recovery after nocodazole washout or local severing, while the
+  direction of basal microtubule stability is uncertain and may even increase polymerization.
+- Mitochondrial density is 0.50 per lane per 10 um against 1.7 +/- 0.4 published, a 0.29x
+  deviation.
+- Phase 29 held `mito_count` fixed at 800 while changing length, so density was 1.0 at 1000 um,
+  0.50 at 2000 um, and 0.33 at 3000 um. The observed length effect is confounded with density. It
+  cannot be interpreted as a pure length effect until density is held constant.
+- Fission and fusion attempts produce 430 to 485 fusion events per 120 s at 800 mitochondria,
+  far above published per-organelle frequencies.
+- ATP production is bookkeeping. Absolute ATP units are not comparable to measured concentration
+  or flux and must not be presented as such.
+
+### Fixed decisions
+
+1. **Change the model, not only the parameters.** Correct the track integrity structure, the
+   STMN2 role, the mitochondrial density default, and the fission/fusion event rates.
+2. **Separate basal and recovery phenotypes.** The model must distinguish baseline microtubule
+   stability from recovery after acute injury. H1 is tested under recovery, not only at baseline.
+3. **All prior claims become historical after the model change.** Re-run a new confirmation v6 on
+   new seeds. Do not carry v4 or Phase 29 claims forward.
+4. **Unit contract.** ATP remains a model unit. Claims use normalized ATP, survival, and relative
+   effects. No absolute concentration or clinical claim without a conversion backed by data.
+5. **Calibration and validation are separate.** Calibration uses seeds 1 to 10. Validation uses a
+   new held-out block. Confirmation v6 uses a later block. No tuning on validation or confirmation
+   seeds.
+6. **Dashboard-first parity.** Every new parameter, observable, and recovery preset is exposed in
+   the dashboard in the same phase.
+7. **Pause the old grids.** Phase 30A to 32 grids are frozen until the validity program passes and
+   confirmation v6 exists.
+
+### Phase 30: Validity foundation, no simulation-model change
+
+Deliverables:
+
+1. `ASSUMPTIONS.md`: one row per biological assumption with the parameter or mechanism, units,
+   evidence class, source, model role, validation target, sensitivity status, and whether the
+   assumption is structural or a proxy. This is the assumption register, not a new claim.
+2. Unit contract in `ASSUMPTIONS.md` and README: ATP is a model unit; diffusion and geometry units
+   are explicit; no absolute ATP concentration claim.
+3. `internal/bio/testdata/validation_targets.csv` with columns:
+   `id,phenotype,condition,metric,value,min,max,unit,source,doi,evidence_class,notes`.
+   The file is tracked and embedded with `//go:embed`; do not put it under the gitignored `data/`.
+4. `internal/bio/validation_targets.go` with typed targets, `//go:embed` of the CSV, and
+   `ValidationTargets()`.
+5. Validation tab data source: `GET /api/validation` returns the target rows. The table displays
+   phenotype, condition, target, unit, source, and status. Until a validation run exists, observed
+   cells show `not measured`, never a fabricated value.
+6. `MODEL_CARD.md`: intended use, scale, units, assumptions, validation status, limitations, and
+   data provenance. Link it from README and About.
+7. Tests that every target has a source, unit, range, and non-empty phenotype.
+8. Correct the Phase 29 wording in README, RESULTS, and BIO_CONTEXT: the length difference is
+   confounded with density because `mito_count` was fixed. Mark the length effect as provisional
+   until the constant-density rerun.
+
+Initial target rows:
+
+| Phenotype | Condition | Target | Source |
+|---|---|---|---|
+| Mitochondrial density | Healthy axon | 1.7 +/- 0.4 per lane per 10 um | Kang 2008 Cell 132:762-773 |
+| Motile fraction | Healthy | 38 +/- 16% | Kang 2008 |
+| Motile fraction | SNPH deletion or low anchor | 76 +/- 20% | Kang 2008 |
+| Motile velocity | Healthy | 0.5 +/- 0.4 um/s | Kang 2008 |
+| Fission/fusion event rate | Healthy | 0.02 to 0.1 events per mitochondrion per minute | Safiulina and Kaasik 2013; Twig 2008; Yu 2016 |
+| ATP diffusion | Model | 52 to 120 um^2/s | Vendelin 2008; de Graaf 2000 |
+| PCr diffusion | Model | about 640 um^2/s | de Graaf 2000 |
+| STMN2 depletion | TDP-43 or ASO | 50 to 85% mRNA reduction | Klim 2019; Melamed 2019 |
+| STMN2 recovery | After nocodazole or severing | Depletion slows recovery; baseline direction uncertain | PNAS 2025; bioRxiv 2026 (preprint); Nature Neurosci 2023 |
+
+The STMN2 baseline and recovery rows are directional targets. Do not invent a numerical
+half-time. The recovery target is relative: low STMN2 must recover more slowly than high STMN2 by
+a pre-declared margin, measured in the new recovery assay.
+
+### Phase 31: Track integrity and STMN2 structural correction
+
+Model changes:
+
+- Apply baseline integrity dynamics to every lane bin, not only loaded bins:
+  `integrity += dt * (repair * (1 - integrity) - catastrophe * integrity)`.
+- Keep basal catastrophe and basal repair weak and largely STMN2-independent, so STMN2 loss does
+  not collapse unloaded tracks by itself. The default `stmn2_catastrophe_gain` is 0 at baseline
+  and may rise only under injury or stress, never 2.0.
+- Make recovery repair strongly STMN2-dependent only below a recovery threshold:
+  `kRep = track_repair * (0.2 + 0.8 * stmn2)` when `integrity < recovery_integrity`, otherwise
+  `kRep = track_repair`. This separates baseline stability from recovery capacity.
+- Make breakage a consequence of low integrity plus load: a bin can break only when its integrity
+  is below a new `break_integrity` proxy and its load meets `break_threshold`. The break hazard
+  scales with `(1 - integrity) * (load / threshold)^2`.
+- Add an acute injury assay, not a new molecular species. Parameters:
+  `injury_time_s`, `injury_duration_s`, `injury_severity`, applied to a mid-axon segment.
+  The assay measures recovery half-time, residual integrity, and recovered fraction.
+- Add a `Nocodazole recovery` preset: low versus high STMN2, same injury, 600 s horizon. This is
+  the first test that can separate STMN2 recovery from basal stability.
+- Add an injury observable and CSV fields: `recovery_half_time_s`, `residual_integrity`,
+  `recovered_fraction`, and `mean_integrity`.
+- Add dashboard controls for the injury parameters and the recovery preset, with a recovery chart
+  and seed table. No CLI-only feature.
+
+Calibration and validation:
+
+- Calibration seeds 1 to 10. Validation seeds 1201 to 1260.
+- Directional acceptance: low STMN2 recovers more slowly than high STMN2 by at least 25% in
+  recovery half-time, and the injury produces a measurable integrity drop in both arms.
+- Baseline acceptance: no requirement that low STMN2 collapses baseline integrity, because the
+  published baseline evidence is conflicting.
+- If the recovery difference cannot be produced without collapsing baseline ATP, record that the
+  model cannot separate the two phenotypes and stop; do not tune to a hidden target.
+- Golden rebase is deliberate and recorded. Old fingerprints are retained in the ledger.
+
+### Phase 32: Density, organelle dynamics, and units
+
+- Set the default mitochondrial count to 2720 for 8 lanes and 2000 um, which is 1.7 per lane per
+  10 um. Add a validation test that computes density from `mito_count`, `lanes`, and `axon_length`.
+- When a run changes length, scale `mito_count` with length to hold density constant, or record
+  density as a separate factor. Do not repeat the Phase 29 confound. The length-scope rerun must
+  hold density at 1.7 per lane per 10 um at 1000, 2000, and 3000 um.
+- Keep 2720 as the default only if the performance gate passes. If it fails, use 2400 (1.5) and
+  record 1.5 as the highest tested density; do not silently lower the claim.
+- Re-calibrate docking, release, and demand stopping at the new density. The stationary and motile
+  fractions must stay within the Kang 2008 ranges.
+- Correct fission and fusion event rates to the published per-organelle range. Either lower the
+  attempt rates or reinterpret them as per-organelle hazards. Validate event counts per
+  mitochondrion per minute, not only event totals.
+- Re-calibrate size-dependent ATP output and the population cap after the rate change.
+- Keep ATP as a model unit. Add a unit contract test that no documented claim uses an absolute ATP
+  concentration.
+- Golden rebase is deliberate and recorded.
+
+### Phase 33: Recalibration, confirmation v6, and external validation
+
+- Calibration seeds 1 to 10. Validation seeds 1201 to 1260. Confirmation v6 uses a new block,
+  starting at 2001; the exact block is pre-registered before the run.
+- Re-run the H5 core scope and the H1 threshold discovery and confirmation under the corrected
+  model. Do not reuse the Phase 29 seeds or claims as confirmation.
+- Run the validation panel: density, motile fraction, velocity, fission/fusion rate, STMN2
+  recovery, ATP buffer behavior, and the phase map. Observed values come from a saved
+  validation-panel run and its CSV, never from hand-entered numbers.
+- Add a model comparison: corrected recovery model versus a no-recovery variant, docking on and
+  off, and breakage on and off. Report out-of-sample differences.
+- Update README, About, RESULTS, VALIDATION, METHODS, HYPOTHESES v6, CALIBRATION, BIO_CONTEXT, and
+  all six trackers. Old v1 to v4 and Phase 29 blocks stay historical.
+- Release as `v0.4.0` after merge. Resume the old Phase 34 grids only after this release.
+
+### Target files
+
+| Path | Phase | Change |
+|---|---|---|
+| `ASSUMPTIONS.md` | 30 | Assumption register and unit contract. |
+| `MODEL_CARD.md` | 30 | Intended use, scale, assumptions, validation status, limitations. |
+| `internal/bio/testdata/validation_targets.csv` | 30 | Published phenotypes, ranges, sources, units, embedded. |
+| `internal/bio/validation_targets.go`, `validation_targets_test.go` | 30 | Typed targets and tests. |
+| `internal/dashboard/api.go`, `server.go` | 30 | `GET /api/validation`, target rows. |
+| `internal/dashboard/web/index.html`, `app.js` | 30, 31, 33 | Validation target table, injury controls, recovery chart. |
+| `internal/bio/params.go`, `calibration.go` | 31, 32 | Injury, recovery, density, fission/fusion, unit metadata. |
+| `internal/bio/step.go`, `module.go` | 31, 32 | Track integrity dynamics, injury window, density, event rates, observables. |
+| `internal/engine/state.go` | 31 | Injury and recovery state, no per-entity pointers. |
+| `scripts/dashboard_smoke.sh`, `dashboard_uat.cjs` | 30, 31, 33 | Validation and recovery coverage. |
+| `scripts/validation_check.sh`, `Makefile` | 33 | Fixed validation panel and observed-vs-target report. |
+| `README.md`, `RESULTS.md`, `VALIDATION.md`, `METHODS.md`, `HYPOTHESES.md`, `CALIBRATION.md`, `.kilo/BIO_CONTEXT.md` | 30 to 33 | Assumption and target record, recovery methods, v6 claims. |
+| `internal/version/version.go`, `Makefile` | 33 | Bump to 0.4.0. |
+
+### Verification ledger
+
+| Deliverable | Command | Expected | Observed |
+|---|---|---|---|
+| Assumption register | `rg -n "TODO|TBD" ASSUMPTIONS.md` | no placeholders | no hits |
+| Target schema | `go test ./internal/bio -run TestValidationTargets` | every target has source and unit | pass |
+| Density | `go test ./internal/bio -run TestDefaultDensity` | 1.7 +/- 0.4 per lane per 10 um | TODO Phase 32 |
+| Recovery direction | `go test ./internal/bio -run TestSTMN2Recovery` | low STMN2 slower than high | TODO Phase 31 |
+| Fission/fusion rate | `go test ./internal/bio -run TestFissionFusionRate` | within published per-organelle range | TODO Phase 32 |
+| Determinism | `go test ./internal/engine -run TestDeterminism` | identical signatures | pass |
+| Golden | `bash scripts/golden_check.sh` | deliberate rebase only | `ok` |
+| Full gate | `bash scripts/verify.sh` | `verify: ok` | `verify: ok` |
+| Smoke | `bash scripts/dashboard_smoke.sh` | `dashboard smoke: ok` | `dashboard smoke: ok` |
+| UAT | `bash scripts/dashboard_uat.sh` | `dashboard uat: ok` | `dashboard uat: ok` |
+| Validation panel | `make validation` | observed vs target table | TODO Phase 33 |
+| Confirmation v6 | pre-registered job | new seeds, decision log | TODO Phase 33 |
+| Phase 30 release | `gh release view v0.3.1` | release with target table | TODO after merge |
+| Release | `gh release view v0.4.0` | release with validity report | TODO Phase 33 |
+
+### Risks and stop conditions
+
+- **The model changes.** Every prior numerical claim becomes historical. Re-confirm v6; do not
+  cherry-pick old seeds.
+- **Baseline STMN2 evidence conflicts.** Do not force a basal integrity difference. The recovery
+  phenotype is the primary target.
+- **Density confound.** Phase 29 changed length with fixed `mito_count`, so the length effect is
+  confounded with density. Do not report a pure length effect until the constant-density rerun.
+- **Density hurts performance.** Use 2400 only if 2720 fails the wall-time gate, and record 1.5 as
+  the tested density.
+- **Fission/fusion recalibration destabilizes ATP.** Recalibrate size-dependent output; do not
+  keep the old ATP calibration by hiding the rate change.
+- **Absolute ATP temptation.** Keep model units; do not claim measured concentration.
+- **Golden rebase without a model change.** Stop. Golden changes only with a recorded structural
+  change.
+- **A target cannot be met.** Record the model limitation and downgrade the claim; do not invent a
+  target or tune on validation seeds.
+
+### Out of scope
+
+- Absolute ATP concentration or flux validation.
+- Clinical outcomes and patient data.
+- Per-cargo SNPH heterogeneity and spatial docking gradients.
+- New molecular species beyond STMN2-driven recovery, track integrity, density, and fission/fusion
+  event rates.
+- The old Phase 30A to 32 grids. They resume after confirmation v6 as Phase 34 and later.

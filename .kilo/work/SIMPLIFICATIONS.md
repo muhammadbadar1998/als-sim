@@ -87,3 +87,9 @@
 - [DONE] One reusable scope-grid contract covers the Stage A builder, effects, MDEs, decisions,
   CSV, and Markdown. Later stages add a builder, not a second reporting path.
 - [DONE] No new runtime state; the experiment uses the existing demo job runner and saved-run store.
+
+## 2026-12-09 Phase 30 Validity Foundation
+
+- [DONE] One embedded target table serves the API and UI. No duplicate target list in JavaScript.
+- [DONE] Observed values are omitted until a validation run exists, rather than adding placeholder
+  numbers.
