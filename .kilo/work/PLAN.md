@@ -570,3 +570,5 @@ Verification ledger:
 - [DONE] Phase 29 density confound corrected in README, RESULTS, and BIO_CONTEXT.
 - [OBSERVED] Target tests, API tests, verify, smoke, and UAT green.
 - [OPEN] Commit, Draft PR, `v0.3.1` release. Phase 31 is next.
+- [DONE] Committed `87961d6` and `d1e2450`, Draft PR #34:
+  https://github.com/muhammadbadar1998/als-sim/pull/34. CI green. `v0.3.1` release follows merge.

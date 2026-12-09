@@ -734,3 +734,7 @@ Tier: T2 execution on the existing T3 design.
 - [OBSERVED] `go test ./internal/bio ./internal/dashboard` targeted tests pass; `verify: ok`;
   `dashboard smoke: ok`; `dashboard uat: ok`.
 - [OPEN] Commit, push, Draft PR, `v0.3.1` release. Phase 31 structural correction remains next.
+- [DONE] Committed `87961d6` and `d1e2450`; Draft PR #34:
+  https://github.com/muhammadbadar1998/als-sim/pull/34. CI green (verify 2m5s and 2m38s,
+  GitGuardian pass). `v0.3.1` release follows merge. Also fixed the confirmation job test flake by
+  waiting for the saved run before temp-dir cleanup.
