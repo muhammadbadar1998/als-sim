@@ -118,6 +118,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/sweep/{id}/runs.csv", s.handleSweepRunsCSV)
 	s.mux.HandleFunc("POST /api/sweep/{id}/cancel", s.handleSweepCancel)
 	s.mux.HandleFunc("GET /api/calibration", s.handleCalibration)
+	s.mux.HandleFunc("GET /api/validation", s.handleValidationTargets)
 	s.mux.HandleFunc("GET /api/runs", s.handleRunsList)
 	s.mux.HandleFunc("GET /api/runs/{id}", s.handleRunGet)
 	s.mux.HandleFunc("GET /api/runs/{id}/runs.csv", s.handleRunCSV)

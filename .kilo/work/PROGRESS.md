@@ -720,3 +720,21 @@ Tier: T2 execution on the existing T3 design.
 - [DONE] Committed `86a9da6`, pushed, Draft PR #33:
   https://github.com/muhammadbadar1998/als-sim/pull/33. CI green (verify 1m54s and 2m44s,
   GitGuardian pass). `v0.3.0` release follows merge.
+
+## Phase 30 Validity Foundation 2026-12-09
+
+- [DONE] `v0.3.0` tagged and released after PR #33 merged. Branch
+  `feat/phase30-validity-foundation` from `ef676aa`.
+- [DONE] Added `ASSUMPTIONS.md`, `MODEL_CARD.md`, and
+  `internal/bio/testdata/validation_targets.csv` with 9 published or directional targets.
+- [DONE] Added typed `bio.ValidationTargets()` with embedded CSV, `GET /api/validation`, and the
+  Validation tab target table. Observed values show `not measured` until a validation panel exists.
+- [DONE] Corrected the Phase 29 density confound in README, RESULTS, and BIO_CONTEXT: fixed
+  `mito_count` made density 1.0 at 1000 um, 0.50 at 2000 um, and 0.33 at 3000 um.
+- [OBSERVED] `go test ./internal/bio ./internal/dashboard` targeted tests pass; `verify: ok`;
+  `dashboard smoke: ok`; `dashboard uat: ok`.
+- [OPEN] Commit, push, Draft PR, `v0.3.1` release. Phase 31 structural correction remains next.
+- [DONE] Committed `87961d6` and `d1e2450`; Draft PR #34:
+  https://github.com/muhammadbadar1998/als-sim/pull/34. CI green (verify 2m5s and 2m38s,
+  GitGuardian pass). `v0.3.1` release follows merge. Also fixed the confirmation job test flake by
+  waiting for the saved run before temp-dir cleanup.

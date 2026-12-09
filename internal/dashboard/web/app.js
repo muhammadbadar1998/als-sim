@@ -22,6 +22,8 @@ const state = {
   pairedEffects: [],
   calibration: [],
   calibrationError: '',
+  validationTargets: [],
+  validationTargetsError: '',
   runs: { list: [], selected: null },
   eda: {
     id: null,
@@ -2216,9 +2218,77 @@ function renderCalibration() {
   }
 }
 
+async function loadValidationTargets() {
+  try {
+    const data = await getJSON('/api/validation');
+    state.validationTargets = data.targets || [];
+    state.validationTargetsError = '';
+    renderValidationTargets();
+  } catch (e) {
+    state.validationTargets = [];
+    state.validationTargetsError = e.message;
+    renderValidationTargets();
+  }
+}
+
+function validationTargetText(t) {
+  if (t.has_value && t.has_range) return fix(t.value, 2) + ' (' + fix(t.min, 2) + ' to ' + fix(t.max, 2) + ')';
+  if (t.has_value) return fix(t.value, 2);
+  if (t.has_range) return fix(t.min, 2) + ' to ' + fix(t.max, 2);
+  return 'directional';
+}
+
+function renderValidationTargets() {
+  const body = $('validation-targets-body');
+  if (!body) return;
+  body.textContent = '';
+  if (state.validationTargetsError) {
+    setStatus('validation-targets-state', 'Validation targets unavailable: ' + state.validationTargetsError, 'error');
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 7;
+    td.className = 'hint';
+    td.textContent = 'Validation targets unavailable.';
+    tr.appendChild(td);
+    body.appendChild(tr);
+    return;
+  }
+  if (!state.validationTargets.length) {
+    setStatus('validation-targets-state', 'Loading validation targets', null);
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 7;
+    td.className = 'hint';
+    td.textContent = 'No validation targets loaded.';
+    tr.appendChild(td);
+    body.appendChild(tr);
+    return;
+  }
+  setStatus('validation-targets-state', state.validationTargets.length + ' external targets. Observed values are not measured until the validation panel runs.', null);
+  for (const t of state.validationTargets) {
+    const tr = document.createElement('tr');
+    for (const value of [t.phenotype, t.condition, validationTargetText(t), t.unit, t.evidence_class, t.source]) {
+      const td = document.createElement('td');
+      td.textContent = value || '-';
+      if (value === t.source) td.className = 'hint';
+      tr.appendChild(td);
+    }
+    const observed = document.createElement('td');
+    observed.className = 'cal-unknown';
+    observed.textContent = 'not measured';
+    tr.appendChild(observed);
+    body.appendChild(tr);
+  }
+}
+
 async function loadValidation() {
   if (state.specs.length === 0 || Object.keys(state.values).length === 0) {
     await loadParams();
+  }
+  if (!state.validationTargets.length && !state.validationTargetsError) {
+    await loadValidationTargets();
+  } else {
+    renderValidationTargets();
   }
   if (state.calibration.length === 0 && !state.calibrationError) {
     await loadCalibration();
@@ -2230,6 +2300,7 @@ async function loadValidation() {
 
 async function refreshValidation() {
   await loadParams();
+  await loadValidationTargets();
   await loadCalibration();
   renderRepro();
 }

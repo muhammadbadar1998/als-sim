@@ -820,3 +820,21 @@ func TestSweepManagerLogs(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 }
+
+func TestValidationTargetsAPI(t *testing.T) {
+	ts := newTestServer(t)
+	var out struct {
+		Targets []bio.ValidationTarget `json:"targets"`
+	}
+	if code := getJSON(t, ts.Client(), ts.URL+"/api/validation", &out); code != http.StatusOK {
+		t.Fatalf("validation targets status: %d", code)
+	}
+	if len(out.Targets) < 9 {
+		t.Fatalf("validation targets: %d", len(out.Targets))
+	}
+	for _, target := range out.Targets {
+		if target.ID == "" || target.Phenotype == "" || target.Unit == "" || target.Source == "" {
+			t.Fatalf("incomplete validation target: %+v", target)
+		}
+	}
+}

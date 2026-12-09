@@ -459,6 +459,19 @@ func (s *Server) handleCalibration(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"entries": entries})
 }
 
+func (s *Server) handleValidationTargets(w http.ResponseWriter, r *http.Request) {
+	targets, err := bio.ValidationTargets()
+	if err != nil {
+		s.log.Warn("validation targets failed", "component", "dashboard", "event", "validation_targets_error",
+			"request_id", logging.RequestID(r.Context()), "err", err)
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	s.log.Info("validation targets read", "component", "dashboard", "event", "validation_targets_read",
+		"request_id", logging.RequestID(r.Context()), "targets", len(targets))
+	writeJSON(w, http.StatusOK, map[string]any{"targets": targets})
+}
+
 func (s *Server) runStore(w http.ResponseWriter) (*RunStore, bool) {
 	if s.runs == nil {
 		writeError(w, http.StatusServiceUnavailable, errors.New("run store unavailable"))
