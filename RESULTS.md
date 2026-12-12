@@ -540,3 +540,32 @@ What v6 shows:
 3. **H3 is supported** in the ALS-like shuttle grid (`+0.169` ATP, `[+0.117, +0.221]`); **H2** shows
    a clear `3000 um` rescue (`+1.063` ATP) while `2000 um` (`+0.292` ATP) stays within the `n = 10`
    F2 MDE (`0.459`).
+
+## Post-v6 Mechanistic Findings & Literature Validation (2026-12-12)
+
+Post-overhaul (`v6`) experiments using `./bin/als-sim` identified and statistically confirmed two quantitative mechanistic predictions regarding `SNPH` modulation and `STMN2` epistasis.
+
+### 1. Inverted-U ("Goldilocks") `SNPH` Therapeutic Window
+
+- **Exploratory 10-step `SNPH` sweep** (`0.02..0.92`, `n = 15`, `120 s`, `mito = 800`): distal NMJ ATP peaked at `SNPH = 0.22` (`15.112 mM` at `STMN2 = 0.10`; `17.338 mM` at `STMN2 = 0.80`) compared with near-complete `SNPH` ablation at `SNPH = 0.02` (`13.093 mM` and `12.610 mM`, respectively).
+- **Paired confirmatory test** (`n = 60` common seeds across 3x20 batches with `-seed 4001`, `4002`, `4003`; `120 s`, `mito = 800`, comparing `SNPH = 0.22` minus `SNPH = 0.02`):
+  - `STMN2 = 0.10`: `mean(0.22) = 15.676 mM` vs `mean(0.02) = 11.701 mM`; paired `diff = +3.975 mM`, `SD = 5.995`, `t = 5.14`, `95% CI = [+2.426, +5.524]`, positive in `44/60` seeds.
+  - `STMN2 = 0.80`: `mean(0.22) = 17.742 mM` vs `mean(0.02) = 13.918 mM`; paired `diff = +3.824 mM`, `SD = 5.780`, `t = 5.12`, `95% CI = [+2.331, +5.318]`, positive in `41/60` seeds.
+- **Mechanism:** High `SNPH` (`>= 0.80`) traps mitochondria in proximal/mid-axon gridlock, whereas near-zero `SNPH` (`0.02`) causes retrograde dynein washout and loss of distal synaptic retention; partial anchoring (`~0.22`) balances mobility with distal NMJ dwell time.
+
+### 2. "Honeymoon-then-Erosion" Temporal Epistasis (`Dual rescue` vs `SNPH release`)
+
+- **Trajectory progression** (`n = 8` at `120 s`, `300 s`, `600 s`; `n = 5` at `burn-in = 600 s + 300 s = 900 s`): `stmn2-loss-snph-release` peaked transiently at `300 s` (`21.676 mM`), then eroded (`12.737 mM` at `600 s`, `9.506 mM` at `900 s`) as `track_integrity` declined (`0.929 -> 0.840 -> 0.728 -> 0.672`) and `true_jam_fraction` rose (`0.197 -> 0.480 -> 0.656 -> 0.697`). Over the same `900 s` horizon, `dual-rescue` preserved `track_integrity = 0.976` and `22.576 mM` ATP.
+- **Paired confirmatory chronic test** (`n = 15` seeds `5001-5015`, `burn-in = 600 s + duration = 300 s`):
+  - `Dual rescue`: `ATP = 23.190 mM`, `track_integrity = 0.977`, `true_jam_fraction = 0.203`.
+  - `SNPH release`: `ATP = 10.887 mM`, `track_integrity = 0.666`, `true_jam_fraction = 0.716`.
+  - Paired (`Dual rescue - SNPH release`): `diff = +12.303 mM`, `SD = 5.954`, `t = 8.00`, `95% CI = [+9.006, +15.601]`, positive in `14/15` seeds.
+
+### 3. Primary Literature Grounding & Calibration Scope
+
+- **Established biology:**
+  - **Kang et al., *Cell* (2008)** (*"Docking of axonal mitochondria by syntaphilin controls their mobility and affects short-term facilitation"*): established `SNPH` as the outer-membrane microtubule docking anchor maintaining stationary mitochondrial pools at presynaptic boutons for local energy and Ca2+ buffering, and showed `snph` deletion disrupts stationary synaptic retention.
+  - **Zhu & Sheng, *J. Biol. Chem.* (2011)**, 286(26):23432-23440 (DOI `10.1074/jbc.M111.237818`, PMID `21518771`): crossing `SOD1^G93A` mice with `snph-/-` doubled axonal mitochondrial mobility **but failed to delay ALS onset, prevent motor neuron loss, or extend lifespan** — consistent with our model prediction that complete `SNPH` ablation (`0.02`) sacrifices distal retention and fails when underlying cytoskeletal pathology persists.
+  - **Klim et al., *Nature Neuroscience* (2019)**: established that nuclear TDP-43 loss in ALS causes cryptic-exon splicing depletion of `STMN2`, impairing microtubule dynamics, axonal maintenance, and NMJ survival, and that restoring `STMN2` rescues axonal maintenance.
+- **Novel model predictions:** While prior literature discusses `snph-/-` qualitatively and `STMN2 + SNPH` conceptually, it does not quantify either (a) a non-monotonic **inverted-U `SNPH` therapeutic window** (`~0.22` optimal between gridlock and retrograde washout) or (b) **acute-vs-chronic temporal epistasis inversion** where an early `SNPH`-release ATP surge (`300 s`) masks progressive `STMN2`-loss track erosion and `71.6%` active jamming by `900 s`.
+- **Calibration caveat:** On current default parameters, the `Calibration` scorecard passes `5/9` targets (`motile_fraction_healthy`, `motile_fraction_snph_low`, `velocity_healthy`, `stmn2_depletion`, `stmn2_recovery`) with `4` known deviations (`density_healthy`: `0.500` vs `[1.3, 2.1]`; `fission_fusion_rate`: `0.568` vs `[0.02, 0.1]`; `atp_diffusion`: `125` vs `[52, 120]`; `pcr_diffusion`: `250` vs `640`).
