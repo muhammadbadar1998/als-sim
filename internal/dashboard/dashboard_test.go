@@ -838,3 +838,16 @@ func TestValidationTargetsAPI(t *testing.T) {
 		}
 	}
 }
+
+func TestStateViewIncludesSpatialProfile(t *testing.T) {
+	ts := newTestServer(t)
+	var out struct {
+		Profile engine.SpatialProfile `json:"profile"`
+	}
+	if code := getJSON(t, ts.Client(), ts.URL+"/api/state", &out); code != http.StatusOK {
+		t.Fatalf("state status: %d", code)
+	}
+	if out.Profile.Bins <= 0 || len(out.Profile.ATP) != out.Profile.Bins {
+		t.Fatalf("missing or mismatched spatial profile: bins=%d len=%d", out.Profile.Bins, len(out.Profile.ATP))
+	}
+}

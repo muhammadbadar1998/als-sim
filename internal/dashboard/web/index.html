@@ -110,40 +110,64 @@
         <p class="hint model-note">Model observation, not validated biology. Verdict: distal ATP at or above 1.50 and NMJ health at or above 0.50.</p>
       </section>
 
-      <div class="stat-row">
+      <div class="stat-row kpi-primary">
         <article class="stat survival" id="survival"><span class="stat-label" id="survival-label">NMJ status</span><span class="stat-value mono" id="survival-text">Checking</span></article>
         <article class="stat"><span class="stat-label">Distal NMJ ATP</span><span class="stat-value mono" id="stat-atp">0.000</span></article>
         <article class="stat"><span class="stat-label">NMJ health</span><span class="stat-value mono" id="stat-nmj">0.000</span></article>
-        <article class="stat"><span class="stat-label">Dying back</span><span class="stat-value mono" id="stat-db">0.000</span></article>
-        <article class="stat"><span class="stat-label">Mean track integrity</span><span class="stat-value mono" id="stat-int">0.000</span></article>
-        <article class="stat"><span class="stat-label">Jam density</span><span class="stat-value mono" id="stat-jam">0.000</span></article>
         <article class="stat"><span class="stat-label">True jam fraction</span><span class="stat-value mono" id="stat-truejam">0.000</span></article>
         <article class="stat"><span class="stat-label">Stationary fraction</span><span class="stat-value mono" id="stat-stationary">0.000</span></article>
-        <article class="stat"><span class="stat-label">Mean mito health</span><span class="stat-value mono" id="stat-mh">0.000</span></article>
-        <article class="stat"><span class="stat-label">Motor attach</span><span class="stat-value mono" id="stat-attach">0%</span></article>
-        <article class="stat"><span class="stat-label">Motor ATP</span><span class="stat-value mono" id="stat-motoratp">0.000</span></article>
-        <article class="stat"><span class="stat-label">Mean stress</span><span class="stat-value mono" id="stat-stress">0.000</span></article>
-        <article class="stat"><span class="stat-label">Mean size</span><span class="stat-value mono" id="stat-size">1.000</span></article>
-        <article class="stat"><span class="stat-label">Demand-stopped</span><span class="stat-value mono" id="stat-demand">0</span></article>
-        <article class="stat"><span class="stat-label">Glycolysis ATP</span><span class="stat-value mono" id="stat-glycolysis">0.000</span></article>
-        <article class="stat"><span class="stat-label">Mean lactate</span><span class="stat-value mono" id="stat-lactate">0.000</span></article>
-        <article class="stat"><span class="stat-label">Fusion events</span><span class="stat-value mono" id="stat-fused">0</span></article>
-        <article class="stat"><span class="stat-label">Fission events</span><span class="stat-value mono" id="stat-fissioned">0</span></article>
-        <article class="stat"><span class="stat-label">Track breaks</span><span class="stat-value mono" id="stat-breaks">0</span></article>
-        <article class="stat"><span class="stat-label">Distal activity</span><span class="stat-value mono" id="stat-activity">0</span></article>
-        <article class="stat"><span class="stat-label">Docked mitochondria</span><span class="stat-value mono" id="stat-docked">0</span></article>
-        <article class="stat"><span class="stat-label">Mitochondria</span><span class="stat-value mono" id="stat-count">0</span></article>
+        <article class="stat"><span class="stat-label">Mean track integrity</span><span class="stat-value mono" id="stat-int">0.000</span></article>
       </div>
+
+      <details class="panel telemetry-drawer" open>
+        <summary>Mechanism telemetry</summary>
+        <div class="stat-row kpi-secondary">
+          <article class="stat"><span class="stat-label">Dying back</span><span class="stat-value mono" id="stat-db">0.000</span></article>
+          <article class="stat"><span class="stat-label">Jam density</span><span class="stat-value mono" id="stat-jam">0.000</span></article>
+          <article class="stat"><span class="stat-label">Mean mito health</span><span class="stat-value mono" id="stat-mh">0.000</span></article>
+          <article class="stat"><span class="stat-label">Motor attach</span><span class="stat-value mono" id="stat-attach">0%</span></article>
+          <article class="stat"><span class="stat-label">Motor ATP</span><span class="stat-value mono" id="stat-motoratp">0.000</span></article>
+          <article class="stat"><span class="stat-label">Mean stress</span><span class="stat-value mono" id="stat-stress">0.000</span></article>
+          <article class="stat"><span class="stat-label">Mean size</span><span class="stat-value mono" id="stat-size">1.000</span></article>
+          <article class="stat"><span class="stat-label">Demand-stopped</span><span class="stat-value mono" id="stat-demand">0</span></article>
+          <article class="stat"><span class="stat-label">Glycolysis ATP</span><span class="stat-value mono" id="stat-glycolysis">0.000</span></article>
+          <article class="stat"><span class="stat-label">Mean lactate</span><span class="stat-value mono" id="stat-lactate">0.000</span></article>
+          <article class="stat"><span class="stat-label">Fusion events</span><span class="stat-value mono" id="stat-fused">0</span></article>
+          <article class="stat"><span class="stat-label">Fission events</span><span class="stat-value mono" id="stat-fissioned">0</span></article>
+          <article class="stat"><span class="stat-label">Track breaks</span><span class="stat-value mono" id="stat-breaks">0</span></article>
+          <article class="stat"><span class="stat-label">Distal activity</span><span class="stat-value mono" id="stat-activity">0</span></article>
+          <article class="stat"><span class="stat-label">Docked mitochondria</span><span class="stat-value mono" id="stat-docked">0</span></article>
+          <article class="stat"><span class="stat-label">Mitochondria</span><span class="stat-value mono" id="stat-count">0</span></article>
+        </div>
+      </details>
+
+      <section class="panel quick-controls" id="live-quick-controls" aria-label="Live parameter quick controls">
+        <div class="panel-head">
+          <h2>Quick controls</h2>
+          <span class="hint">Adjust live engine parameters during playback.</span>
+        </div>
+        <div class="quick-grid">
+          <label class="quick-item" for="qc-stmn2"><span>STMN2 <strong class="mono" id="qc-stmn2-val">0.35</strong></span><input id="qc-stmn2" data-qc="stmn2" type="range" min="0" max="1" step="0.01" value="0.35"></label>
+          <label class="quick-item" for="qc-snph-anchor"><span>SNPH anchor <strong class="mono" id="qc-snph-anchor-val">0.62</strong></span><input id="qc-snph-anchor" data-qc="snph_anchor" type="range" min="0" max="1" step="0.01" value="0.62"></label>
+          <label class="quick-item" for="qc-snph-release"><span>SNPH release <strong class="mono" id="qc-snph-release-val">0.15</strong></span><input id="qc-snph-release" data-qc="snph_release" type="range" min="0" max="1" step="0.01" value="0.15"></label>
+          <label class="quick-item" for="qc-pcr-shuttle"><span>PCr shuttle <strong class="mono" id="qc-pcr-shuttle-val">0.0</strong></span><input id="qc-pcr-shuttle" data-qc="pcr_shuttle" type="range" min="0" max="10" step="0.1" value="0"></label>
+          <label class="quick-item" for="qc-glycolysis"><span>Glycolysis <strong class="mono" id="qc-glycolysis-val">0.0</strong></span><input id="qc-glycolysis" data-qc="glycolysis_rate" type="range" min="0" max="20" step="0.1" value="0"></label>
+        </div>
+      </section>
 
       <div class="grid two">
         <figure class="panel">
-          <figcaption>Axon lanes and cargo <span class="hint">x: axon position (um), y: time (s). Track integrity shades, cargo state overlays.</span></figcaption>
+          <figcaption>Axon lanes and cargo <span class="hint">x: axon position (um), y: lane. Track integrity shades, cargo state overlays.</span></figcaption>
           <canvas id="axon" width="1000" height="160" aria-label="Current axon frame by lane and bin"></canvas>
           <div class="legend">
             <span><i class="swatch s-anterograde"></i>Anterograde</span>
+            <span><i class="swatch s-retrograde"></i>Retrograde</span>
+            <span><i class="swatch s-demand"></i>Demand</span>
             <span><i class="swatch s-anchored"></i>Anchored</span>
             <span><i class="swatch s-jammed"></i>Jammed</span>
+            <span><i class="swatch s-broken"></i>Broken track</span>
           </div>
+          <p class="hint mono inspect-line" id="axon-inspect">Hover axon or spatial profile to inspect local fields.</p>
         </figure>
         <figure class="panel">
           <figcaption>Kymograph <span class="hint">x position, y time, newest at the bottom</span></figcaption>
@@ -151,15 +175,37 @@
         </figure>
       </div>
 
+      <figure class="panel">
+        <figcaption class="panel-head">
+          <span>Spatial profiles along axon <span class="hint">ATP (mM), PCr (mM), stress (a.u.), and broken track share</span></span>
+          <span class="profile-toggles">
+            <label><input id="prof-atp" type="checkbox" checked> ATP</label>
+            <label><input id="prof-pcr" type="checkbox" checked> PCr</label>
+            <label><input id="prof-stress" type="checkbox" checked> Stress</label>
+            <label><input id="prof-broken" type="checkbox" checked> Broken</label>
+          </span>
+        </figcaption>
+        <canvas id="spatial-profile" width="1000" height="140" aria-label="Spatial ATP, PCr, stress, and broken track profiles along axon"></canvas>
+      </figure>
+
       <div class="panel">
         <div class="panel-head"><span>Recorded frames</span><span id="scrub-label" class="hint">following live</span></div>
         <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Scrub recorded frames" disabled>
       </div>
 
-      <div class="grid three">
-        <figure class="panel"><figcaption>Distal NMJ ATP</figcaption><canvas id="chart-atp" width="360" height="110" aria-label="Distal NMJ ATP over samples"></canvas></figure>
-        <figure class="panel"><figcaption>Mean track integrity</figcaption><canvas id="chart-int" width="360" height="110" aria-label="Mean track integrity over samples"></canvas></figure>
-        <figure class="panel"><figcaption>Jam density</figcaption><canvas id="chart-jam" width="360" height="110" aria-label="Jam density over samples"></canvas></figure>
+      <div class="panel trace-toolbar">
+        <div class="panel-head">
+          <span>Time-series telemetry</span>
+          <div class="btnrow">
+            <button id="btn-pin-trace" class="btn" type="button">Pin baseline trace</button>
+            <button id="btn-clear-trace" class="btn" type="button" hidden>Clear pinned trace</button>
+          </div>
+        </div>
+        <div class="grid three">
+          <figure class="panel"><figcaption>Distal NMJ ATP</figcaption><canvas id="chart-atp" width="360" height="110" aria-label="Distal NMJ ATP over samples"></canvas></figure>
+          <figure class="panel"><figcaption>Mean track integrity</figcaption><canvas id="chart-int" width="360" height="110" aria-label="Mean track integrity over samples"></canvas></figure>
+          <figure class="panel"><figcaption>Jam density</figcaption><canvas id="chart-jam" width="360" height="110" aria-label="Jam density over samples"></canvas></figure>
+        </div>
       </div>
     </section>
 
@@ -212,6 +258,7 @@
           <figure class="heatwrap">
             <canvas id="heatmap" width="520" height="420" aria-label="Phase diagram of distal NMJ ATP across STMN2 and SNPH"></canvas>
             <div class="heat-legend"><span id="heat-left">Starving</span><span class="legend-bar" aria-hidden="true"></span><span id="heat-right">Survives</span><span class="hint" id="heat-threshold-label">threshold 1.50 ATP</span></div>
+            <p class="hint mono inspect-line" id="heat-inspect">Hover a cell for values. Click a cell to load into Live simulation.</p>
           </figure>
           <details class="heat-data">
             <summary>View phase map data</summary>
