@@ -64,7 +64,8 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     check(await page.evaluate(() => document.activeElement === document.getElementById('btn-demo-start')), 'demo start not focusable');
     await page.screenshot({ path: path.join(artifacts, 'live.png'), fullPage: true });
 
-    await page.getByRole('tab', { name: 'Config and sweep' }).click();
+    check((await page.locator('.tab').count()) === 5, 'expected 5 workspace tabs');
+    await page.getByRole('tab', { name: 'Parameters & Calibration' }).click();
     await page.waitForSelector('#preset-select option', { state: 'attached' });
     const presetCount = await page.locator('#preset-select option').count();
     check(presetCount >= 7, 'preset options ' + presetCount);
@@ -76,8 +77,15 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     check(((await page.locator('#params-state').textContent()) || '').includes('Preset applied'), 'preset apply status');
     const paramCount = await page.locator('.param-input').count();
     check(paramCount >= 21, 'param inputs ' + paramCount);
+    await page.waitForFunction(() => document.querySelectorAll('.ev-badge').length > 0, null, { timeout: 10000 }).catch(() => {});
+    check((await page.locator('.ev-badge').count()) > 0, 'evidence badges missing on parameter rows');
+    await page.fill('#param-search', 'stmn2');
+    const filteredParams = await page.locator('.param-row').count();
+    check(filteredParams >= 1 && filteredParams < paramCount, 'param search filter failed: ' + filteredParams + ' vs ' + paramCount);
+    await page.fill('#param-search', '');
+    check((await page.locator('.param-input').count()) === paramCount, 'clearing param search did not restore params');
 
-    await page.getByRole('tab', { name: 'Live simulation' }).click();
+    await page.getByRole('tab', { name: 'Live Lab' }).click();
     const survival = (await page.locator('#survival-text').textContent()) || '';
     check(/Survives|Starving/.test(survival), 'survival status missing');
     const demoButtons = await page.locator('[data-demo]').count();
@@ -194,7 +202,7 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     await page.screenshot({ path: path.join(artifacts, 'phase-survival.png'), fullPage: true });
     await page.locator('[data-heat-mode="mean"]').click();
 
-    await page.getByRole('tab', { name: 'Validation' }).click();
+    await page.getByRole('tab', { name: 'Parameters & Calibration' }).click();
     await page.waitForFunction(() => document.querySelectorAll('#validation-targets-body tr').length >= 9, null, { timeout: 15000 }).catch(() => {});
     const targetRows = await page.locator('#validation-targets-body tr').count();
     check(targetRows >= 9, 'validation target rows ' + targetRows);
@@ -224,7 +232,7 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     check(report.suggestedFilename() === 'als-validation.md', 'validation report filename: ' + report.suggestedFilename());
     await page.screenshot({ path: path.join(artifacts, 'validation.png'), fullPage: true });
 
-    await page.getByRole('tab', { name: 'Runs' }).click();
+    await page.getByRole('tab', { name: 'Runs & Reproducibility' }).click();
     let runRows = 0;
     for (let i = 0; i < 60 && runRows < 2; i++) {
       runRows = await page.locator('#runs-body tr').count();
@@ -248,11 +256,11 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     const useState = (await page.locator('#run-detail-state').textContent()) || '';
     check(/Loaded .* into Validation/.test(useState), 'use in validation status');
     check((await page.locator('#repro-body tr').count()) === 4, 'stored run not loaded into validation');
-    await page.getByRole('tab', { name: 'Runs' }).click();
+    await page.getByRole('tab', { name: 'Runs & Reproducibility' }).click();
     await page.locator('#btn-run-replay').click();
     await page.waitForFunction(() => document.getElementById('demo-state')?.textContent?.includes('Key comparison complete'), null, { timeout: 180000 }).catch(() => {});
     check(((await page.locator('#demo-state').textContent()) || '').includes('Key comparison complete'), 'replay did not complete');
-    await page.getByRole('tab', { name: 'Runs' }).click();
+    await page.getByRole('tab', { name: 'Runs & Reproducibility' }).click();
     let replayRows = 0;
     for (let i = 0; i < 60 && replayRows < 3; i++) {
       replayRows = await page.locator('#runs-body tr').count();
@@ -287,7 +295,8 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     check(deletedRows === 2, 'run delete did not remove: ' + deletedRows);
     await page.screenshot({ path: path.join(artifacts, 'runs.png'), fullPage: true });
 
-    await page.getByRole('tab', { name: 'Explore' }).click();
+    await page.getByRole('tab', { name: 'Experiments' }).click();
+    await page.locator('[data-explore="ablation"]').click();
     check(((await page.locator('#eda-state').textContent()) || '').includes('No ablation yet'), 'explore empty state');
     await page.fill('#eda-seeds', '2');
     await page.fill('#eda-duration', '20');
@@ -381,7 +390,7 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     check((await linkStatus('#gly-report')) === 200, 'glycolysis report link broken');
     await page.screenshot({ path: path.join(artifacts, 'glycolysis.png'), fullPage: true });
 
-    await page.getByRole('tab', { name: 'About' }).click();
+    await page.getByRole('tab', { name: 'Guide & Engineering' }).click();
     await page.locator('#about-expert').click();
     check(await page.locator('#about-expert-copy').isVisible(), 'expert about copy hidden');
     check(await page.locator('#about-lay-copy').isHidden(), 'lay about copy still visible');
@@ -390,7 +399,8 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     await page.locator('#about-lay').click();
     check(await page.locator('#about-lay-copy').isVisible(), 'lay about copy hidden after toggle');
 
-    await page.getByRole('tab', { name: 'Config and sweep' }).click();
+    await page.getByRole('tab', { name: 'Experiments' }).click();
+    await page.locator('[data-explore="sweep"]').click();
     await page.fill('#sw-stmn2-steps', '5');
     await page.fill('#sw-snph-steps', '5');
     await page.fill('#sw-duration', '600');
@@ -405,7 +415,8 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     check(await page.locator('#runs-csv-link').isHidden(), 'runs csv visible after cancel');
     await page.screenshot({ path: path.join(artifacts, 'sweep-cancelled.png'), fullPage: true });
 
-    await page.getByRole('tab', { name: 'Engineering progress' }).click();
+    await page.getByRole('tab', { name: 'Guide & Engineering' }).click();
+    await page.locator('[data-guide="engineering"]').click();
     await page.waitForSelector('#docnav .docbtn', { state: 'visible' });
     const docCount = await page.locator('#docnav .docbtn').count();
     check(docCount === 6, 'doc buttons ' + docCount);
@@ -415,7 +426,23 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
     check(docText.length > 10, 'work doc empty');
     await page.screenshot({ path: path.join(artifacts, 'engineering.png'), fullPage: true });
 
-    await page.getByRole('tab', { name: 'Live simulation' }).click();
+    await page.locator('#btn-theme').click();
+    check((await page.evaluate(() => document.documentElement.dataset.theme)) === 'light', 'theme toggle to light failed');
+    await page.screenshot({ path: path.join(artifacts, 'light-theme.png'), fullPage: true });
+    await page.locator('#btn-theme').click();
+    check((await page.evaluate(() => !document.documentElement.dataset.theme)), 'theme toggle back to dark failed');
+
+    await page.evaluate(() => document.body.focus());
+    await page.keyboard.press('?');
+    check(await page.evaluate(() => !!document.getElementById('shortcuts-dialog')?.open), 'shortcuts dialog did not open via ?');
+    await page.keyboard.press('Escape');
+    check(await page.evaluate(() => !document.getElementById('shortcuts-dialog')?.open), 'shortcuts dialog did not close via Escape');
+    await page.keyboard.press('3');
+    check((await page.locator('#tab-params-btn').getAttribute('aria-selected')) === 'true', 'shortcut 3 did not select Parameters & Calibration');
+    await page.keyboard.press('1');
+    check((await page.locator('#tab-live-btn').getAttribute('aria-selected')) === 'true', 'shortcut 1 did not select Live Lab');
+
+    await page.getByRole('tab', { name: 'Live Lab' }).click();
     const before = (await page.locator('#clock').textContent()) || '';
     await page.locator('#btn-play').click();
     const label = ((await page.locator('#btn-play').textContent()) || '').trim();
@@ -442,9 +469,10 @@ async function waitStableRows(page, selector, minRows, polls = 2, waitMs = 250) 
       check(overflow, name + ' horizontal overflow');
       check(await rp.locator('#btn-demo-start').isVisible(), name + ' demo start hidden');
       check(await rp.locator('#btn-phase').isVisible(), name + ' phase button hidden');
-      check(await rp.locator('#tab-validation-btn').isVisible(), name + ' validation tab hidden');
-      check(await rp.locator('#tab-explore-btn').isVisible(), name + ' explore tab hidden');
+      check(await rp.locator('#tab-experiments-btn').isVisible(), name + ' experiments tab hidden');
+      check(await rp.locator('#tab-params-btn').isVisible(), name + ' params tab hidden');
       check(await rp.locator('#tab-runs-btn').isVisible(), name + ' runs tab hidden');
+      check(await rp.locator('#tab-guide-btn').isVisible(), name + ' guide tab hidden');
       await rp.screenshot({ path: path.join(artifacts, name + '.png'), fullPage: true });
       await rctx.close();
     }
