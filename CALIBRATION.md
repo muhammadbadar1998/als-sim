@@ -129,3 +129,18 @@ open.
 3. Golden fingerprints deliberately rebased for the Crank-Nicolson solver and CK kinetics: baseline
    seed-1 signature moved from `919f8360...` to `f6ad32f6...`. Behavioral gates (`velocity` 0.561
    um/s, `motile` 39.5%, `stationary` 60.4%, deletion perturbation 90.3%) remain green.
+
+## Overhaul Phase 2: Mechanistic Biophysical Fidelity (2026-12-12)
+
+1. Added thresholded spontaneous `STMN2` catastrophe (`stmn2 < 0.25`) + `Tracks.Repair` accumulation,
+   lateral `lane_switch_rate` (0.40 1/s), active `CargoJammed` + `true_jam_fraction`, per-cargo
+   `Cargo.SNPH` damage shedding (`snph_damage_shed` 0.35), non-forced NMJ boundary, steady-state
+   `burn_in_s` (0 s default), and `O(N)` spatial-hash fission/fusion with `(distance, index)`
+   tie-breaking (`0 B/op, 0 allocs/op`).
+2. Behavioral gates remain green under `-tags probe`: `velocity` 0.568 um/s ([0.1, 0.9]), `motile`
+   33.3% ([22%, 54%]), `stationary` 55.2% ([46%, 78%]), deletion perturbation 33.3% -> 82.3%
+   ([56%, 96%]). `TestStationaryPoolCalibrationGate` passes (Baseline 4.537 mM, 8/10; ALS-like
+   0.755 mM, 0/10; Release 14.877 mM, 10/10; STMN2 rescue with brake 0.718 mM, 0/10; Dual rescue
+   17.823 mM, 10/10).
+3. Golden fingerprints deliberately rebased for Phase 2 mechanics: baseline seed-1 signature moved
+   from `f6ad32f6...` to `5db0e064...`. Run schema bumped to v4 (`v1–v3` backward compatible).

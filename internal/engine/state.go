@@ -241,6 +241,7 @@ func (s *State) Signature() [32]byte {
 	f32(s.Obs.MeanTrackIntegrity)
 	f32(s.Obs.BreakFraction)
 	f32(s.Obs.JamDensity)
+	f32(s.Obs.TrueJamFraction)
 	f32(s.Obs.MeanMitoHealth)
 	f32(s.Obs.MotorATP)
 	f32(s.Obs.AttachedFraction)

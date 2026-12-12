@@ -13,6 +13,7 @@ type Sample struct {
 	ActivityState      float64
 	DockedCount        float64
 	JamDensity         float64
+	TrueJamFraction    float64
 	StationaryFraction float64
 	NMJHealth          float64
 	DyingBack          float64
@@ -39,6 +40,7 @@ type CellStats struct {
 	ActivityStateMean      float64 `json:"activity_state_mean"`
 	DockedCountMean        float64 `json:"docked_count_mean"`
 	JamDensityMean         float64 `json:"jam_density_mean"`
+	TrueJamFractionMean    float64 `json:"true_jam_fraction_mean"`
 	StationaryFractionMean float64 `json:"stationary_fraction_mean"`
 	JamDensitySD           float64 `json:"jam_density_sd"`
 	NMJHealthMean          float64 `json:"nmj_health_mean"`
@@ -101,6 +103,7 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 		out.ActivityStateMean += s.ActivityState
 		out.DockedCountMean += s.DockedCount
 		out.JamDensityMean += s.JamDensity
+		out.TrueJamFractionMean += s.TrueJamFraction
 		out.StationaryFractionMean += s.StationaryFraction
 		out.NMJHealthMean += s.NMJHealth
 		out.DyingBackMean += s.DyingBack
@@ -121,6 +124,7 @@ func SummarizeSamples(samples []Sample, threshold, nmjThreshold float64) CellSta
 	out.ActivityStateMean /= n
 	out.DockedCountMean /= n
 	out.JamDensityMean /= n
+	out.TrueJamFractionMean /= n
 	out.StationaryFractionMean /= n
 	out.NMJHealthMean /= n
 	out.DyingBackMean /= n

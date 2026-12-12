@@ -572,3 +572,33 @@ Verification ledger:
 - [OPEN] Commit, Draft PR, `v0.3.1` release. Phase 31 is next.
 - [DONE] Committed `87961d6` and `d1e2450`, Draft PR #34:
   https://github.com/muhammadbadar1998/als-sim/pull/34. CI green. `v0.3.1` release follows merge.
+
+## Major Overhaul — Phase 1: Physical Units, Conservation, & Implicit PDE Solvers (2026-12-12)
+
+- [DONE] Merged to `main` via PR #35 (`eb8ecb6`): Crank-Nicolson tridiagonal PDE solver, reversible local CK equilibrium (`pcr_setpoint`), diffusing lactate (`lactate_diffusion`), and `mM` / `mM/s` / `um^2/s` units.
+
+## Major Overhaul — Phase 2: Mechanistic Biophysical Fidelity (2026-12-12)
+
+- **Tier:** `T3 — Deep` (spontaneous `STMN2` catastrophe + `Tracks.Repair`, lateral lane switching, active `CargoJammed` + `true_jam_fraction`, per-cargo `Cargo.SNPH` shedding, NMJ boundary fix, steady-state `burn_in_s`, `O(N)` spatial-hash fission/fusion, RunSchemaVersion 4).
+- **Branch:** `feat/phase2-mechanistic-fidelity`.
+- **Deliverables:**
+  1. `2.1` Spontaneous `STMN2`-dependent catastrophe + `Tracks.Repair` accumulation and lateral `lane_switch_rate`.
+  2. `2.2` Active `CargoJammed` + `true_jam_fraction` observable, per-cargo `Cargo.SNPH` damage shedding (`snph_damage_shed`), NMJ boundary fix, `burn_in_s` steady-state initialization, RunSchemaVersion 4 + dashboard parity.
+  3. `2.3` `O(N)` flat SoA spatial-hash fission/fusion with deterministic `(distance, index)` tie-breaking (`0 allocs/op` at 800 and 5,000 cargo).
+- **Verification Ledger:**
+  - `2.1` `go test -v ./internal/bio -run 'TestSTMN2Spontaneous|TestLateralLaneSwitching'` + mutation proof -> `TODO`
+  - `2.2` `go test -v ./internal/bio -run 'TestPerCargoSNPH|TestNMJBoundary|TestBurnIn'` -> `TODO`
+  - `2.3` `go test -v ./internal/bio -run TestFissionFusionSpatialHash && go test -bench=BenchmarkStep -benchmem ./internal/bio` -> `TODO`
+  - `Schema` `go test -v ./internal/dashboard -run TestRunStore` -> `TODO`
+  - `Probes` `go test -tags probe -v ./internal/bio -run TestBehavior && go test -tags probe -v ./internal/sim -run TestStationaryPoolCalibrationGate` -> `TODO`
+  - `Gates` `bash scripts/verify.sh && bash scripts/dashboard_smoke.sh && bash scripts/dashboard_uat.sh` -> `TODO`
+
+### Done (2026-12-12)
+- `2.1` `go test -v ./internal/bio -run 'TestSTMN2Spontaneous|TestLateralLaneSwitching'` -> PASS; mutation proof (disabled `STMN2 < 0.25` spontaneous catastrophe) -> FAIL (`events=0`), restored -> PASS.
+- `2.2` `go test -v ./internal/bio -run 'TestPerCargoSNPH|TestNMJBoundary|TestBurnIn'` -> PASS.
+- `2.3` `go test -v ./internal/bio -run TestFissionFusionSpatialHash` -> PASS; `go test -bench=BenchmarkStep -benchmem ./internal/bio -run=^$` -> `BenchmarkStep800-12: 27903 ns/op, 0 B/op, 0 allocs/op`, `BenchmarkStep5000-12: 74071 ns/op, 0 B/op, 0 allocs/op`.
+- `Schema` `go test -v ./internal/dashboard -run TestRunStore` -> PASS (`TestRunStoreMigratesV3ToV4` PASS, 0.006s).
+- `Probes` `TestBehaviorVelocity` 0.568 um/s, `TestBehaviorMotileFraction` 0.333, `TestBehaviorStationaryPool` 0.552, `TestBehaviorDeletionPerturbation` 0.333->0.823, `TestStationaryPoolCalibrationGate` PASS (Baseline 4.537 mM, 8/10; ALS-like 0.755 mM, 0/10; Release 14.877 mM, 10/10; STMN2 rescue 0.718 mM, 0/10; Dual rescue 17.823 mM, 10/10).
+- `Golden` Rebased (`f6ad32f6...` -> `5db0e064...`); `bash scripts/golden_check.sh` -> PASS.
+- `Purity` `go list -deps ./internal/engine ./internal/bio | grep -E 'net/http|internal/dashboard'` -> empty (`purity: ok`).
+- `Gates` `bash scripts/verify.sh` -> `verify: ok` (1m04s); `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`; `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok` / `dashboard uat: ok` (2m55s); `node --check internal/dashboard/web/app.js` -> `ok`.

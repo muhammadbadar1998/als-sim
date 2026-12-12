@@ -231,6 +231,7 @@ function applyTelemetry(t) {
   setText($('stat-db'), fix(t.dying_back, 3));
   setText($('stat-int'), fix(t.mean_track_integrity, 3));
   setText($('stat-jam'), fix(t.jam_density, 3));
+  setText($('stat-truejam'), fix(t.true_jam_fraction, 3));
   setText($('stat-stationary'), fix(t.stationary_fraction, 3));
   setText($('stat-mh'), fix(t.mean_mito_health, 3));
   setText($('stat-attach'), fix((Number(t.attached_fraction) || 0) * 100, 0) + '%');

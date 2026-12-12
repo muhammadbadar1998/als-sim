@@ -15,6 +15,9 @@ type Module struct {
 	load      []int16
 	pdeCPrime []float64
 	pdeDPrime []float64
+	cellHead  []int32
+	cargoNext []int32
+	removed   []uint8
 }
 
 // New constructs the module with default parameters.
@@ -63,6 +66,17 @@ func (m *Module) Init(s *engine.State, rng *engine.RNG) {
 	}
 	if len(m.pdeDPrime) < s.Geometry.Bins {
 		m.pdeDPrime = make([]float64, s.Geometry.Bins)
+	}
+	cells := s.Geometry.Lanes * s.Geometry.Bins
+	if len(m.cellHead) < cells {
+		m.cellHead = make([]int32, cells)
+	}
+	maxCargo := 2*m.p.MitoCount + 16
+	if len(m.cargoNext) < maxCargo {
+		m.cargoNext = make([]int32, maxCargo)
+	}
+	if len(m.removed) < maxCargo {
+		m.removed = make([]uint8, maxCargo)
 	}
 	for i := range s.Tracks.Integrity {
 		s.Tracks.Integrity[i] = 1
@@ -128,6 +142,24 @@ func (m *Module) Init(s *engine.State, rng *engine.RNG) {
 	s.Obs.MeanSize = 1
 	s.Obs.Fused = 0
 	s.Obs.Fissioned = 0
+
+	if m.p.BurnInS > 0 {
+		ticks := int(math.Round(m.p.BurnInS / 0.01))
+		for tick := 0; tick < ticks; tick++ {
+			m.Step(s, rng, 0.01)
+			s.Time += 0.01
+			s.Step++
+		}
+		s.Time = 0
+		s.Step = 0
+		s.Obs.Fused = 0
+		s.Obs.Fissioned = 0
+		s.Obs.Recycled = 0
+		s.Obs.BreakEvents = 0
+		s.Obs.MotorATP = 0
+		s.Obs.Spawned = int32(len(s.Cargo.X))
+		m.Observe(s)
+	}
 }
 
 // Snapshot returns a deep state copy.

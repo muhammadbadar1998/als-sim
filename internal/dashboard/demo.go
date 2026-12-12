@@ -108,6 +108,7 @@ type DemoResult struct {
 	ActivityState      float64 `json:"activity_state"`
 	DockedCount        int     `json:"docked_count"`
 	JamDensity         float64 `json:"jam_density"`
+	TrueJamFraction    float64 `json:"true_jam_fraction"`
 	StationaryFraction float64 `json:"stationary_fraction"`
 	MeanMitoHealth     float64 `json:"mean_mito_health"`
 	MitoCount          int     `json:"mito_count"`
@@ -504,6 +505,7 @@ func (j *DemoJob) run(ctx context.Context, runner *engine.Runner, log *slog.Logg
 			ActivityState:      tel.ActivityState,
 			DockedCount:        tel.DockedCount,
 			JamDensity:         tel.JamDensity,
+			TrueJamFraction:    tel.TrueJamFraction,
 			StationaryFraction: tel.StationaryFraction,
 			MeanMitoHealth:     tel.MeanMitoHealth,
 			MitoCount:          tel.MitoCount,
@@ -548,6 +550,7 @@ func demoResultSample(r DemoResult) sim.Sample {
 		ActivityState:      r.ActivityState,
 		DockedCount:        float64(r.DockedCount),
 		JamDensity:         r.JamDensity,
+		TrueJamFraction:    r.TrueJamFraction,
 		StationaryFraction: r.StationaryFraction,
 		NMJHealth:          r.NMJHealth,
 		DyingBack:          r.DyingBack,

@@ -464,3 +464,42 @@ func TestRunStoreMigratesV2ScopeGridNil(t *testing.T) {
 		t.Fatalf("v2 migration: version=%d scope=%+v", rec.SchemaVersion, rec.ScopeGrid)
 	}
 }
+
+func TestRunStoreMigratesV3ToV4(t *testing.T) {
+	dir := t.TempDir()
+	var buf syncBuffer
+	store, err := dashboard.NewRunStore(dir, logging.New(&buf, "info", "json"))
+	if err != nil {
+		t.Fatalf("store: %v", err)
+	}
+	cfg, res := sweepFixture()
+	saved, err := store.SaveSweep("sweep-v3", cfg, res)
+	if err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	metaPath := filepath.Join(dir, "runs", saved.ID, "meta.json")
+	raw, err := os.ReadFile(metaPath)
+	if err != nil {
+		t.Fatalf("read meta: %v", err)
+	}
+	var obj map[string]any
+	if err := json.Unmarshal(raw, &obj); err != nil {
+		t.Fatalf("decode meta: %v", err)
+	}
+	obj["schema_version"] = 3
+	delete(obj, "content_hash")
+	raw, err = json.Marshal(obj)
+	if err != nil {
+		t.Fatalf("encode meta: %v", err)
+	}
+	if err := os.WriteFile(metaPath, raw, 0o644); err != nil {
+		t.Fatalf("write meta: %v", err)
+	}
+	rec, err := store.Load(saved.ID)
+	if err != nil {
+		t.Fatalf("load migrated v3: %v", err)
+	}
+	if rec.SchemaVersion != dashboard.RunSchemaVersion || !rec.Legacy {
+		t.Fatalf("v3 migration: version=%d legacy=%v", rec.SchemaVersion, rec.Legacy)
+	}
+}

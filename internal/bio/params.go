@@ -8,6 +8,8 @@ const (
 	KeySNPHAnchor          = "snph_anchor"
 	KeySNPHRelease         = "snph_release"
 	KeySNPHDockRate        = "snph_dock_rate"
+	KeySNPHDamageShed      = "snph_damage_shed"
+	KeyLaneSwitchRate      = "lane_switch_rate"
 	KeyKinesinFast         = "kinesin_fast"
 	KeyKinesinSlow         = "kinesin_slow"
 	KeyDyneinFast          = "dynein_fast"
@@ -57,6 +59,7 @@ const (
 	KeyAxonLength          = "axon_length"
 	KeyLanes               = "lanes"
 	KeyMitoCount           = "mito_count"
+	KeyBurnInS             = "burn_in_s"
 )
 
 // BioParams is the typed parameter set used inside Step. Keeping it typed
@@ -66,6 +69,8 @@ type BioParams struct {
 	SNPHAnchor          float64
 	SNPHRelease         float64
 	SNPHDockRate        float64
+	SNPHDamageShed      float64
+	LaneSwitchRate      float64
 	KinesinFast         float64
 	KinesinSlow         float64
 	DyneinFast          float64
@@ -115,6 +120,7 @@ type BioParams struct {
 	AxonLength          float64
 	Lanes               int
 	MitoCount           int
+	BurnInS             float64
 }
 
 func floatSpec(key, label, group, section, unit string, def, min, max, step float64, apply engine.ApplyMode) engine.ParamSpec {
@@ -145,6 +151,7 @@ func (m *Module) ParamSpecs() []engine.ParamSpec {
 		floatSpec(KeySNPHAnchor, "SNPH anchoring propensity", "Anchoring", "Syntaphilin", "fraction", 0.62, 0, 1, 0.01, engine.ApplyLive),
 		floatSpec(KeySNPHDockRate, "SNPH mid-axon docking rate", "Anchoring", "Syntaphilin", "1/s", 0.27, 0, 2, 0.01, engine.ApplyLive),
 		floatSpec(KeySNPHRelease, "SNPH release rate", "Anchoring", "Syntaphilin", "1/s", 0.15, 0, 1, 0.01, engine.ApplyLive),
+		floatSpec(KeySNPHDamageShed, "Damaged-mito SNPH shedding", "Anchoring", "Syntaphilin", "fraction", 0.35, 0, 1, 0.05, engine.ApplyLive),
 		floatSpec(KeyRecycleThreshold, "Retrograde clearance threshold", "Anchoring", "Syntaphilin", "fraction", 0.25, 0, 1, 0.01, engine.ApplyLive),
 		floatSpec(KeyDemandStopProb, "Demand-site stopping probability", "Delivery", "Demand site", "fraction", 0.30, 0, 1, 0.01, engine.ApplyLive),
 		floatSpec(KeyDemandRestart, "Demand-site restart rate", "Delivery", "Demand site", "1/s", 0.05, 0, 1, 0.01, engine.ApplyLive),
@@ -155,6 +162,7 @@ func (m *Module) ParamSpecs() []engine.ParamSpec {
 		floatSpec(KeyDyneinSlow, "Dynein slow run", "Motors", "Kinesin and dynein", "um/s", 0.36, 0.1, 2, 0.01, engine.ApplyLive),
 		floatSpec(KeyMotorAttach, "Motor attachment rate", "Motors", "Kinesin and dynein", "1/s", 1.2, 0.1, 10, 0.1, engine.ApplyLive),
 		floatSpec(KeyMotorDetach, "Motor detachment rate", "Motors", "Kinesin and dynein", "1/s", 0.6, 0, 10, 0.1, engine.ApplyLive),
+		floatSpec(KeyLaneSwitchRate, "Lateral lane-switch rate", "Motors", "Kinesin and dynein", "1/s", 0.40, 0, 5, 0.05, engine.ApplyLive),
 		floatSpec(KeyMotorATPCost, "Motor ATP cost", "Motors", "Kinesin and dynein", "mM/s", 0.02, 0, 1, 0.005, engine.ApplyLive),
 		floatSpec(KeyStressProduction, "Stress production per ATP", "Stress", "Calcium and ROS", "a.u./mM", 0.005, 0, 0.1, 0.001, engine.ApplyLive),
 		floatSpec(KeyStressDecay, "Stress clearance", "Stress", "Calcium and ROS", "1/s", 0.5, 0, 5, 0.01, engine.ApplyLive),
@@ -187,6 +195,7 @@ func (m *Module) ParamSpecs() []engine.ParamSpec {
 		floatSpec(KeyAxonLength, "Axon length", "Geometry", "Axon", "um", 2000, 1000, 5000, 100, engine.ApplyRestart),
 		intSpec(KeyLanes, "Microtubule lanes", "Geometry", "Axon", "lanes", 8, 1, 16, engine.ApplyRestart),
 		intSpec(KeyMitoCount, "Initial mitochondria", "Geometry", "Axon", "count", 800, 50, 5000, engine.ApplyRestart),
+		floatSpec(KeyBurnInS, "Steady-state burn-in", "Geometry", "Axon", "s", 0, 0, 600, 10, engine.ApplyRestart),
 	}
 }
 
@@ -209,6 +218,8 @@ func (m *Module) SetParams(p engine.Params) error {
 		SNPHAnchor:          p[KeySNPHAnchor],
 		SNPHRelease:         p[KeySNPHRelease],
 		SNPHDockRate:        p[KeySNPHDockRate],
+		SNPHDamageShed:      p[KeySNPHDamageShed],
+		LaneSwitchRate:      p[KeyLaneSwitchRate],
 		KinesinFast:         p[KeyKinesinFast],
 		KinesinSlow:         p[KeyKinesinSlow],
 		DyneinFast:          p[KeyDyneinFast],
@@ -258,6 +269,7 @@ func (m *Module) SetParams(p engine.Params) error {
 		AxonLength:          p[KeyAxonLength],
 		Lanes:               int(p[KeyLanes]),
 		MitoCount:           int(p[KeyMitoCount]),
+		BurnInS:             p[KeyBurnInS],
 	}
 	return nil
 }

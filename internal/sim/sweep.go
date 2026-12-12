@@ -110,6 +110,7 @@ type SweepCell struct {
 	ActivityState      float64   `json:"activity_state"`
 	DockedCount        float64   `json:"docked_count"`
 	JamDensity         float64   `json:"jam_density"`
+	TrueJamFraction    float64   `json:"true_jam_fraction"`
 	StationaryFraction float64   `json:"stationary_fraction"`
 	NMJHealth          float64   `json:"nmj_health"`
 	DyingBack          float64   `json:"dying_back"`
@@ -261,6 +262,7 @@ func summarizeCell(runs []SweepRun, cfg SweepConfig) SweepCell {
 	out.ActivityState = out.Stats.ActivityStateMean
 	out.DockedCount = out.Stats.DockedCountMean
 	out.JamDensity = out.Stats.JamDensityMean
+	out.TrueJamFraction = out.Stats.TrueJamFractionMean
 	out.StationaryFraction = out.Stats.StationaryFractionMean
 	out.NMJHealth = out.Stats.NMJHealthMean
 	out.DyingBack = out.Stats.DyingBackMean
@@ -336,6 +338,7 @@ func runCell(cfg SweepConfig, j sweepJob) SweepRun {
 		ActivityState:      tel.ActivityState,
 		DockedCount:        float64(tel.DockedCount),
 		JamDensity:         tel.JamDensity,
+		TrueJamFraction:    tel.TrueJamFraction,
 		StationaryFraction: tel.StationaryFraction,
 		NMJHealth:          tel.NMJHealth,
 		DyingBack:          tel.DyingBack,

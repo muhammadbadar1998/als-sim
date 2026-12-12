@@ -73,6 +73,19 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 			}
 			s.Cargo.Health[i] = health
 		}
+
+		// Per-cargo SNPH level: damaged mitochondria shed SNPH under healthy
+		// stress-response kinetics, while high SNPHAnchor (ALS lock-in) suppresses shedding.
+		targetSNPH := float32(p.SNPHAnchor)
+		if health < float32(p.RecycleThreshold) {
+			targetSNPH *= 1 - float32(p.SNPHDamageShed)*(1-float32(p.SNPHAnchor))
+		}
+		if s.Cargo.SNPH[i] > targetSNPH {
+			s.Cargo.SNPH[i] -= 0.2 * dtf * (s.Cargo.SNPH[i] - targetSNPH)
+		} else if s.Cargo.SNPH[i] < targetSNPH {
+			s.Cargo.SNPH[i] += 0.2 * dtf * (targetSNPH - s.Cargo.SNPH[i])
+		}
+
 		atpProduced := float32(p.ATPProduction) * health * dtf * s.Cargo.Size[i]
 		s.Fields.ATP[bin] += atpProduced
 		s.Fields.Stress[bin] += float32(p.StressProduction) * atpProduced
@@ -93,7 +106,8 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 				s.Cargo.Timer[i] -= dtf
 				break
 			}
-			release := float32(p.SNPHRelease) * (1 - 0.5*float32(p.SNPHAnchor)) * dtf
+			effSNPH := float32(s.Cargo.SNPH[i])
+			release := float32(p.SNPHRelease) * (1 - 0.5*effSNPH) * dtf
 			if x >= zone && s.Activity > 0 {
 				release *= 1 - float32(p.ActivityAnchorBonus)*s.Activity
 				if release < 0 {
@@ -119,7 +133,7 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 			if s.Cargo.Timer[i] <= 0 {
 				s.Cargo.Timer[i] = 0
 				s.Cargo.Vel[i] = 0
-				s.Cargo.Attached[i] = 0
+				s.Cargo.Attached[i] = 1
 				if engine.MotorKind(s.Cargo.Motor[i]) == engine.MotorDynein {
 					s.Cargo.State[i] = uint8(engine.CargoRetrograde)
 				} else {
@@ -129,8 +143,13 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 
 		case engine.CargoDemand:
 			if rng.Float64() < p.DemandRestart*dt {
-				s.Cargo.State[i] = uint8(engine.CargoAnterograde)
-				s.Cargo.Motor[i] = uint8(engine.MotorKinesin)
+				if health < float32(p.RecycleThreshold) || (x >= length-1 && rng.Float64() < 0.25) {
+					s.Cargo.State[i] = uint8(engine.CargoRetrograde)
+					s.Cargo.Motor[i] = uint8(engine.MotorDynein)
+				} else {
+					s.Cargo.State[i] = uint8(engine.CargoAnterograde)
+					s.Cargo.Motor[i] = uint8(engine.MotorKinesin)
+				}
 				s.Cargo.Vel[i] = 0
 				s.Cargo.Timer[i] = 0
 				s.Cargo.Attached[i] = 1
@@ -156,7 +175,7 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 				}
 			}
 			if p.SNPHDockRate > 0 && x > 0 && x < zone {
-				dockP := p.SNPHDockRate * p.SNPHAnchor * dt
+				dockP := p.SNPHDockRate * float64(s.Cargo.SNPH[i]) * dt
 				if rng.Float64() < dockP {
 					s.Cargo.State[i] = uint8(engine.CargoAnchored)
 					s.Cargo.Motor[i] = uint8(engine.MotorNone)
@@ -231,6 +250,12 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 			curBin := bin
 			ti := s.TrackIndex(lane, curBin)
 			if s.Tracks.Broken[ti] != 0 {
+				if newLane, switched := m.trySwitchLane(s, rng, i, lane, curBin, dtf); switched {
+					lane = newLane
+					ti = s.TrackIndex(lane, curBin)
+				}
+			}
+			if s.Tracks.Broken[ti] != 0 {
 				speed = 0
 				if rng.Float64() < p.MotorDetach*dt {
 					s.Cargo.Attached[i] = 0
@@ -239,15 +264,29 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 					i++
 					continue
 				}
-			} else {
-				speed *= 0.35 + 0.65*s.Tracks.Integrity[ti]
+				s.Cargo.State[i] = uint8(engine.CargoJammed)
+				s.Cargo.Vel[i] = 0
+				s.Cargo.Timer[i] = 0.15
+				i++
+				continue
 			}
 
+			speed *= 0.35 + 0.65*s.Tracks.Integrity[ti]
 			targetX := x + dir*speed*dtf
 			targetBin := s.BinOf(targetX)
-			if targetBin != curBin && s.Fields.Occupancy[lane*bins+targetBin] > 0 {
-				speed = 0
-				s.Cargo.Timer[i] = 0.15
+			if targetBin != curBin {
+				nextTI := s.TrackIndex(lane, targetBin)
+				if s.Tracks.Broken[nextTI] != 0 || s.Fields.Occupancy[lane*bins+targetBin] > 0 {
+					if newLane, switched := m.trySwitchLane(s, rng, i, lane, targetBin, dtf); switched {
+						lane = newLane
+					} else {
+						s.Cargo.State[i] = uint8(engine.CargoJammed)
+						s.Cargo.Vel[i] = 0
+						s.Cargo.Timer[i] = 0.15
+						i++
+						continue
+					}
+				}
 			}
 			if speed > 0 {
 				x = targetX
@@ -264,11 +303,23 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 
 			if x >= length {
 				s.Cargo.X[i] = length
-				s.Cargo.State[i] = uint8(engine.CargoAnchored)
-				s.Cargo.Motor[i] = uint8(engine.MotorNone)
-				s.Cargo.Vel[i] = 0
-				s.Cargo.Timer[i] = float32(0.5 + 4*rng.Float64())
-				s.Cargo.Attached[i] = 0
+				if health < float32(p.RecycleThreshold) {
+					s.Cargo.State[i] = uint8(engine.CargoRetrograde)
+					s.Cargo.Motor[i] = uint8(engine.MotorDynein)
+					s.Cargo.Vel[i] = 0
+					s.Cargo.Timer[i] = 0
+					s.Cargo.Attached[i] = 1
+				} else if rng.Float64() < float64(s.Cargo.SNPH[i]) {
+					s.Cargo.State[i] = uint8(engine.CargoAnchored)
+					s.Cargo.Motor[i] = uint8(engine.MotorNone)
+					s.Cargo.Vel[i] = 0
+					s.Cargo.Timer[i] = float32(0.5 + 4*rng.Float64())
+					s.Cargo.Attached[i] = 0
+				} else {
+					s.Cargo.State[i] = uint8(engine.CargoDemand)
+					s.Cargo.Vel[i] = 0
+					s.Cargo.Timer[i] = 0
+				}
 			} else if x <= 0 {
 				if state == engine.CargoRetrograde {
 					s.RemoveCargo(i)
@@ -318,6 +369,32 @@ func (m *Module) spawnFresh(s *engine.State, rng *engine.RNG) {
 	s.Obs.Spawned++
 }
 
+func (m *Module) trySwitchLane(s *engine.State, rng *engine.RNG, idx, lane, targetBin int, dtf float32) (int, bool) {
+	if m.p.LaneSwitchRate <= 0 || s.Geometry.Lanes < 2 {
+		return lane, false
+	}
+	if rng.Float32() >= float32(m.p.LaneSwitchRate)*dtf {
+		return lane, false
+	}
+	first := lane - 1
+	second := lane + 1
+	if rng.Float64() < 0.5 {
+		first, second = second, first
+	}
+	bins := s.Geometry.Bins
+	for _, adj := range [2]int{first, second} {
+		if adj < 0 || adj >= s.Geometry.Lanes {
+			continue
+		}
+		adjTI := s.TrackIndex(adj, targetBin)
+		if s.Tracks.Broken[adjTI] == 0 && s.Fields.Occupancy[adj*bins+targetBin] == 0 {
+			s.Cargo.Lane[idx] = uint8(adj)
+			return adj, true
+		}
+	}
+	return lane, false
+}
+
 func (m *Module) stepFissionFusion(s *engine.State, rng *engine.RNG, dt float64) {
 	p := m.p
 	maxSize := float32(p.MitoSizeMax)
@@ -325,15 +402,47 @@ func (m *Module) stepFissionFusion(s *engine.State, rng *engine.RNG, dt float64)
 	fusionP := p.FusionRate * dt
 	cap := 2 * p.MitoCount
 	n := len(s.Cargo.X)
-	for i := 0; i < n; {
-		if engine.CargoState(s.Cargo.State[i]) == engine.CargoDemand {
-			i++
+	if n == 0 {
+		return
+	}
+	lanes := s.Geometry.Lanes
+	bins := s.Geometry.Bins
+	cells := lanes * bins
+	if len(m.cellHead) < cells {
+		m.cellHead = make([]int32, cells)
+	}
+	if len(m.cargoNext) < n {
+		m.cargoNext = make([]int32, n)
+	}
+	if len(m.removed) < n {
+		m.removed = make([]uint8, n)
+	}
+	for c := 0; c < cells; c++ {
+		m.cellHead[c] = -1
+	}
+	clear(m.removed[:n])
+	for i := 0; i < n; i++ {
+		lane := int(s.Cargo.Lane[i])
+		if lane >= lanes {
+			lane = lanes - 1
+		}
+		bin := s.BinOf(s.Cargo.X[i])
+		c := lane*bins + bin
+		m.cargoNext[i] = m.cellHead[c]
+		m.cellHead[c] = int32(i)
+	}
+
+	reach := float32(p.FusionDistance)
+	span := int(reach/s.Geometry.BinUM) + 1
+	liveCount := n
+	for i := 0; i < n; i++ {
+		if m.removed[i] != 0 || engine.CargoState(s.Cargo.State[i]) == engine.CargoDemand {
 			continue
 		}
 		size := s.Cargo.Size[i]
 		health := s.Cargo.Health[i]
 		u := rng.Float64()
-		if u < fissionP && health < float32(p.FissionHealth) && size > 0.5 && n < cap {
+		if u < fissionP && health < float32(p.FissionHealth) && size > 0.5 && liveCount < cap {
 			half := size / 2
 			s.Cargo.Size[i] = half
 			child := health + float32(p.FusionRescue)
@@ -353,26 +462,39 @@ func (m *Module) stepFissionFusion(s *engine.State, rng *engine.RNG, dt float64)
 				Size:     half,
 			})
 			s.Obs.Fissioned++
-			n++
-			i++
+			liveCount++
 			continue
 		}
 		if u < fissionP+fusionP && size < maxSize {
-			partner := -1
-			lane := s.Cargo.Lane[i]
+			lane := int(s.Cargo.Lane[i])
+			if lane >= lanes {
+				lane = lanes - 1
+			}
 			x := s.Cargo.X[i]
-			reach := float32(p.FusionDistance)
-			for j := 0; j < n; j++ {
-				if j == i || s.Cargo.Lane[j] != lane || engine.CargoState(s.Cargo.State[j]) == engine.CargoDemand {
-					continue
-				}
-				d := s.Cargo.X[j] - x
-				if d < 0 {
-					d = -d
-				}
-				if d <= reach {
-					partner = j
-					break
+			bin := s.BinOf(x)
+			bMin := bin - span
+			if bMin < 0 {
+				bMin = 0
+			}
+			bMax := bin + span
+			if bMax >= bins {
+				bMax = bins - 1
+			}
+			partner := -1
+			bestDist := reach + 1
+			for b := bMin; b <= bMax; b++ {
+				for j := int(m.cellHead[lane*bins+b]); j >= 0; j = int(m.cargoNext[j]) {
+					if j == i || m.removed[j] != 0 || engine.CargoState(s.Cargo.State[j]) == engine.CargoDemand {
+						continue
+					}
+					d := s.Cargo.X[j] - x
+					if d < 0 {
+						d = -d
+					}
+					if d <= reach && (d < bestDist || (d == bestDist && j < partner)) {
+						bestDist = d
+						partner = j
+					}
 				}
 			}
 			if partner >= 0 {
@@ -408,18 +530,27 @@ func (m *Module) stepFissionFusion(s *engine.State, rng *engine.RNG, dt float64)
 					newSize = maxSize
 				}
 				s.Cargo.Size[i] = newSize
-				s.RemoveCargo(partner)
+				m.removed[partner] = 1
 				s.Obs.Fused++
-				n--
+				liveCount--
 			}
 		}
-		i++
+	}
+	for idx := n - 1; idx >= 0; idx-- {
+		if m.removed[idx] != 0 {
+			s.RemoveCargo(idx)
+		}
 	}
 }
 
 func (m *Module) updateTracks(s *engine.State, rng *engine.RNG, elapsed float32) {
 	p := m.p
 	kCat := p.TrackCatastrophe * (1 + 2*(1-p.STMN2))
+	kSpont := 0.0
+	if p.STMN2 < 0.25 {
+		deficit := (0.25 - p.STMN2) / 0.25
+		kSpont = 0.25 * p.TrackCatastrophe * deficit * deficit
+	}
 	kRep := p.TrackRepair * p.STMN2
 	threshold := float32(p.BreakThreshold)
 	lanes := s.Geometry.Lanes
@@ -438,23 +569,31 @@ func (m *Module) updateTracks(s *engine.State, rng *engine.RNG, elapsed float32)
 	}
 	for i := range s.Tracks.Integrity {
 		if s.Tracks.Broken[i] != 0 {
-			if rng.Float64() < kRep*float64(elapsed) {
+			bin := i % bins
+			repDelta := kRep * float64(elapsed)
+			if bin > 0 && m.load[i-1] > 0 {
+				repDelta *= 1.5
+			}
+			s.Tracks.Repair[i] += float32(repDelta)
+			if s.Tracks.Repair[i] >= 1 || rng.Float64() < kRep*float64(elapsed) {
 				s.Tracks.Broken[i] = 0
-				s.Tracks.Integrity[i] = 0.45
+				s.Tracks.Integrity[i] = 0.50
+				s.Tracks.Repair[i] = 0
 			} else {
 				s.Tracks.Integrity[i] *= 1 - 0.02*elapsed
 			}
 		} else {
+			breakRate := kSpont
 			load := float32(m.load[i])
 			if load >= threshold {
 				excess := load / threshold
-				if rng.Float64() < kCat*float64(excess*excess)*float64(elapsed) {
-					s.Tracks.Broken[i] = 1
-					s.Tracks.Integrity[i] = 0.15
-					s.Obs.BreakEvents++
-				} else {
-					s.Tracks.Integrity[i] += float32(kRep*float64(elapsed)) * (1 - s.Tracks.Integrity[i])
-				}
+				breakRate += kCat * float64(excess*excess)
+			}
+			if rng.Float64() < breakRate*float64(elapsed) {
+				s.Tracks.Broken[i] = 1
+				s.Tracks.Integrity[i] = 0.15
+				s.Tracks.Repair[i] = 0
+				s.Obs.BreakEvents++
 			} else {
 				s.Tracks.Integrity[i] += float32(kRep*float64(elapsed)) * (1 - s.Tracks.Integrity[i])
 			}
