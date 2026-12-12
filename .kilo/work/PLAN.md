@@ -625,3 +625,23 @@ Verification ledger:
 - `Golden` `bash scripts/golden_check.sh` -> PASS (unchanged `5db0e064...`).
 - `Purity` `go list -deps ./internal/engine ./internal/bio | grep -E 'net/http|internal/dashboard'` -> empty (`purity: ok`).
 - `Gates` `bash scripts/verify.sh` -> `verify: ok` (1m07s); `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`; `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok` / `dashboard uat: ok` (2m43s); `node --check internal/dashboard/web/app.js` -> `ok`.
+
+## Major Overhaul — Phase 4: Rich Spatial Observability & Interactive Live Lab (2026-12-12)
+
+- **Tier:** `T3 — Deep` (directional kymograph codes, downsampled `SpatialProfile` in `KymoFrame` & `StateView`, Okabe-Ito colorblind-safe spatial canvases, 2-tier KPI hierarchy, live quick-sliders, ghost-trace pinning, hover inspection, interactive heatmap click-to-load).
+- **Branch:** `feat/phase4-spatial-observability-live-lab`.
+- **Deliverables:**
+  1. `4.1` Directional kymograph codes (`1..5`), broken-track encoding, and `SpatialProfile` (`ATP`, `PCr`, `Stress`, `Lactate`, `BrokenFrac`) in `internal/engine/kymo.go` + `StateView`.
+  2. `4.2` Interactive Live Lab (`#spatial-profile` strip + layer toggles, 2-tier KPI hierarchy + drawer, `#live-quick-controls`, ghost-trace overlay, hover crosshairs, heatmap click-to-load).
+- **Verification Ledger:**
+  - `4.1` `go test -v ./internal/engine -run TestCaptureKymo && go test -v ./internal/dashboard -run TestStateViewIncludesSpatialProfile` + mutation proof -> `TODO`
+  - `4.2` `node --check internal/dashboard/web/app.js && bash scripts/dashboard_uat.sh` -> `TODO`
+  - `Golden` `bash scripts/golden_check.sh` (unchanged) -> `TODO`
+  - `Gates` `bash scripts/verify.sh && bash scripts/dashboard_smoke.sh` -> `TODO`
+
+### Done (2026-12-12)
+- `4.1` `go test -v ./internal/engine -run TestCaptureKymo && go test -v ./internal/dashboard -run TestStateViewIncludesSpatialProfile` -> PASS; mutation proof on `TestCaptureKymoDirectionalAndProfile` (collapsed `CargoRetrograde` to code `1`) -> FAIL (`got 1 want 2`), restored -> PASS.
+- `4.2` `node --check internal/dashboard/web/app.js` -> `ok`; `emdash` check -> empty (`emdash: ok`); `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok` / `dashboard uat: ok` (2m45s, 1440px, 1280px, and 390px zero overflow, 0 console errors).
+- `Golden` `bash scripts/golden_check.sh` -> PASS (unchanged `5db0e064...`).
+- `Purity` `go list -deps ./internal/engine ./internal/bio | grep -E 'net/http|internal/dashboard'` -> empty (`purity: ok`).
+- `Gates` `bash scripts/verify.sh` -> `verify: ok` (1m16s); `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.

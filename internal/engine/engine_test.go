@@ -232,13 +232,69 @@ func TestCaptureKymo(t *testing.T) {
 	frame := engine.CaptureKymo(s)
 	lane, bin := 1, s.BinOf(12)
 	idx := lane*g.Bins + bin
-	if frame.Codes[idx] != 2 {
-		t.Fatalf("anchored cargo code: got %d want 2", frame.Codes[idx])
+	if frame.Codes[idx] != 4 {
+		t.Fatalf("anchored cargo code: got %d want 4", frame.Codes[idx])
 	}
-	if frame.Tracks[0] != 127 {
-		t.Fatalf("track quantization: got %d want 127", frame.Tracks[0])
+	if frame.Tracks[0] != 128 {
+		t.Fatalf("track quantization: got %d want 128", frame.Tracks[0])
 	}
 	if frame.Step != s.Step {
 		t.Fatalf("frame step: got %d want %d", frame.Step, s.Step)
+	}
+}
+
+func TestCaptureKymoDirectionalAndProfile(t *testing.T) {
+	g := engine.NormalizeGeometry(engine.Geometry{LengthUM: 1000, Lanes: 4, BinUM: 5})
+	s := engine.NewState(g, 8)
+	for i := range s.Tracks.Integrity {
+		s.Tracks.Integrity[i] = 1
+	}
+	s.Tracks.Broken[0] = 1
+	s.Tracks.Integrity[0] = 0.15
+
+	for i := range s.Fields.ATP {
+		s.Fields.ATP[i] = float32(i) * 0.1
+		s.Fields.PCr[i] = 5.0
+		s.Fields.Stress[i] = 0.25
+		s.Fields.Lactate[i] = 0.5
+	}
+
+	s.AddCargo(engine.Cargo{X: 12, Lane: 0, State: engine.CargoAnterograde})
+	s.AddCargo(engine.Cargo{X: 22, Lane: 0, State: engine.CargoRetrograde})
+	s.AddCargo(engine.Cargo{X: 32, Lane: 0, State: engine.CargoDemand})
+	s.AddCargo(engine.Cargo{X: 42, Lane: 0, State: engine.CargoAnchored})
+	s.AddCargo(engine.Cargo{X: 52, Lane: 0, State: engine.CargoJammed})
+
+	frame := engine.CaptureKymo(s)
+	want := []struct {
+		x    float32
+		code uint8
+	}{
+		{12, 1}, {22, 2}, {32, 3}, {42, 4}, {52, 5},
+	}
+	for _, w := range want {
+		idx := s.BinOf(w.x)
+		if frame.Codes[idx] != w.code {
+			t.Fatalf("x=%v code: got %d want %d", w.x, frame.Codes[idx], w.code)
+		}
+	}
+	if frame.Tracks[0] != 0 {
+		t.Fatalf("broken track must encode 0, got %d", frame.Tracks[0])
+	}
+	if frame.Tracks[1] < 1 {
+		t.Fatalf("intact track must encode >= 1, got %d", frame.Tracks[1])
+	}
+	if frame.Profile.Bins <= 0 || frame.Profile.Bins > 100 {
+		t.Fatalf("profile bins out of bounds: %d", frame.Profile.Bins)
+	}
+	if len(frame.Profile.ATP) != frame.Profile.Bins ||
+		len(frame.Profile.PCr) != frame.Profile.Bins ||
+		len(frame.Profile.Stress) != frame.Profile.Bins ||
+		len(frame.Profile.Lactate) != frame.Profile.Bins ||
+		len(frame.Profile.BrokenFrac) != frame.Profile.Bins {
+		t.Fatalf("profile slice lengths do not match bins=%d", frame.Profile.Bins)
+	}
+	if frame.Profile.BrokenFrac[0] <= 0 {
+		t.Fatalf("expected non-zero broken_frac in first bucket, got %v", frame.Profile.BrokenFrac[0])
 	}
 }

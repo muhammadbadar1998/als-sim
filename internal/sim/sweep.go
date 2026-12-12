@@ -191,7 +191,10 @@ func RunSweepContext(ctx context.Context, cfg SweepConfig, progress func(done, t
 				if ctx.Err() != nil {
 					return
 				}
-				results[j.run] = runCell(cfg, j)
+				results[j.run] = runCell(ctx, cfg, j)
+				if ctx.Err() != nil {
+					return
+				}
 				n := int(done.Add(1))
 				if progress != nil {
 					progress(n, runs)
@@ -296,7 +299,7 @@ func snphReleaseForBrake(brake float64) float64 {
 	return 0.80 + (0.02-0.80)*brake
 }
 
-func runCell(cfg SweepConfig, j sweepJob) SweepRun {
+func runCell(ctx context.Context, cfg SweepConfig, j sweepJob) SweepRun {
 	seed := cfg.Seed + int64(j.rep)*104729
 	out := SweepRun{
 		Cell:  j.cell,
@@ -326,6 +329,9 @@ func runCell(cfg SweepConfig, j sweepJob) SweepRun {
 		ticks = 1
 	}
 	for i := 0; i < ticks; i++ {
+		if i&63 == 0 && ctx.Err() != nil {
+			return out
+		}
 		m.Step(state, rng, dt)
 		state.Time += dt
 		state.Step++

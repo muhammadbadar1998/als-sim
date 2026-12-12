@@ -284,3 +284,25 @@ func TestSweepCancel(t *testing.T) {
 		t.Fatalf("cancel error: got %v want context.Canceled", err)
 	}
 }
+
+func TestSweepCancelMidCell(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() {
+		time.Sleep(30 * time.Millisecond)
+		cancel()
+	}()
+	cfg := sim.SweepConfig{
+		STMN2Min: 0.2, STMN2Max: 0.8, STMN2Steps: 2,
+		SNPHMin: 0.2, SNPHMax: 0.8, SNPHSteps: 2,
+		DurationS: 600, Seed: 5, MitoCount: 50, Replicates: 1,
+	}
+	start := time.Now()
+	_, err := sim.RunSweepContext(ctx, cfg, nil)
+	elapsed := time.Since(start)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancel error: got %v want context.Canceled", err)
+	}
+	if elapsed >= 2*time.Second {
+		t.Fatalf("mid-cell cancel took %v, want < 2s", elapsed)
+	}
+}

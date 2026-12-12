@@ -463,15 +463,112 @@ summary:focus-visible {
 }
 
 .s-anterograde {
-  background: var(--accent);
+  background: #46c99a;
+}
+
+.s-retrograde {
+  background: #56b4e9;
+}
+
+.s-demand {
+  background: #cc79a7;
 }
 
 .s-anchored {
-  background: var(--warn);
+  background: #e69f00;
 }
 
 .s-jammed {
-  background: var(--danger);
+  background: #df6b55;
+}
+
+.s-broken {
+  background: #ff3b5c;
+}
+
+.kpi-primary {
+  margin-bottom: 10px;
+}
+
+.kpi-primary .stat {
+  border-color: #36414b;
+}
+
+.telemetry-drawer {
+  margin-bottom: 14px;
+}
+
+.telemetry-drawer summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.telemetry-drawer .kpi-secondary {
+  margin-top: 10px;
+  margin-bottom: 0;
+}
+
+.quick-controls {
+  margin-bottom: 14px;
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 14px;
+  margin-top: 8px;
+}
+
+.quick-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.quick-item strong {
+  color: var(--text);
+}
+
+.quick-item input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.profile-toggles {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.profile-toggles label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.inspect-line {
+  margin-top: 6px;
+  min-height: 1.2em;
+  overflow-wrap: anywhere;
+}
+
+.trace-toolbar {
+  margin-top: 14px;
+}
+
+.trace-toolbar .grid {
+  margin-top: 10px;
+}
+
+#heatmap {
+  cursor: pointer;
 }
 
 .param-group {
