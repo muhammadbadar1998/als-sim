@@ -1,6 +1,9 @@
 package sim
 
-import "testing"
+import (
+	"context"
+	"testing"
+)
 
 func BenchmarkRunCell120s(b *testing.B) {
 	cfg := SweepConfig{
@@ -12,6 +15,6 @@ func BenchmarkRunCell120s(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		runCell(cfg, job)
+		runCell(context.Background(), cfg, job)
 	}
 }
