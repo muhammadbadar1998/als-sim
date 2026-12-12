@@ -368,47 +368,9 @@ func (s *Server) handleSweepEvents(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, fmt.Errorf("sweep not found"))
 		return
 	}
-	flusher, ok := w.(http.Flusher)
-	if !ok {
-		writeError(w, http.StatusInternalServerError, fmt.Errorf("streaming unsupported"))
-		return
-	}
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("Connection", "keep-alive")
-	w.WriteHeader(http.StatusOK)
-
-	if err := writeSSE(w, flusher, "progress", job.Progress()); err != nil {
-		return
-	}
-	if job.Progress().Status != "running" {
-		return
-	}
-	ch, unsubscribe := job.Subscribe()
-	defer unsubscribe()
-	keepalive := time.NewTicker(15 * time.Second)
-	defer keepalive.Stop()
-	for {
-		select {
-		case <-r.Context().Done():
-			return
-		case ev, ok := <-ch:
-			if !ok {
-				return
-			}
-			if err := writeSSE(w, flusher, "progress", ev); err != nil {
-				return
-			}
-			if ev.Status != "running" {
-				return
-			}
-		case <-keepalive.C:
-			if _, err := fmt.Fprint(w, ": keepalive\n\n"); err != nil {
-				return
-			}
-			flusher.Flush()
-		}
-	}
+	ServeJobSSE(w, r, job.Progress(), func(ev SweepProgress) bool {
+		return ev.Status != "running"
+	}, job.Broadcaster())
 }
 
 func (s *Server) handleSweepCSV(w http.ResponseWriter, r *http.Request) {
@@ -694,48 +656,9 @@ func (s *Server) handleDemoEvents(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, fmt.Errorf("demo not found"))
 		return
 	}
-	flusher, ok := w.(http.Flusher)
-	if !ok {
-		writeError(w, http.StatusInternalServerError, fmt.Errorf("streaming unsupported"))
-		return
-	}
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("Connection", "keep-alive")
-	w.WriteHeader(http.StatusOK)
-
-	ch, unsubscribe := job.Subscribe()
-	defer unsubscribe()
-	current := job.Progress()
-	if err := writeSSE(w, flusher, "progress", current); err != nil {
-		return
-	}
-	if current.Status != "running" {
-		return
-	}
-	keepalive := time.NewTicker(15 * time.Second)
-	defer keepalive.Stop()
-	for {
-		select {
-		case <-r.Context().Done():
-			return
-		case ev, ok := <-ch:
-			if !ok {
-				return
-			}
-			if err := writeSSE(w, flusher, "progress", ev); err != nil {
-				return
-			}
-			if ev.Status != "running" {
-				return
-			}
-		case <-keepalive.C:
-			if _, err := fmt.Fprint(w, ": keepalive\n\n"); err != nil {
-				return
-			}
-			flusher.Flush()
-		}
-	}
+	ServeJobSSE(w, r, job.Progress(), func(ev DemoProgress) bool {
+		return ev.Status != "running"
+	}, job.Broadcaster())
 }
 
 func (s *Server) handleDemoCancel(w http.ResponseWriter, r *http.Request) {

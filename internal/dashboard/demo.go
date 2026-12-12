@@ -228,7 +228,7 @@ type DemoJob struct {
 	scopeGrid         *ScopeResult
 	err               string
 	finished          time.Time
-	subs              map[chan DemoProgress]struct{}
+	broadcaster       *JobBroadcaster[DemoProgress]
 }
 
 // DemoManager owns demo jobs for one runner.
@@ -297,14 +297,14 @@ func (m *DemoManager) Start(req DemoRequest) (*DemoJob, error) {
 	id := fmt.Sprintf("demo-%d", m.next.Add(1))
 	ctx, cancel := context.WithCancel(context.Background())
 	job := &DemoJob{
-		id:      id,
-		label:   req.Label,
-		steps:   append([]DemoStep(nil), req.Steps...),
-		started: time.Now().UTC(),
-		cancel:  cancel,
-		status:  "running",
-		total:   len(req.Steps),
-		subs:    make(map[chan DemoProgress]struct{}),
+		id:          id,
+		label:       req.Label,
+		steps:       append([]DemoStep(nil), req.Steps...),
+		started:     time.Now().UTC(),
+		cancel:      cancel,
+		status:      "running",
+		total:       len(req.Steps),
+		broadcaster: NewJobBroadcaster[DemoProgress](),
 	}
 	m.jobs[id] = job
 	m.active = job
@@ -384,6 +384,11 @@ func (m *DemoManager) Active() (*DemoJob, bool) {
 		return nil, false
 	}
 	return m.active, true
+}
+
+// Wait blocks until all background demo jobs launched by the manager exit.
+func (m *DemoManager) Wait() {
+	m.wg.Wait()
 }
 
 // Shutdown cancels the active job and waits for it to stop.
@@ -847,12 +852,14 @@ func (j *DemoJob) cancelled(log *slog.Logger) {
 }
 
 func (j *DemoJob) broadcastLocked(ev DemoProgress) {
-	for ch := range j.subs {
-		select {
-		case ch <- ev:
-		default:
-		}
+	if j.broadcaster != nil {
+		j.broadcaster.Broadcast(ev)
 	}
+}
+
+// Broadcaster returns the job's progress broadcaster.
+func (j *DemoJob) Broadcaster() *JobBroadcaster[DemoProgress] {
+	return j.broadcaster
 }
 
 // Cancel stops a running job. It is safe to call after completion.
@@ -977,16 +984,5 @@ func (j *DemoJob) Progress() DemoProgress { return j.progress() }
 
 // Subscribe returns a progress channel and an unsubscribe function.
 func (j *DemoJob) Subscribe() (chan DemoProgress, func()) {
-	ch := make(chan DemoProgress, 32)
-	j.mu.Lock()
-	j.subs[ch] = struct{}{}
-	j.mu.Unlock()
-	return ch, func() {
-		j.mu.Lock()
-		if _, ok := j.subs[ch]; ok {
-			delete(j.subs, ch)
-			close(ch)
-		}
-		j.mu.Unlock()
-	}
+	return j.broadcaster.Subscribe()
 }

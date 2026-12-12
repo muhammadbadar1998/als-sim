@@ -235,3 +235,18 @@ set. Treat this as a screening ordering, not calibrated variance shares.
   The rescue is length-dependent and incomplete at 3000 um in ATP-only.
 - The scope grid is descriptive of the pre-registered conditions. The 3000 um floor and the energy
   context are handed to Phase 30A, not interpreted as a general failure.
+
+
+## Phase 6 Headless Confirmation & Performance Gates (v6, 2026-12-12)
+
+- **Unified job broadcaster & SSE helper (`internal/dashboard/jobs.go`):** `JobBroadcaster[T]` and
+  `ServeJobSSE[T]` replace duplicated subscriber maps and SSE loops across `sweep.go`, `demo.go`, and
+  `api.go`.
+- **Headless CLI (`cmd/als-sim`):** exposes `serve`, `run`, `sweep`, `confirm`, `calibrate`, and
+  `export` sharing `dashboard.RunStore` and `dashboard.WriteRunBundleZIP`.
+- **Allocation & benchmark gates:** `TestStepZeroAllocs` (`//go:build !race`) enforces `0` heap
+  allocations per tick at `800` and `5000` mitochondria; `.github/workflows/ci.yml` executes
+  `BenchmarkStep800|BenchmarkStep5000|BenchmarkObserve800` on every CI run.
+- **Confirmation v6:** executed via `als-sim confirm -seeds 40 -base-seed 1001 -duration 120` on the
+  frozen post-overhaul model (`golden: 5db0e064...`, `330` runs in `121.37 s`, run
+  `confirmation-1797096376591388838-demo-1`).
