@@ -45,14 +45,14 @@ type SweepJob struct {
 	started time.Time
 	cancel  context.CancelFunc
 
-	mu       sync.RWMutex
-	status   string
-	done     int
-	total    int
-	result   sim.SweepResult
-	err      string
-	finished time.Time
-	subs     map[chan SweepProgress]struct{}
+	mu          sync.RWMutex
+	status      string
+	done        int
+	total       int
+	result      sim.SweepResult
+	err         string
+	finished    time.Time
+	broadcaster *JobBroadcaster[SweepProgress]
 }
 
 // SweepManager owns all sweep jobs.
@@ -81,13 +81,13 @@ func (m *SweepManager) Start(cfg sim.SweepConfig) *SweepJob {
 	total := cells * cfg.Replicates
 	ctx, cancel := context.WithCancel(context.Background())
 	job := &SweepJob{
-		id:      id,
-		config:  cfg,
-		started: time.Now().UTC(),
-		cancel:  cancel,
-		status:  "running",
-		total:   total,
-		subs:    make(map[chan SweepProgress]struct{}),
+		id:          id,
+		config:      cfg,
+		started:     time.Now().UTC(),
+		cancel:      cancel,
+		status:      "running",
+		total:       total,
+		broadcaster: NewJobBroadcaster[SweepProgress](),
 	}
 	m.mu.Lock()
 	m.jobs[id] = job
@@ -261,28 +261,19 @@ func (j *SweepJob) Cancel() {
 }
 
 func (j *SweepJob) broadcastLocked(ev SweepProgress) {
-	for ch := range j.subs {
-		select {
-		case ch <- ev:
-		default:
-		}
+	if j.broadcaster != nil {
+		j.broadcaster.Broadcast(ev)
 	}
+}
+
+// Broadcaster returns the job's progress broadcaster.
+func (j *SweepJob) Broadcaster() *JobBroadcaster[SweepProgress] {
+	return j.broadcaster
 }
 
 // Subscribe returns a progress channel and an unsubscribe function.
 func (j *SweepJob) Subscribe() (chan SweepProgress, func()) {
-	ch := make(chan SweepProgress, 32)
-	j.mu.Lock()
-	j.subs[ch] = struct{}{}
-	j.mu.Unlock()
-	return ch, func() {
-		j.mu.Lock()
-		if _, ok := j.subs[ch]; ok {
-			delete(j.subs, ch)
-			close(ch)
-		}
-		j.mu.Unlock()
-	}
+	return j.broadcaster.Subscribe()
 }
 
 // Progress returns the current progress event.

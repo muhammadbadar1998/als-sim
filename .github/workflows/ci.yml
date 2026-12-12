@@ -28,3 +28,5 @@ jobs:
         run: bash scripts/verify.sh
       - name: Probe behavioral suite
         run: go test -tags probe ./internal/bio -run TestBehavior
+      - name: Performance & allocation benchmark gate
+        run: go test -run=^$ -bench='BenchmarkStep800|BenchmarkStep5000|BenchmarkObserve800' -benchtime=200ms -benchmem ./internal/bio

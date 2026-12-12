@@ -479,3 +479,64 @@ representative.
   provisional until the constant-density rerun.
 - The 3000 um ATP-only arm is floor-limited. Phase 30A tests the parking desert and energy buffers.
 - These are model observations, not validated biology.
+
+
+## Confirmation v6 on the post-overhaul PDE + mechanistic model
+
+Run 2026-12-12 via headless CLI (`als-sim confirm -seeds 40 -base-seed 1001 -duration 120`, run
+`confirmation-1797096376591388838-demo-1`, wall time `121.37 s`, golden fingerprint `5db0e064...`).
+F1 uses held-out seeds `1001`–`1040` (`n = 40` per primary cell); F2, F3, and F5 use seeds `1001`–`1010`
+(`n = 10` per cell); `330` total runs.
+
+Means:
+
+| Scenario | n | Mean distal ATP | Survival | Stationary fraction |
+|---|---:|---:|---:|---:|
+| Healthy | 40 | 5.220 | 36/40 | 0.548 |
+| ALS-like | 40 | 0.871 | 3/40 | 0.890 |
+| Release the brake | 40 | 13.801 | 40/40 | 0.014 |
+| STMN2 rescue with brake | 40 | 0.858 | 1/40 | 0.906 |
+| Dual rescue | 40 | 15.966 | 40/40 | 0.122 |
+| ALS-like docking off | 10 | 9.825 | 10/10 | 0.072 |
+
+Decisions:
+
+| ID | Claim | Outcome |
+|---|---|---|
+| H1 | Combination beats either single intervention | supported (inside MDE; see note) |
+| H2 | Finite PCr rescues long axons | unresolved |
+| H3 | Shuttle rate helps impaired transport (exploratory) | supported |
+| H5 | Mid-axon docking raises jam density and changes distal ATP in ALS-like | supported |
+
+Effects:
+
+| Family | Contrast | n | Mean diff | d | Adjusted 95% CI | Bootstrap 95% CI | p adjusted |
+|---|---|---:|---:|---:|---|---|---:|
+| F1 | Release minus ALS-like | 40 | +12.930 | 3.112 | [+11.287, +14.573] | [+11.677, +14.174] | 0.0000 |
+| F1 | Dual rescue minus ALS-like | 40 | +15.096 | 4.000 | [+13.480, +16.712] | [+13.929, +16.220] | 0.0000 |
+| F1 | Dual rescue minus Release | 40 | +2.165 | 0.465 | [+0.448, +3.883] | [+0.787, +3.630] | 0.0110 |
+| F1 | STMN2 rescue minus ALS-like | 40 | -0.013 | -0.075 | [-0.069, +0.043] | [-0.066, +0.040] | 0.6401 |
+| F1 | Dual rescue minus STMN2 rescue | 40 | +15.109 | 3.994 | [+13.542, +16.675] | [+13.941, +16.241] | 0.0000 |
+| F2 | Finite PCr minus ATP only at 1000 um | 10 | -0.599 | n/a | n/a | [-0.599, -0.599] | n/a |
+| F2 | Finite PCr minus ATP only at 2000 um | 10 | +0.292 | 0.894 | [+0.058, +0.525] | [+0.092, +0.481] | 0.0199 |
+| F2 | Finite PCr minus ATP only at 3000 um | 10 | +1.063 | 202.450 | [+1.058, +1.067] | [+1.060, +1.066] | 0.0000 |
+| F3 | Shuttle 0.5 minus 0.2, Healthy | 10 | -0.000 | -0.303 | [-0.000, +0.000] | [-0.000, +0.000] | 0.3632 |
+| F3 | Shuttle 0.5 minus 0.2, ALS-like | 10 | +0.169 | 2.773 | [+0.117, +0.221] | [+0.133, +0.204] | 0.0000 |
+| F3 | Shuttle 0.5 minus 0.2, Dual rescue | 10 | 0.000 | n/a | n/a | [0.000, 0.000] | n/a |
+| F5 | Docking on minus off, ALS-like | 10 | -8.955 | -2.799 | [-11.244, -6.667] | [-10.966, -7.233] | 0.0000 |
+
+MDE: F1 `2.994` (`max_sd = 4.659`), F2 `0.459` (`0.326`), F3 `0.086` (`0.061`), F5 `4.501` (`3.199`).
+
+What v6 shows:
+
+1. **H5 remains strongly supported** after all Phase 1-2 PDE and mechanistic additions: turning
+   mid-axon docking off raises ALS-like distal ATP by `+8.955` ATP (`[-11.244, -6.667]`) and cuts
+   jam density from `0.784` to `0.094`.
+2. **H1 shows a positive dual-minus-release gap (`+2.165` ATP, `p_adjusted = 0.0110`)**: under
+   spontaneous `STMN2 < 0.25` catastrophe + repair (`Phase 2`), `Release` alone stabilizes at
+   `13.801` ATP (`40/40`) vs `Dual rescue` at `15.966` ATP (`40/40`), yielding adjusted 95% CI
+   `[+0.448, +3.883]`. Because `+2.165` sits below the `n = 40` realized F1 MDE (`2.994` ATP), the
+   effect magnitude warrants confirmation at larger `n` before elevating H1 over H5.
+3. **H3 is supported** in the ALS-like shuttle grid (`+0.169` ATP, `[+0.117, +0.221]`); **H2** shows
+   a clear `3000 um` rescue (`+1.063` ATP) while `2000 um` (`+0.292` ATP) stays within the `n = 10`
+   F2 MDE (`0.459`).

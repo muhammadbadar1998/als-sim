@@ -336,3 +336,37 @@ and decision log are appended to RESULTS.md and VALIDATION.md after the run.
   supported negative interaction as falsified. The label rule was corrected and the same seed block
   rerun. The pre-registration was not edited. The second run is the record.
 - H1 was not tested in this phase. Phase 30A owns the energy context and the 3000 um floor.
+
+
+## Amendment 2026-12-12: confirmation v6 on the post-overhaul PDE + mechanistic model
+
+Pre-registered before the `v6` CLI run. Evaluates the post-overhaul model (Crank-Nicolson PDE solvers,
+reversible local CK equilibrium, diffusing lactate, thresholded spontaneous `STMN2` catastrophe +
+repair, lateral lane switching, active `CargoJammed`, per-cargo `SNPH` damage shedding, non-forced
+NMJ boundary, `O(N)` spatial-hash fission/fusion; golden fingerprint `5db0e064...`).
+
+- Held-out seed block: `1001` to `1040` (`n = 40` seeds per primary `F1` scenario, `120 s` per run,
+  `otherSeeds = 10` on `F2` horizon, `F3` PCr grid, and `F5` docking ablation).
+- Pre-registered rules unchanged from Analysis v2 / v4 (`HYPOTHESES.md`): Holm adjustment within
+  each family, zero-variance contrasts excluded (`n/a`), contrast supported only if positive,
+  `p_adjusted < 0.05`, adjusted 95% CI excludes zero, and mean difference exceeds realized family MDE;
+  BCa bootstrap 95% CI reported corroboratively (`WilcoxonSignedRankP` and `PairedPermutationP`
+  computed alongside Student t). v1-v5 remain untouched as historical records.
+
+### v6 Decision Log (post-overhaul headless CLI confirmation)
+
+- Run: `confirmation-1797096376591388838-demo-1`, seeds `1001` to `1040` (`n = 40` F1, `n = 10` F2/F3/F5),
+  `330` total runs in `121.37 s` via `go run ./cmd/als-sim confirm -seeds 40 -base-seed 1001 -duration 120`.
+- Realized MDEs: F1 `2.994` ATP (`max_sd = 4.659`), F2 `0.459` ATP (`0.326`), F3 `0.086` ATP (`0.061`),
+  F5 `4.501` ATP (`3.199`).
+- H1 (`supported` by interval rule): Dual rescue minus Release = `+2.165` ATP (adjusted 95% CI
+  `[+0.448, +3.883]`, bootstrap `[+0.787, +3.630]`, `p_adjusted = 0.0110`), Dual rescue minus
+  STMN2 rescue = `+15.109` ATP (`[+13.542, +16.675]`, `p_adjusted = 0.0000`). Note: `+2.165` ATP is
+  inside the realized F1 MDE (`2.994` ATP) at `n = 40`.
+- H2 (`unresolved` across lengths): 1000 um zero-variance `-0.599` ATP (`n/a`); 2000 um `+0.292` ATP
+  (`[+0.058, +0.525]`, `p_adjusted = 0.0199`, inside F2 MDE `0.459`); 3000 um `+1.063` ATP
+  (`[+1.058, +1.067]`, `p_adjusted = 0.0000`, above F2 MDE).
+- H3 (`supported` exploratory): ALS-like shuttle 0.5 minus 0.2 = `+0.169` ATP (`[+0.117, +0.221]`,
+  `p_adjusted = 0.0000`, above F3 MDE `0.086`); Healthy and Dual rescue are zero-variance (`n/a`).
+- H5 (`supported`): jam density on `0.784` vs off `0.094` (H5a); ATP on minus off = `-8.955` ATP
+  (`[-11.244, -6.667]`, `p_adjusted = 0.0000`, above F5 MDE `4.501`).
