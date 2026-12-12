@@ -59,10 +59,11 @@ type StatusView struct {
 
 // StateView is a JSON-safe live state snapshot for the dashboard.
 type StateView struct {
-	Status    StatusView `json:"status"`
-	Telemetry Telemetry  `json:"telemetry"`
-	Codes     []uint8    `json:"codes"`
-	Tracks    []uint8    `json:"tracks"`
+	Status    StatusView     `json:"status"`
+	Telemetry Telemetry      `json:"telemetry"`
+	Codes     []uint8        `json:"codes"`
+	Tracks    []uint8        `json:"tracks"`
+	Profile   SpatialProfile `json:"profile"`
 }
 
 // Runner owns the mutable state, the RNG, the clock, the telemetry history, and
@@ -385,6 +386,7 @@ func (r *Runner) StateView() StateView {
 		Telemetry: r.latestLocked(),
 		Codes:     frame.Codes,
 		Tracks:    frame.Tracks,
+		Profile:   frame.Profile,
 	}
 }
 

@@ -14,6 +14,10 @@ const state = {
   scrub: 0,
   lastStep: -1,
   series: { atp: [], integrity: [], jam: [] },
+  pinnedSeries: null,
+  hoverBin: -1,
+  hoverLane: -1,
+  profileLayers: { atp: true, pcr: true, stress: true, broken: true },
   specs: [],
   values: {},
   presets: [],
@@ -289,6 +293,7 @@ function normalizeFrame(f) {
     time: Number(f.time),
     codes: decodeBytes(f.codes),
     tracks: decodeBytes(f.tracks),
+    profile: f.profile || null,
   };
 }
 
@@ -302,6 +307,7 @@ function addFrame(f) {
   if (state.follow) {
     state.scrub = state.kymo.length - 1;
     renderAxon(f);
+    renderSpatialProfile(f);
   }
   renderKymo();
   updateScrubber();
@@ -313,7 +319,10 @@ function replaceKymo(frames) {
   state.follow = true;
   state.scrub = state.kymo.length ? state.kymo.length - 1 : 0;
   const f = currentFrame();
-  if (f) renderAxon(f);
+  if (f) {
+    renderAxon(f);
+    renderSpatialProfile(f);
+  }
   renderKymo();
   updateScrubber();
 }
@@ -337,6 +346,17 @@ function resetView() {
   setText($('scrub-label'), 'following live');
 }
 
+function cargoCodeColor(code) {
+  switch (code) {
+    case 1: return '#46c99a';
+    case 2: return '#56b4e9';
+    case 3: return '#cc79a7';
+    case 4: return '#e69f00';
+    case 5: return '#df6b55';
+    default: return '#46c99a';
+  }
+}
+
 function renderAxon(frame) {
   const cv = $('axon');
   if (!cv || !frame) return;
@@ -356,15 +376,32 @@ function renderAxon(frame) {
   for (let lane = 0; lane < lanes; lane++) {
     for (let bin = 0; bin < bins; bin++) {
       const idx = lane * bins + bin;
-      const shade = Math.round(18 + ((tracks[idx] || 0) / 255) * 120);
-      ctx.fillStyle = 'rgb(' + shade + ',' + (shade + 4) + ',' + (shade + 8) + ')';
-      ctx.fillRect(bin * cw, lane * ch, Math.ceil(cw), Math.ceil(ch));
+      const tr = tracks[idx] || 0;
+      if (tr === 0 && tracks.length > idx) {
+        ctx.fillStyle = '#471522';
+        ctx.fillRect(bin * cw, lane * ch, Math.ceil(cw), Math.ceil(ch));
+        ctx.fillStyle = '#ff3b5c';
+        ctx.fillRect(bin * cw, lane * ch + ch - 2, Math.max(1.5, cw), 2);
+      } else {
+        const shade = Math.round(18 + (tr / 255) * 120);
+        ctx.fillStyle = 'rgb(' + shade + ',' + (shade + 4) + ',' + (shade + 8) + ')';
+        ctx.fillRect(bin * cw, lane * ch, Math.ceil(cw), Math.ceil(ch));
+      }
       const code = codes[idx] || 0;
       if (code) {
-        ctx.fillStyle = code === 2 ? '#d9a441' : code === 3 ? '#df6b55' : '#46c99a';
+        ctx.fillStyle = cargoCodeColor(code);
         ctx.fillRect(bin * cw, lane * ch + ch * 0.2, Math.max(1.5, cw), Math.max(1, ch * 0.6));
       }
     }
+  }
+  if (state.hoverBin >= 0 && state.hoverBin < bins) {
+    const hx = (state.hoverBin + 0.5) * cw;
+    ctx.strokeStyle = 'rgba(231, 235, 239, 0.75)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(hx, 0);
+    ctx.lineTo(hx, cv.height);
+    ctx.stroke();
   }
 }
 
@@ -398,14 +435,107 @@ function renderKymo() {
         if (c > code) code = c;
       }
       if (code) {
-        ctx.fillStyle = code === 2 ? '#d9a441' : code === 3 ? '#df6b55' : '#46c99a';
+        ctx.fillStyle = cargoCodeColor(code);
         ctx.fillRect(bin * cw, y, Math.max(1, cw), Math.ceil(rh));
       }
     }
   }
 }
 
-function drawSeries(id, series, color) {
+function renderSpatialProfile(frame) {
+  const cv = $('spatial-profile');
+  if (!cv) return;
+  cv.width = 1000;
+  cv.height = 140;
+  const ctx = cv.getContext('2d');
+  if (!ctx) return;
+  ctx.fillStyle = '#0b0e11';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  const prof = frame && frame.profile;
+  if (!prof || !prof.atp || prof.atp.length < 2) {
+    ctx.fillStyle = '#a7b3bf';
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.fillText('waiting for spatial profile', 12, 24);
+    return;
+  }
+  const n = prof.atp.length;
+  const padL = 12;
+  const padR = 12;
+  const padT = 10;
+  const padB = 18;
+  const gw = cv.width - padL - padR;
+  const gh = cv.height - padT - padB;
+
+  const drawCurve = (arr, maxVal, color) => {
+    if (!arr || arr.length < 2) return;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < arr.length; i++) {
+      const x = padL + (i / (arr.length - 1)) * gw;
+      const frac = Math.min(1, Math.max(0, (Number(arr[i]) || 0) / maxVal));
+      const y = padT + gh - frac * gh;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  };
+
+  let maxATP = Math.max(state.threshold * 1.4, 3);
+  for (let i = 0; i < n; i++) {
+    if (prof.atp[i] > maxATP) maxATP = prof.atp[i];
+  }
+  if (state.profileLayers.atp) {
+    const thY = padT + gh - Math.min(1, state.threshold / maxATP) * gh;
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = 'rgba(231, 235, 239, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, thY);
+    ctx.lineTo(padL + gw, thY);
+    ctx.stroke();
+    ctx.restore();
+    drawCurve(prof.atp, maxATP, '#46c99a');
+  }
+  if (state.profileLayers.pcr && prof.pcr) {
+    let maxPcr = 5;
+    for (let i = 0; i < prof.pcr.length; i++) {
+      if (prof.pcr[i] > maxPcr) maxPcr = prof.pcr[i];
+    }
+    drawCurve(prof.pcr, maxPcr, '#56b4e9');
+  }
+  if (state.profileLayers.stress && prof.stress) {
+    let maxSt = 0.25;
+    for (let i = 0; i < prof.stress.length; i++) {
+      if (prof.stress[i] > maxSt) maxSt = prof.stress[i];
+    }
+    drawCurve(prof.stress, maxSt, '#e69f00');
+  }
+  if (state.profileLayers.broken && prof.broken_frac) {
+    drawCurve(prof.broken_frac, 1.0, '#ff3b5c');
+  }
+
+  const g = state.geometry || {};
+  const bins = Math.max(1, g.bins || 1);
+  if (state.hoverBin >= 0 && state.hoverBin < bins) {
+    const hx = padL + (state.hoverBin / Math.max(1, bins - 1)) * gw;
+    ctx.strokeStyle = 'rgba(231, 235, 239, 0.75)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(hx, padT);
+    ctx.lineTo(hx, padT + gh);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#a7b3bf';
+  ctx.font = '11px ui-monospace, monospace';
+  ctx.fillText('Soma (0 um)', padL, cv.height - 4);
+  ctx.textAlign = 'right';
+  ctx.fillText('NMJ (' + fix(g.length_um || 2000, 0) + ' um)', padL + gw, cv.height - 4);
+  ctx.textAlign = 'left';
+}
+
+function drawSeries(id, series, color, pinned) {
   const cv = $(id);
   if (!cv) return;
   cv.width = 360;
@@ -428,7 +558,25 @@ function drawSeries(id, series, color) {
   }
   let max = 0;
   for (let i = 0; i < series.length; i++) if (series[i] > max) max = series[i];
+  if (Array.isArray(pinned)) {
+    for (let i = 0; i < pinned.length; i++) if (pinned[i] > max) max = pinned[i];
+  }
   const top = max > 0 ? max : 1;
+  if (Array.isArray(pinned) && pinned.length >= 2) {
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = 'rgba(167, 179, 191, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i < pinned.length; i++) {
+      const x = (i / (pinned.length - 1)) * (cv.width - 4) + 2;
+      const y = cv.height - 4 - Math.min(1, pinned[i] / top) * (cv.height - 12);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.strokeStyle = color;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -442,9 +590,10 @@ function drawSeries(id, series, color) {
 }
 
 function renderCharts() {
-  drawSeries('chart-atp', state.series.atp, '#46c99a');
-  drawSeries('chart-int', state.series.integrity, '#7fb2e5');
-  drawSeries('chart-jam', state.series.jam, '#d9a441');
+  const pin = state.pinnedSeries;
+  drawSeries('chart-atp', state.series.atp, '#46c99a', pin ? pin.atp : null);
+  drawSeries('chart-int', state.series.integrity, '#7fb2e5', pin ? pin.integrity : null);
+  drawSeries('chart-jam', state.series.jam, '#d9a441', pin ? pin.jam : null);
 }
 
 function applyHistory(samples) {
@@ -484,7 +633,10 @@ function updateScrubber() {
 
 function renderAll() {
   const f = currentFrame();
-  if (f) renderAxon(f);
+  if (f) {
+    renderAxon(f);
+    renderSpatialProfile(f);
+  }
   renderKymo();
   renderCharts();
   updateScrubber();
@@ -584,9 +736,147 @@ function initControls() {
     state.scrub = idx;
     state.follow = idx >= state.kymo.length - 1;
     const f = currentFrame();
-    if (f) renderAxon(f);
+    if (f) {
+      renderAxon(f);
+      renderSpatialProfile(f);
+    }
     updateScrubber();
   });
+}
+
+function syncQuickControls() {
+  document.querySelectorAll('[data-qc]').forEach((el) => {
+    const key = el.dataset.qc;
+    if (state.values[key] != null) {
+      el.value = String(state.values[key]);
+      const valEl = $(el.id + '-val');
+      if (valEl) valEl.textContent = fix(state.values[key], key === 'pcr_shuttle' || key === 'glycolysis_rate' ? 1 : 2);
+    }
+  });
+}
+
+function initQuickControls() {
+  let timer = null;
+  const pending = {};
+  document.querySelectorAll('[data-qc]').forEach((el) => {
+    const key = el.dataset.qc;
+    el.addEventListener('input', () => {
+      const v = Number(el.value);
+      const valEl = $(el.id + '-val');
+      if (valEl) valEl.textContent = fix(v, key === 'pcr_shuttle' || key === 'glycolysis_rate' ? 1 : 2);
+      pending[key] = v;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(async () => {
+        const patch = Object.assign({}, pending);
+        for (const k of Object.keys(pending)) delete pending[k];
+        if (await applyParams(patch, 'live-state', 'Live parameters updated.')) {
+          Object.assign(state.values, patch);
+          buildParams();
+        }
+      }, 120);
+    });
+  });
+}
+
+function updateAxonInspect() {
+  const el = $('axon-inspect');
+  if (!el) return;
+  const f = currentFrame();
+  const g = state.geometry || {};
+  const bins = Math.max(1, g.bins || 1);
+  const binUM = Number(g.bin_um) || 5;
+  if (!f || state.hoverBin < 0 || state.hoverBin >= bins) {
+    setText(el, 'Hover axon or spatial profile to inspect local fields.');
+    return;
+  }
+  const xUM = (state.hoverBin + 0.5) * binUM;
+  const prof = f.profile;
+  if (prof && prof.atp && prof.atp.length > 0) {
+    const pb = Math.min(prof.atp.length - 1, Math.floor((state.hoverBin / bins) * prof.atp.length));
+    const atp = prof.atp[pb];
+    const pcr = prof.pcr ? prof.pcr[pb] : 0;
+    const st = prof.stress ? prof.stress[pb] : 0;
+    const br = prof.broken_frac ? prof.broken_frac[pb] : 0;
+    const laneTxt = state.hoverLane >= 0 ? 'lane ' + state.hoverLane + ' | ' : '';
+    setText(el, 'x ' + fix(xUM, 0) + ' um | ' + laneTxt + 'ATP ' + fix(atp, 2) + ' mM | PCr ' + fix(pcr, 2) + ' mM | stress ' + fix(st, 3) + ' | broken ' + fix(br * 100, 0) + '%');
+  } else {
+    setText(el, 'x ' + fix(xUM, 0) + ' um');
+  }
+}
+
+function initSpatialInspect() {
+  const axon = $('axon');
+  const prof = $('spatial-profile');
+  const onMove = (ev, isAxon) => {
+    const cv = ev.currentTarget;
+    const rect = cv.getBoundingClientRect();
+    if (!rect.width) return;
+    const g = state.geometry || {};
+    const bins = Math.max(1, g.bins || 1);
+    const lanes = Math.max(1, g.lanes || 1);
+    const rx = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
+    state.hoverBin = Math.min(bins - 1, Math.floor(rx * bins));
+    if (isAxon && rect.height) {
+      const ry = Math.min(1, Math.max(0, (ev.clientY - rect.top) / rect.height));
+      state.hoverLane = Math.min(lanes - 1, Math.floor(ry * lanes));
+    } else {
+      state.hoverLane = -1;
+    }
+    const f = currentFrame();
+    if (f) {
+      renderAxon(f);
+      renderSpatialProfile(f);
+    }
+    updateAxonInspect();
+  };
+  const onLeave = () => {
+    state.hoverBin = -1;
+    state.hoverLane = -1;
+    const f = currentFrame();
+    if (f) {
+      renderAxon(f);
+      renderSpatialProfile(f);
+    }
+    updateAxonInspect();
+  };
+  if (axon) {
+    axon.addEventListener('mousemove', (ev) => onMove(ev, true));
+    axon.addEventListener('mouseleave', onLeave);
+  }
+  if (prof) {
+    prof.addEventListener('mousemove', (ev) => onMove(ev, false));
+    prof.addEventListener('mouseleave', onLeave);
+  }
+  const toggleMap = [['prof-atp', 'atp'], ['prof-pcr', 'pcr'], ['prof-stress', 'stress'], ['prof-broken', 'broken']];
+  toggleMap.forEach(([id, key]) => {
+    const box = $(id);
+    if (!box) return;
+    box.addEventListener('change', () => {
+      state.profileLayers[key] = !!box.checked;
+      const f = currentFrame();
+      if (f) renderSpatialProfile(f);
+    });
+  });
+  const pinBtn = $('btn-pin-trace');
+  const clearBtn = $('btn-clear-trace');
+  if (pinBtn) {
+    pinBtn.addEventListener('click', () => {
+      state.pinnedSeries = {
+        atp: state.series.atp.slice(),
+        integrity: state.series.integrity.slice(),
+        jam: state.series.jam.slice(),
+      };
+      if (clearBtn) clearBtn.hidden = false;
+      renderCharts();
+    });
+  }
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      state.pinnedSeries = null;
+      clearBtn.hidden = true;
+      renderCharts();
+    });
+  }
 }
 
 function isRestart(spec) {
@@ -603,6 +893,7 @@ async function loadParams() {
       state.threshold = Number(state.values.nmj_survival_threshold);
     }
     buildParams();
+    syncQuickControls();
     updateThresholdLabels();
     setStatus('params-state', '', null);
   } catch (e) {
@@ -667,6 +958,7 @@ async function applyPreset() {
     }
     if (res.status) applyStatus(res.status);
     buildParams();
+    syncQuickControls();
     updateThresholdLabels();
     const preset = state.presets.find((p) => p.name === sel.value);
     setStatus('params-state', 'Preset applied: ' + (preset ? preset.label : sel.value) + '.', 'ok');
@@ -1060,6 +1352,75 @@ function renderHeatmap(result) {
   } else {
     cv.setAttribute('aria-label', 'Phase diagram of distal NMJ ATP. ' + above + ' of ' + cells.length + ' cells at or above the ' + fix(state.threshold, 2) + ' ATP threshold.');
   }
+}
+
+function heatmapCellAt(ev) {
+  const res = state.sweep && state.sweep.result;
+  if (!res || !res.cells || res.cells.length === 0) return null;
+  const cv = $('heatmap');
+  const rect = cv.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  const cfg = res.config || {};
+  const xs = Math.max(2, cfg.stmn2_steps || 2);
+  const ys = Math.max(2, cfg.snph_steps || 2);
+  const padL = 52;
+  const padR = 14;
+  const padT = 18;
+  const padB = 42;
+  const gw = cv.width - padL - padR;
+  const gh = cv.height - padT - padB;
+  const cx = ((ev.clientX - rect.left) / rect.width) * cv.width;
+  const cy = ((ev.clientY - rect.top) / rect.height) * cv.height;
+  if (cx < padL || cx > padL + gw || cy < padT || cy > padT + gh) return null;
+  const xi = Math.min(xs - 1, Math.max(0, Math.floor(((cx - padL) / gw) * xs)));
+  const yi = Math.min(ys - 1, Math.max(0, Math.floor(((cy - padT) / gh) * ys)));
+  let best = null;
+  let bestDist = 1e9;
+  for (const c of res.cells) {
+    const fx = (c.stmn2 - cfg.stmn2_min) / (cfg.stmn2_max - cfg.stmn2_min || 1);
+    const fy = (c.snph - cfg.snph_min) / (cfg.snph_max - cfg.snph_min || 1);
+    const cxi = Math.round(fx * (xs - 1));
+    const cyi = (ys - 1) - Math.round(fy * (ys - 1));
+    const d = Math.abs(cxi - xi) + Math.abs(cyi - yi);
+    if (d < bestDist) {
+      bestDist = d;
+      best = c;
+    }
+  }
+  return best;
+}
+
+function initHeatmapInspect() {
+  const cv = $('heatmap');
+  if (!cv) return;
+  cv.addEventListener('mousemove', (ev) => {
+    const c = heatmapCellAt(ev);
+    if (!c) {
+      setText($('heat-inspect'), 'Hover a cell for values. Click a cell to load into Live simulation.');
+      return;
+    }
+    const st = c.stats || {};
+    setText($('heat-inspect'), 'STMN2 ' + fix(c.stmn2, 2) + ' | SNPH ' + fix(c.snph, 2) + ' | ATP ' + fix(c.distal_atp, 2) + ' mM | survival ' + fix((Number(st.survival_fraction) || 0) * 100, 0) + '%');
+  });
+  cv.addEventListener('mouseleave', () => {
+    setText($('heat-inspect'), 'Hover a cell for values. Click a cell to load into Live simulation.');
+  });
+  cv.addEventListener('click', async (ev) => {
+    const c = heatmapCellAt(ev);
+    if (!c) return;
+    const release = 0.80 + (0.02 - 0.80) * Math.min(1, Math.max(0, c.snph));
+    const patch = {
+      stmn2: Number(c.stmn2.toFixed(2)),
+      snph_anchor: Number(c.snph.toFixed(2)),
+      snph_release: Number(release.toFixed(2)),
+    };
+    if (await applyParams(patch, 'live-state', 'Loaded STMN2 ' + fix(patch.stmn2, 2) + ', SNPH ' + fix(patch.snph_anchor, 2) + ' from phase map.')) {
+      Object.assign(state.values, patch);
+      buildParams();
+      syncQuickControls();
+      selectTab('live');
+    }
+  });
 }
 
 async function pollSweep(id) {
@@ -4590,6 +4951,9 @@ function init() {
   initTabs();
   initExploreChips();
   initControls();
+  initQuickControls();
+  initSpatialInspect();
+  initHeatmapInspect();
   $('btn-apply').addEventListener('click', () => applyParams(collectParams(), 'params-state', 'Parameters applied.'));
   $('btn-defaults').addEventListener('click', async () => {
     if (await applyParams(defaultParams(), 'params-state', 'Loading defaults.')) {
