@@ -720,3 +720,16 @@ Tier: T2 execution on the existing T3 design.
 - [DONE] Committed `86a9da6`, pushed, Draft PR #33:
   https://github.com/muhammadbadar1998/als-sim/pull/33. CI green (verify 1m54s and 2m44s,
   GitGuardian pass). `v0.3.0` release follows merge.
+
+## Major Overhaul — Phase 1: Physical Units, Conservation, & Implicit PDE Solvers (2026-12-12)
+
+- [IN_PROGRESS] Branch `feat/phase1-pde-units-conservation` created from `main` (`ef676aa`).
+- [OPEN] Phase 1 Step 1 (Test First): write `internal/bio/pde_test.go` covering Crank-Nicolson
+  stability, zero-decay conservation, analytical decay length, convergence, reversible mid-axon CK
+  buffering, and lactate diffusion.
+- [2026-12-12] [DONE] Step 1 Test First confirmed compile failure on missing `KeyLactateDiffusion` / `KeyPCrSetpoint`.
+- [2026-12-12] [DONE] Implemented Crank-Nicolson tridiagonal PDE solver (`internal/bio/pde.go`), preallocated scratch slices (`internal/bio/module.go`), reversible local CK equilibrium + diffusing lactate (`internal/bio/step.go`), `mM` / `mM/s` / `um^2/s` units (`internal/bio/params.go`, `internal/bio/calibration.go`, `.kilo/BIO_CONTEXT.md`, `CALIBRATION.md`).
+- [2026-12-12] [OBSERVED] `BenchmarkStep800-12`: `23748 ns/op`, `0 B/op`, `0 allocs/op`.
+- [2026-12-12] [OBSERVED] `-tags probe`: `internal/bio` PASS (`velocity` 0.561 um/s, `motile` 39.5%, `stationary` 60.4%, `deletion` 90.3%, `TestDemandEffectProbe`, `TestPCrShuttleHorizon`, `TestPCrFinitePool`); `TestStationaryPoolCalibrationGate` PASS; `TestV4PowerCheck` (historical Phase 25 probe) logged `maxSD=5.026` (`MDE=1.067` at `n=350`, deferred to Phase 6 post-overhaul `v6` confirmation).
+- [2026-12-12] [OBSERVED] Golden gate rebased (`919f8360...` -> `f6ad32f6...`); mutation proof on `TestReversibleCKMidAxonBuffering` failed on broken guard and passed on restore.
+- [2026-12-12] [OBSERVED] `verify: ok`, `dashboard smoke: ok`, `dashboard uat: ok`, `purity: ok`. Next: commit, push, Draft PR, then begin Phase 2.

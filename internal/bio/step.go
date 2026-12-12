@@ -473,7 +473,6 @@ func (m *Module) stepGlycolysis(s *engine.State, dt float32) {
 		return
 	}
 	supply := float32(m.p.GlucoseSupply)
-	clearance := float32(m.p.LactateClearance) * dt
 	total := float32(0)
 	for i := range s.Fields.ATP {
 		deficit := 1 / (1 + s.Fields.ATP[i])
@@ -483,14 +482,9 @@ func (m *Module) stepGlycolysis(s *engine.State, dt float32) {
 		}
 		s.Fields.ATP[i] += produced
 		s.Fields.Lactate[i] += produced * 0.5
-		if clearance > 0 {
-			s.Fields.Lactate[i] -= clearance * s.Fields.Lactate[i]
-			if s.Fields.Lactate[i] < 0 {
-				s.Fields.Lactate[i] = 0
-			}
-		}
 		total += produced
 	}
+	m.solveCrankNicolson(s.Fields.Lactate, m.p.LactateDiffusion, m.p.LactateClearance, float64(s.Geometry.BinUM), float64(dt))
 	s.GlycolysisATP = total / dt
 }
 
@@ -498,12 +492,16 @@ func (m *Module) stepATP(s *engine.State, dt float32) {
 	atp := s.Fields.ATP
 	pcr := s.Fields.PCr
 	if k := float32(m.p.PCrShuttle); k > 0 && len(pcr) == len(atp) {
-		load := k * dt
+		rate := k * dt
 		capacity := float32(m.p.PCrCapacity)
+		setpoint := float32(m.p.PCrSetpoint)
 		for i := range atp {
-			excess := atp[i] - 1
-			if excess > 0 {
-				moved := load * excess
+			diff := atp[i] - setpoint
+			if diff > 0 {
+				moved := rate * diff
+				if moved > diff {
+					moved = diff
+				}
 				if room := capacity - pcr[i]; moved > room {
 					moved = room
 				}
@@ -511,50 +509,28 @@ func (m *Module) stepATP(s *engine.State, dt float32) {
 					atp[i] -= moved
 					pcr[i] += moved
 				}
+			} else if diff < 0 && pcr[i] > 0 {
+				deficit := -diff
+				moved := rate * deficit
+				if moved > deficit {
+					moved = deficit
+				}
+				if moved > pcr[i] {
+					moved = pcr[i]
+				}
+				if moved > 0 {
+					atp[i] += moved
+					pcr[i] -= moved
+				}
 			}
 		}
 	}
 
-	D := float32(m.p.ATPDiffusion) * dt
-	decay := float32(m.p.ATPDecay) * dt
-	tmp := s.Fields.ATPTemp
-	n := len(atp)
-	for i := 0; i < n; i++ {
-		left := atp[i]
-		right := atp[i]
-		if i > 0 {
-			left = atp[i-1]
-		}
-		if i < n-1 {
-			right = atp[i+1]
-		}
-		v := atp[i] + D*(left+right-2*atp[i]) - decay*atp[i]
-		if v < 0 {
-			v = 0
-		}
-		tmp[i] = v
-	}
-	copy(atp, tmp)
-
-	if k := float32(m.p.PCrShuttle); k > 0 && len(pcr) == n && n > 0 {
-		Dp := float32(m.p.PCrDiffusion) * dt
-		ptmp := s.Fields.PCrTemp
-		for i := 0; i < n; i++ {
-			left := pcr[i]
-			right := pcr[i]
-			if i > 0 {
-				left = pcr[i-1]
-			}
-			if i < n-1 {
-				right = pcr[i+1]
-			}
-			v := pcr[i] + Dp*(left+right-2*pcr[i]) - float32(m.p.PCrDecay)*dt*pcr[i]
-			if v < 0 {
-				v = 0
-			}
-			ptmp[i] = v
-		}
-		copy(pcr, ptmp)
+	dx := float64(s.Geometry.BinUM)
+	dt64 := float64(dt)
+	m.solveCrankNicolson(atp, m.p.ATPDiffusion, m.p.ATPDecay, dx, dt64)
+	if m.p.PCrShuttle > 0 && len(pcr) == len(atp) {
+		m.solveCrankNicolson(pcr, m.p.PCrDiffusion, m.p.PCrDecay, dx, dt64)
 	}
 }
 
@@ -562,16 +538,6 @@ func (m *Module) stepNMJ(s *engine.State, dt float32) {
 	last := len(s.Fields.ATP) - 1
 	if last < 0 {
 		return
-	}
-	if k := float32(m.p.PCrShuttle); k > 0 && last < len(s.Fields.PCr) {
-		if s.Fields.ATP[last] < float32(m.p.NMJThreshold) {
-			moved := k * dt * s.Fields.PCr[last]
-			if moved > s.Fields.PCr[last] {
-				moved = s.Fields.PCr[last]
-			}
-			s.Fields.ATP[last] += moved
-			s.Fields.PCr[last] -= moved
-		}
 	}
 	s.Fields.ATP[last] -= float32(m.p.NMJDemand) * dt
 	if s.Fields.ATP[last] < 0 {
@@ -597,23 +563,5 @@ func (m *Module) stepStress(s *engine.State, dt float32) {
 		return
 	}
 	stress[n-1] += float32(p.StressProduction) * float32(p.NMJDemand) * dt
-	D := float32(p.StressDiffusion) * dt
-	decay := float32(p.StressDecay) * dt
-	tmp := s.Fields.StressTemp
-	for i := 0; i < n; i++ {
-		left := stress[i]
-		right := stress[i]
-		if i > 0 {
-			left = stress[i-1]
-		}
-		if i < n-1 {
-			right = stress[i+1]
-		}
-		v := stress[i] + D*(left+right-2*stress[i]) - decay*stress[i]
-		if v < 0 {
-			v = 0
-		}
-		tmp[i] = v
-	}
-	copy(stress, tmp)
+	m.solveCrankNicolson(stress, p.StressDiffusion, p.StressDecay, float64(s.Geometry.BinUM), float64(dt))
 }

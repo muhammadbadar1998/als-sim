@@ -152,10 +152,10 @@ its source in `.kilo/work/PROGRESS.md` or `.kilo/work/ISSUES.md`.
 | `dynein_slow` | Dynein slow run speed | 0.36 | um/s | live |
 | `motor_attach` | Motor attachment rate | 1.2 | 1/s | live |
 | `motor_detach` | Motor detachment rate | 0.6 | 1/s | live |
-| `motor_atp_cost` | Motor ATP cost | 0.02 | ATP/s | live |
-| `stress_production` | Stress production per ATP | 0.005 | a.u./ATP | live |
+| `motor_atp_cost` | Motor ATP cost | 0.02 | mM/s | live |
+| `stress_production` | Stress production per ATP | 0.005 | a.u./mM | live |
 | `stress_decay` | Stress clearance | 0.5 | 1/s | live |
-| `stress_diffusion` | Stress diffusion | 1.0 | bin^2/s | live |
+| `stress_diffusion` | Stress diffusion | 25.0 | um^2/s | live |
 | `stress_track_damage` | Stress track damage | 0.002 | 1/s per a.u. | live |
 | `stress_mito_damage` | Stress mitochondrial damage | 0.002 | 1/s per a.u. | live |
 | `fission_rate` | Fission rate | 0.02 | 1/s | live |
@@ -165,11 +165,11 @@ its source in `.kilo/work/PROGRESS.md` or `.kilo/work/ISSUES.md`.
 | `mito_size_max` | Maximum mitochondrial size | 2.0 | relative | live |
 | `fusion_rescue` | Fusion rescue bonus | 0.1 | fraction | live |
 | `health_decay` | Mitochondrial health decay `kd` | 0.002 | 1/s | live |
-| `atp_production` | ATP per healthy mitochondrion | 6.0 | ATP/s | live |
+| `atp_production` | ATP per healthy mitochondrion | 6.0 | mM/s | live |
 | `atp_decay` | ATP decay | 0.50 | 1/s | live |
-| `atp_diffusion` | ATP diffusion coefficient | 5.0 | bin^2/s | live |
-| `nmj_demand` | NMJ ATP demand | 1.0 | ATP/s | live |
-| `nmj_survival_threshold` | NMJ ATP survival threshold | 1.5 | ATP | live |
+| `atp_diffusion` | ATP diffusion coefficient | 125.0 | um^2/s | live |
+| `nmj_demand` | NMJ ATP demand | 1.0 | mM/s | live |
+| `nmj_survival_threshold` | NMJ ATP survival threshold | 1.5 | mM | live |
 | `dying_back_rate` | Dying-back accumulation rate | 0.02 | 1/s | live |
 | `spawn_rate` | Soma mitochondrial supply | 2.0 | 1/s | live |
 | `recycle_threshold` | Health below which retrograde clearance is favored | 0.25 | fraction | live |
@@ -184,12 +184,14 @@ its source in `.kilo/work/PROGRESS.md` or `.kilo/work/ISSUES.md`.
 | `demand_restart` | Demand-site restart rate | 0.05 | 1/s | live |
 | `demand_zone_um` | Distal demand zone width | 15 | um | live |
 | `pcr_shuttle` | Phosphocreatine shuttle rate | 0 | 1/s | live |
-| `pcr_diffusion` | Phosphocreatine diffusion | 10 | bin^2/s | live |
-| `pcr_capacity` | Phosphocreatine pool capacity | 30 | ATP per bin | live |
+| `pcr_diffusion` | Phosphocreatine diffusion | 250 | um^2/s | live |
+| `pcr_capacity` | Phosphocreatine pool capacity | 30 | mM | live |
+| `pcr_setpoint` | Phosphocreatine ATP equilibrium setpoint | 2.0 | mM | live |
 | `pcr_decay` | Phosphocreatine decay | 0.01 | 1/s | live |
-| `glycolysis_rate` | Glycolysis rate | 0 | ATP/s per bin | live |
+| `glycolysis_rate` | Glycolysis rate | 0 | mM/s | live |
 | `glucose_supply` | Glucose supply | 1 | fraction | live |
 | `lactate_clearance` | Lactate clearance | 0.1 | 1/s | live |
+| `lactate_diffusion` | Lactate diffusion | 50 | um^2/s | live |
 | `axon_length` | Axon length `L` | 2000 | um | restart |
 | `lanes` | Parallel microtubule lanes `N` | 8 | count | restart |
 | `mito_count` | Initial mitochondrial population | 800 | count | restart |
@@ -251,9 +253,9 @@ claim of validation:
 
 | Class | Meaning | Parameters |
 |---|---|---|
-| `literature_range` | A published value or range with a recorded source. | `stmn2` (about 50-85% depletion range, Klim 2019 / Melamed 2019), `snph_anchor` (about 0.5-0.8 stationary fraction, Kang 2008), `kinesin_fast`, `kinesin_slow`, `dynein_fast`, `dynein_slow` (motile pool 0.1-2.0 um/s, Ebbing 2008 / EMBO J 2022 / Kang 2008) |
-| `reference_informed` | Informed by a named reference mechanism, but the numeric value is not measured. | `track_catastrophe`, `track_repair`, `motor_atp_cost`, `fission_rate`, `fusion_rate`, `fusion_rescue`, `health_decay`, `atp_diffusion`, `pcr_diffusion` |
-| `model_proxy` | An authored proxy for a process that is not measured in these units. | `snph_release`, `snph_dock_rate`, `recycle_threshold`, `demand_stop_prob`, `demand_restart`, `demand_zone_um`, `pcr_shuttle`, `pcr_capacity`, `pcr_decay`, `glycolysis_rate`, `glucose_supply`, `lactate_clearance`, `break_threshold`, `activity_rate`, `activity_decay`, `activity_stop_prob`, `activity_anchor_bonus`, `motor_attach`, `motor_detach`, all `stress_*`, `fission_health`, `fusion_distance`, `mito_size_max`, `dying_back_rate`, `spawn_rate` |
+| `literature_range` | A published value or range with a recorded source. | `stmn2` (about 50-85% depletion range, Klim 2019 / Melamed 2019), `snph_anchor` (about 0.5-0.8 stationary fraction, Kang 2008), `kinesin_fast`, `kinesin_slow`, `dynein_fast`, `dynein_slow` (motile pool 0.1-2.0 um/s, Ebbing 2008 / EMBO J 2022 / Kang 2008), `atp_diffusion` (50-500 um^2/s, Vendelin 2008 / de Graaf 2000), `pcr_diffusion` (200-650 um^2/s, de Graaf 2000) |
+| `reference_informed` | Informed by a named reference mechanism, but the numeric value is not measured. | `track_catastrophe`, `track_repair`, `motor_atp_cost`, `fission_rate`, `fusion_rate`, `fusion_rescue`, `health_decay` |
+| `model_proxy` | An authored proxy for a process that is not measured in these units. | `snph_release`, `snph_dock_rate`, `recycle_threshold`, `demand_stop_prob`, `demand_restart`, `demand_zone_um`, `pcr_shuttle`, `pcr_capacity`, `pcr_setpoint`, `pcr_decay`, `glycolysis_rate`, `glucose_supply`, `lactate_clearance`, `lactate_diffusion`, `break_threshold`, `activity_rate`, `activity_decay`, `activity_stop_prob`, `activity_anchor_bonus`, `motor_attach`, `motor_detach`, all `stress_*`, `fission_health`, `fusion_distance`, `mito_size_max`, `dying_back_rate`, `spawn_rate` |
 | `output_unit` | Part of the model's ATP bookkeeping and survival definition. | `atp_production`, `atp_decay`, `nmj_demand`, `nmj_survival_threshold` |
 | `configuration_range` | A setup range for geometry or population size, not a biological measurement. | `axon_length`, `lanes`, `mito_count` |
 
@@ -279,12 +281,15 @@ Starting functional forms:
   `motor_atp_cost * dt` from its local ATP bin. A broken track detaches it at `motor_detach`.
 - Demand-site halting: anterograde cargo that reaches the distal `demand_zone_um` stops with
   probability `demand_stop_prob * dt` and restarts at `demand_restart`.
-- Phosphocreatine shuttle: when `pcr_shuttle > 0`, ATP above 1 in each bin loads into the PCr pool
-  at `pcr_shuttle * dt * excess`, capped by `pcr_capacity`. PCr diffuses at `pcr_diffusion`,
-  decays at `pcr_decay`, and regenerates distal ATP when the terminal is below threshold.
+- Phosphocreatine shuttle (reversible local CK equilibrium): when `pcr_shuttle > 0`, each bin
+  exchanges `ATP` and `PCr` reversibly around `pcr_setpoint` (default `2.0 mM`) at rate
+  `pcr_shuttle * dt * (atp - pcr_setpoint)`, bounded by `[0, pcr_capacity]` and available pool.
+  ATP, PCr, Stress, and Lactate integrate diffusion + linear decay via an unconditionally stable
+  implicit Crank-Nicolson Thomas tridiagonal solver with zero-flux Neumann boundary conditions.
 - Glycolysis: when `glycolysis_rate > 0`, each bin produces
   `glycolysis_rate * glucose_supply * deficit * dt / (1 + lactate)`, where deficit is the gap to
-  the ATP target. Production adds half as much lactate, which clears at `lactate_clearance`.
+  the ATP target. Production adds half as much lactate, which diffuses at `lactate_diffusion` and
+  clears at `lactate_clearance`.
 - Stress source: `stress_production * ATP produced` per bin plus `stress_production * NMJ demand` at
   the distal bin. Stress clears at `stress_decay`, diffuses at `stress_diffusion`, and subtracts
   `stress_track_damage * stress` from track integrity and `stress_mito_damage * stress` from

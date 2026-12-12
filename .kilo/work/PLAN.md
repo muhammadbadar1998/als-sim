@@ -562,3 +562,30 @@ Verification ledger:
 - [OPEN] Final gate, commit, Draft PR, `v0.3.0` tag and release.
 - [DONE] Committed `86a9da6`, Draft PR #33: https://github.com/muhammadbadar1998/als-sim/pull/33.
   CI green. `v0.3.0` release follows merge.
+
+## Major Overhaul — Phase 1: Physical Units, Conservation, & Implicit PDE Solvers (2026-12-12)
+
+- **Tier:** `T3 — Deep` (Crank-Nicolson tridiagonal PDE solver, reversible local CK equilibrium,
+  diffusing lactate, physiological `mM` + `um^2/s` unit normalization, zero-alloc `Step`).
+- **Branch:** `feat/phase1-pde-units-conservation`.
+- **Deliverables:**
+  1. `1.1` Implicit Crank-Nicolson 1D diffusion solver (`internal/bio/pde.go`) with Thomas
+     tridiagonal elimination in `float64` using preallocated scratch buffers (`0 allocs/op`) and
+     Neumann zero-flux boundaries.
+  2. `1.2` Reversible local Creatine Kinase equilibrium (`pcr_setpoint`) in every bin, diffusing
+     lactate (`lactate_diffusion`), and `mM` / `mM/s` / `um^2/s` unit calibration across
+     `params.go`, `calibration.go`, and `.kilo/BIO_CONTEXT.md`.
+- **Verification Ledger:**
+  - `1.1` `go test -v ./internal/bio -run TestPDE` -> `TODO`
+  - `1.2` `go test -v ./internal/bio -run 'TestConservation|TestReversibleCK|TestLactateDiffusion'` -> `TODO`
+  - `Golden` `GOLDEN_UPDATE=1 go test ./internal/golden -run TestGoldenUpdate && bash scripts/golden_check.sh` -> `TODO`
+  - `Bench` `go test -bench=BenchmarkStep -benchmem ./internal/bio` -> `TODO`
+  - `Gates` `bash scripts/verify.sh && bash scripts/dashboard_smoke.sh && bash scripts/dashboard_uat.sh` -> `TODO`
+
+### Done (2026-12-12)
+- `1.1` `go test -v ./internal/bio -run 'TestPDE|TestReversibleCK|TestLactateDiffusion'` -> PASS (`TestPDEUnconditionalStability`, `TestPDEConservationZeroDecay`, `TestPDEAnalyticalDecayLength`, `TestPDEConvergence`, `TestReversibleCKMidAxonBuffering`, `TestLactateDiffusion`, 0.017s total).
+- `1.2` Mutation proof on `TestReversibleCKMidAxonBuffering` (disabled reverse CK discharge): FAIL (`atp[mid]=0.5`); restored: PASS.
+- `Golden` Rebased via `GOLDEN_UPDATE=1 go test ./internal/golden -run TestGoldenUpdate`; `bash scripts/golden_check.sh` -> PASS (seed-1 baseline `f6ad32f6...`).
+- `Bench` `go test -bench=BenchmarkStep -benchmem ./internal/bio` -> `BenchmarkStep800-12 54454 23748 ns/op 0 B/op 0 allocs/op`.
+- `Purity` `go list -deps ./internal/engine ./internal/bio | grep -E 'net/http|internal/dashboard'` -> empty (`purity: ok`).
+- `Gates` `bash scripts/verify.sh` -> `verify: ok` (49s); `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`; `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok` / `dashboard uat: ok` (2m55s).
