@@ -346,6 +346,10 @@ runs. The docking-off rescue is supported at STMN2 0.10 (+10.15 ATP), 0.35 (+10.
 only 19 of 64 seeds survive, so the rescue is incomplete there. H5 is supported, with a
 length-dependent magnitude.
 
+Density was not held constant in this scope: `mito_count` stayed at 800, so density was 1.0 at
+1000 um, 0.50 at 2000 um, and 0.33 at 3000 um. The length effect is provisional and confounded with
+density. Phase 32 reruns the scope with density held at 1.7 per lane per 10 um.
+
 The Phase 28 rebaseline comparison on seeds 1 to 10 is descriptive, not confirmatory. It records
 Healthy 4.504 (9/10), ALS-like 0.843 (0/10), Release 15.669 (10/10), and Dual rescue 17.178 (10/10)
 ATP. The held-out v4 block above remains the current claim.
@@ -538,6 +542,10 @@ all mechanisms enabled.
 - [`HYPOTHESES.md`](./HYPOTHESES.md): pre-registered claims, seed families, correction families, and falsification criteria, frozen before confirmation.
 - [`METHODS.md`](./METHODS.md): design, paired inference, Holm correction, minimum detectable differences, assumptions, and threats to validity.
 - [`RESULTS.md`](./RESULTS.md): calibration and held-out confirmation tables with adjusted p-values.
+- [`ASSUMPTIONS.md`](./ASSUMPTIONS.md): assumption register, unit contract, evidence status, and data sources.
+- [`MODEL_CARD.md`](./MODEL_CARD.md): intended use, scale, assumptions, validation status, and limitations.
+- [`CALIBRATION.md`](./CALIBRATION.md): parameter evidence classes and the calibration audit.
+- [`VALIDATION.md`](./VALIDATION.md): observed runs, phase maps, and the current validation record.
 
 Headline confirmation (v4, the current claims): on the Phase 25 docked model and held-out seeds
 401 to 710, H5 (the mid-axon docking mechanism) is supported: docking on minus off in ALS-like is
@@ -658,8 +666,9 @@ Phase 12a, 12b, and 12c. The Phase 12c 5 by 5 by 10 validation sweep (250 runs) 
 
 ## Experiment and program status
 
-The project is delivered in sequential phases. Phases 1 to 29 are done. Phase 30 is the next
-falsification battery: energy context, density, duration, and mechanism ablations.
+The project is delivered in sequential phases. Phases 1 to 29 are done. Phase 30 is the current
+validity foundation; Phase 31 is the next structural correction for track integrity and STMN2
+recovery.
 
 | Phase | Status | Delivered |
 |---|---|---|
@@ -670,8 +679,9 @@ falsification battery: energy context, density, duration, and mechanism ablation
 | 22 to 24 | done | Breakage plus corrected-model baseline, method hardening (confirmation v3, golden gate, behavioral suite, full Sobol, evidence lint), stationary-pool closure. |
 | 25 to 27 | done | Mid-axon docking and `stationary_fraction`, confirmation v4 and the goal decision, benchmark and release hardening. |
 | 28 | done | Record truth-up, About update, current-model 9 x 9 x 10 phase map, `v0.2.0` release. |
-| 29 | done | Pre-registered H5 core scope: 18 cells x 64 seeds; H5 supported with a length-dependent magnitude. |
-| 30 | next | Falsification battery: energy context, density, duration, and mechanism ablations. |
+| 29 | done | Pre-registered H5 core scope: 18 cells x 64 seeds; H5 supported, with a length effect that is provisional because density was not held constant. |
+| 30 | in progress | Validity foundation: assumption register, model card, published-phenotype targets, Validation tab target table. |
+| 31 | next | Track integrity and STMN2 recovery correction: baseline stability separated from recovery, acute injury assay. |
 
 The program plan for the current work is in
 `.kilo/plans/1796768770850-phase28-29-truth-up-rebaseline-h5-scope.md`. The Phase 25 to 27 plan is

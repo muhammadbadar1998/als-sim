@@ -90,7 +90,9 @@ original combination claim stays on record as unresolved, not deleted.
 scope. The magnitude is length-dependent: +19.3 ATP at 1000 um, +10.3 at 2000 um, and +4.4 at
 3000 um. At 3000 um the docking-off mean is 4.37 ATP but only 19 of 64 seeds survive, so the rescue
 is incomplete in the ATP-only condition. H5 remains supported, with a length-dependent magnitude.
-The 3000 um floor and the energy context belong to Phase 30A.
+Density was not held constant: `mito_count` stayed at 800, so density was 1.0 at 1000 um, 0.50 at
+2000 um, and 0.33 at 3000 um. The length effect is provisional until the constant-density rerun.
+The 3000 um floor and the energy context belong to the validity program.
 
 The dashboard's `STMN2 x SNPH` phase sweep is the primary experiment for this question. The
 distal NMJ ATP field is the primary readout; track integrity, jam density, mean mitochondrial

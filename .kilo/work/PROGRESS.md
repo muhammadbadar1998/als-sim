@@ -721,15 +721,20 @@ Tier: T2 execution on the existing T3 design.
   https://github.com/muhammadbadar1998/als-sim/pull/33. CI green (verify 1m54s and 2m44s,
   GitGuardian pass). `v0.3.0` release follows merge.
 
-## Major Overhaul — Phase 1: Physical Units, Conservation, & Implicit PDE Solvers (2026-12-12)
+## Phase 30 Validity Foundation 2026-12-09
 
-- [IN_PROGRESS] Branch `feat/phase1-pde-units-conservation` created from `main` (`ef676aa`).
-- [OPEN] Phase 1 Step 1 (Test First): write `internal/bio/pde_test.go` covering Crank-Nicolson
-  stability, zero-decay conservation, analytical decay length, convergence, reversible mid-axon CK
-  buffering, and lactate diffusion.
-- [2026-12-12] [DONE] Step 1 Test First confirmed compile failure on missing `KeyLactateDiffusion` / `KeyPCrSetpoint`.
-- [2026-12-12] [DONE] Implemented Crank-Nicolson tridiagonal PDE solver (`internal/bio/pde.go`), preallocated scratch slices (`internal/bio/module.go`), reversible local CK equilibrium + diffusing lactate (`internal/bio/step.go`), `mM` / `mM/s` / `um^2/s` units (`internal/bio/params.go`, `internal/bio/calibration.go`, `.kilo/BIO_CONTEXT.md`, `CALIBRATION.md`).
-- [2026-12-12] [OBSERVED] `BenchmarkStep800-12`: `23748 ns/op`, `0 B/op`, `0 allocs/op`.
-- [2026-12-12] [OBSERVED] `-tags probe`: `internal/bio` PASS (`velocity` 0.561 um/s, `motile` 39.5%, `stationary` 60.4%, `deletion` 90.3%, `TestDemandEffectProbe`, `TestPCrShuttleHorizon`, `TestPCrFinitePool`); `TestStationaryPoolCalibrationGate` PASS; `TestV4PowerCheck` (historical Phase 25 probe) logged `maxSD=5.026` (`MDE=1.067` at `n=350`, deferred to Phase 6 post-overhaul `v6` confirmation).
-- [2026-12-12] [OBSERVED] Golden gate rebased (`919f8360...` -> `f6ad32f6...`); mutation proof on `TestReversibleCKMidAxonBuffering` failed on broken guard and passed on restore.
-- [2026-12-12] [OBSERVED] `verify: ok`, `dashboard smoke: ok`, `dashboard uat: ok`, `purity: ok`. Next: commit, push, Draft PR, then begin Phase 2.
+- [DONE] `v0.3.0` tagged and released after PR #33 merged. Branch
+  `feat/phase30-validity-foundation` from `ef676aa`.
+- [DONE] Added `ASSUMPTIONS.md`, `MODEL_CARD.md`, and
+  `internal/bio/testdata/validation_targets.csv` with 9 published or directional targets.
+- [DONE] Added typed `bio.ValidationTargets()` with embedded CSV, `GET /api/validation`, and the
+  Validation tab target table. Observed values show `not measured` until a validation panel exists.
+- [DONE] Corrected the Phase 29 density confound in README, RESULTS, and BIO_CONTEXT: fixed
+  `mito_count` made density 1.0 at 1000 um, 0.50 at 2000 um, and 0.33 at 3000 um.
+- [OBSERVED] `go test ./internal/bio ./internal/dashboard` targeted tests pass; `verify: ok`;
+  `dashboard smoke: ok`; `dashboard uat: ok`.
+- [OPEN] Commit, push, Draft PR, `v0.3.1` release. Phase 31 structural correction remains next.
+- [DONE] Committed `87961d6` and `d1e2450`; Draft PR #34:
+  https://github.com/muhammadbadar1998/als-sim/pull/34. CI green (verify 2m5s and 2m38s,
+  GitGuardian pass). `v0.3.1` release follows merge. Also fixed the confirmation job test flake by
+  waiting for the saved run before temp-dir cleanup.

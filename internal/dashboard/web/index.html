@@ -238,6 +238,20 @@
     <section class="tabpanel hidden" id="tab-validation" role="tabpanel" aria-labelledby="tab-validation-btn">
       <div class="panel">
         <div class="panel-head">
+          <h2>Model vs published targets</h2>
+          <span class="hint">External phenotypes, not parameter ranges.</span>
+        </div>
+        <p class="hint">Published or directional targets from the evidence package. Observed values come from a saved validation panel and show <strong>not measured</strong> until that run exists.</p>
+        <p class="status-line" id="validation-targets-state" aria-live="polite">Loading validation targets</p>
+        <div class="tablewrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">Phenotype</th><th scope="col">Condition</th><th scope="col">Target</th><th scope="col">Unit</th><th scope="col">Evidence</th><th scope="col">Source</th><th scope="col">Observed</th></tr></thead>
+            <tbody id="validation-targets-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
           <h2>Calibration</h2>
           <button id="btn-validation-refresh" class="btn" type="button">Refresh</button>
         </div>
@@ -741,6 +755,7 @@
         <h2>What this app shows</h2>
         <p>ALS Axon Lab is a deterministic simulator of fast axonal transport in a single motor neuron. It tests how STMN2-mediated microtubule integrity and SNPH-mediated mitochondrial anchoring govern ATP delivery at the distal neuromuscular junction.</p>
         <p>The current primary claim is the H5 stationary-pool mechanism. The original combination question stays on record as unresolved. The model is a mesoscale instrument, not a clinical tool. Every number on screen comes from the engine, the sweep runner, or the work trackers. Nothing is mocked or prewritten.</p>
+        <p>The assumption register is <code>ASSUMPTIONS.md</code> and the model card is <code>MODEL_CARD.md</code> in the repository. The Validation tab lists the published phenotype targets and marks observed values as not measured until a validation panel has run.</p>
       </div>
 
       <div class="grid two align-start">

@@ -31,6 +31,12 @@ cal_count="$(grep -o '"key":' "$TMP/calibration.json" | wc -l)"
 test "$spec_count" -ge 1
 test "$cal_count" -eq "$spec_count"
 
+echo "validation targets"
+curl -fsS "$BASE/api/validation" >"$TMP/validation.json"
+grep -q '"targets"' "$TMP/validation.json"
+grep -q '"density_healthy"' "$TMP/validation.json"
+grep -q '"stmn2_recovery"' "$TMP/validation.json"
+
 echo "runs"
 curl -fsS "$BASE/api/runs" >"$TMP/runs.json"
 grep -q '"runs"' "$TMP/runs.json"

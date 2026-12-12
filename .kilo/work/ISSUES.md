@@ -249,3 +249,9 @@
 - [2026-12-09] [OPEN] **3000 um floor and energy context.** Handed to Phase 30A: parking desert and
   energy buffers at 3000 um.
 - [2026-12-09] [OPEN] **H1 not tested.** Phase 31 owns the threshold discovery and confirmation.
+- [2026-12-09] [RESOLVED] **Phase 29 length effect confounded with density.** Documented as
+  provisional in README, RESULTS, and BIO_CONTEXT; constant-density rerun is Phase 32/33.
+- [2026-12-09] [OPEN] **STMN2 axis structurally weak.** Phase 31 decouples basal integrity from load
+  and makes recovery STMN2-dependent.
+- [2026-12-09] [OPEN] **Density and fission/fusion deviations.** Phase 32 raises density to 1.7 and
+  corrects event rates. Absolute ATP remains a model unit.
