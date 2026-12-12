@@ -39,6 +39,8 @@ func CalibrationEntries() []CalibrationEntry {
 		{Key: KeySNPHAnchor, Target: "0.62", ReferenceMin: 0.5, ReferenceMax: 0.8, HasRange: true, Source: "Kang et al. 2008 Cell 132:762-773: 38 +/- 16% of axonal mitochondria are motile, so the stationary pool is about 62%; snph deletion raises the motile fraction to 76 +/- 20%. Baseline 0.62 matches the measured stationary fraction."},
 		{Key: KeySNPHRelease, Target: "0.15 1/s", Source: "Model target; SNPH release dynamics are not measured in these units (Kang 2008 shows SNPH immobilizes mitochondria, not release kinetics)."},
 		{Key: KeySNPHDockRate, Target: "0.27 1/s (about 62% stationary at the defaults)", Source: "Model proxy for the constitutive mid-axon SNPH docking rate; the rate is not measured. The target is the measured stationary pool: Kang et al. 2008 Cell 132:762-773 reports 38 +/- 16% motile, so about 62% stationary. The default follows the two-state equilibrium d/(d+r), not a measured docking rate."},
+		{Key: KeySNPHDamageShed, Target: "0.35 fraction", Source: "Model proxy for stress-induced SNPH shedding on damaged mitochondria below recycle_threshold; not independently measured in these units."},
+		{Key: KeyLaneSwitchRate, Target: "0.40 1/s", Source: "Model proxy for lateral lane-switching around roadblocks and broken bins; not measured in these units."},
 		{Key: KeyRecycleThreshold, Target: "0.25", Source: "Model target; no measured health threshold for retrograde clearance."},
 		{Key: KeyDemandStopProb, Target: "0.30", Source: "Model proxy for demand-site halting; the mitofusion reference has a stopping probability but no value is published in these units."},
 		{Key: KeyDemandRestart, Target: "0.05 1/s", Source: "Model proxy for restart at the demand site; not measured."},
@@ -81,6 +83,7 @@ func CalibrationEntries() []CalibrationEntry {
 		{Key: KeyAxonLength, Target: "2000 um", ReferenceMin: 1000, ReferenceMax: 5000, HasRange: true, Source: "Model default and configuration range; human motor axon length varies, no single neuron measurement."},
 		{Key: KeyLanes, Target: "8 lanes", ReferenceMin: 1, ReferenceMax: 16, HasRange: true, Source: "Model default and configuration range; not a specific axon measurement."},
 		{Key: KeyMitoCount, Target: "800", ReferenceMin: 100, ReferenceMax: 5000, HasRange: true, Source: "Model default and configuration range. Measured axonal mitochondrial density is about 1.7 +/- 0.4 per 10 um (Kang 2008), which would be about 340 over 2000 um; the model runs 800 (100 per lane over 8 lanes) to keep the population dense enough for jamming, a documented modeling choice."},
+		{Key: KeyBurnInS, Target: "0 s (off); 300 s equilibrated", ReferenceMin: 0, ReferenceMax: 600, HasRange: true, Source: "Model configuration range for pre-equilibration burn-in before t = 0; not a biological measurement."},
 	}
 	classes := map[string]string{
 		KeySTMN2:               EvidenceLiteratureRange,
@@ -94,6 +97,8 @@ func CalibrationEntries() []CalibrationEntry {
 		KeySNPHAnchor:          EvidenceLiteratureRange,
 		KeySNPHRelease:         EvidenceModelProxy,
 		KeySNPHDockRate:        EvidenceModelProxy,
+		KeySNPHDamageShed:      EvidenceModelProxy,
+		KeyLaneSwitchRate:      EvidenceModelProxy,
 		KeyRecycleThreshold:    EvidenceModelProxy,
 		KeyDemandStopProb:      EvidenceModelProxy,
 		KeyDemandRestart:       EvidenceModelProxy,
@@ -136,6 +141,7 @@ func CalibrationEntries() []CalibrationEntry {
 		KeyAxonLength:          EvidenceConfigurationRange,
 		KeyLanes:               EvidenceConfigurationRange,
 		KeyMitoCount:           EvidenceConfigurationRange,
+		KeyBurnInS:             EvidenceConfigurationRange,
 	}
 	for i := range entries {
 		entries[i].EvidenceClass = classes[entries[i].Key]

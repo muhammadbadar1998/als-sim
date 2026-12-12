@@ -345,7 +345,7 @@ func runAnchored(t *testing.T, threshold float64, ticks int, seed int64, placeme
 		bio.KeySpawnRate:        0,
 		bio.KeyTrackCatastrophe: 0.01,
 		bio.KeyTrackRepair:      0,
-		bio.KeySTMN2:            0,
+		bio.KeySTMN2:            0.35,
 		bio.KeySNPHRelease:      0,
 		bio.KeyFissionRate:      0,
 		bio.KeyFusionRate:       0,

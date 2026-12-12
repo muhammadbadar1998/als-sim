@@ -148,6 +148,8 @@ its source in `.kilo/work/PROGRESS.md` or `.kilo/work/ISSUES.md`.
 | `snph_anchor` | SNPH anchoring propensity | 0.62 | fraction | live |
 | `snph_release` | SNPH release rate | 0.15 | 1/s | live |
 | `snph_dock_rate` | Mid-axon SNPH docking rate | 0.27 | 1/s | live |
+| `snph_damage_shed` | Damaged-mito SNPH shedding | 0.35 | fraction | live |
+| `lane_switch_rate` | Lateral lane-switch rate | 0.40 | 1/s | live |
 | `kinesin_fast` | Kinesin fast run speed | 0.77 | um/s | live |
 | `kinesin_slow` | Kinesin slow run speed | 0.36 | um/s | live |
 | `dynein_fast` | Dynein fast run speed | 0.77 | um/s | live |
@@ -197,6 +199,7 @@ its source in `.kilo/work/PROGRESS.md` or `.kilo/work/ISSUES.md`.
 | `axon_length` | Axon length `L` | 2000 | um | restart |
 | `lanes` | Parallel microtubule lanes `N` | 8 | count | restart |
 | `mito_count` | Initial mitochondrial population | 800 | count | restart |
+| `burn_in_s` | Steady-state burn-in | 0 | s | restart |
 
 Calibration note (2026-12-07): `atp_production` (2.0 to 6.0), `atp_diffusion` (0.80 to 5.0), and
 `nmj_demand` (4.0 to 1.0) were retuned so the baseline sustains distal ATP above the 1.5 threshold
@@ -257,9 +260,9 @@ claim of validation:
 |---|---|---|
 | `literature_range` | A published value or range with a recorded source. | `stmn2` (about 50-85% depletion range, Klim 2019 / Melamed 2019), `snph_anchor` (about 0.5-0.8 stationary fraction, Kang 2008), `kinesin_fast`, `kinesin_slow`, `dynein_fast`, `dynein_slow` (motile pool 0.1-2.0 um/s, Ebbing 2008 / EMBO J 2022 / Kang 2008), `atp_diffusion` (50-500 um^2/s, Vendelin 2008 / de Graaf 2000), `pcr_diffusion` (200-650 um^2/s, de Graaf 2000) |
 | `reference_informed` | Informed by a named reference mechanism, but the numeric value is not measured. | `track_catastrophe`, `track_repair`, `motor_atp_cost`, `fission_rate`, `fusion_rate`, `fusion_rescue`, `health_decay` |
-| `model_proxy` | An authored proxy for a process that is not measured in these units. | `snph_release`, `snph_dock_rate`, `recycle_threshold`, `demand_stop_prob`, `demand_restart`, `demand_zone_um`, `pcr_shuttle`, `pcr_capacity`, `pcr_setpoint`, `pcr_decay`, `glycolysis_rate`, `glucose_supply`, `lactate_clearance`, `lactate_diffusion`, `break_threshold`, `activity_rate`, `activity_decay`, `activity_stop_prob`, `activity_anchor_bonus`, `motor_attach`, `motor_detach`, all `stress_*`, `fission_health`, `fusion_distance`, `mito_size_max`, `dying_back_rate`, `spawn_rate` |
+| `model_proxy` | An authored proxy for a process that is not measured in these units. | `snph_release`, `snph_dock_rate`, `snph_damage_shed`, `lane_switch_rate`, `recycle_threshold`, `demand_stop_prob`, `demand_restart`, `demand_zone_um`, `pcr_shuttle`, `pcr_capacity`, `pcr_setpoint`, `pcr_decay`, `glycolysis_rate`, `glucose_supply`, `lactate_clearance`, `lactate_diffusion`, `break_threshold`, `activity_rate`, `activity_decay`, `activity_stop_prob`, `activity_anchor_bonus`, `motor_attach`, `motor_detach`, all `stress_*`, `fission_health`, `fusion_distance`, `mito_size_max`, `dying_back_rate`, `spawn_rate` |
 | `output_unit` | Part of the model's ATP bookkeeping and survival definition. | `atp_production`, `atp_decay`, `nmj_demand`, `nmj_survival_threshold` |
-| `configuration_range` | A setup range for geometry or population size, not a biological measurement. | `axon_length`, `lanes`, `mito_count` |
+| `configuration_range` | A setup range for geometry or population size, not a biological measurement. | `axon_length`, `lanes`, `mito_count`, `burn_in_s` |
 
 The dashboard Validation tab shows the class for every parameter. A parameter may move to a
 stronger class only when a specific published value and unit are recorded in the source note.
@@ -268,17 +271,28 @@ uncertain.
 
 Starting functional forms:
 
-- Catastrophe: `kCat = track_catastrophe * (1 + 2 * (1 - stmn2))`.
-- Track breakage: load-gated. A lane-bin breaks when its total cargo load meets `break_threshold`
-  (default 3), with rate `kCat * (load / break_threshold)^2`. The load is all cargo in that
-  lane-bin (not only anchored cargo). Broken bins hard-stop passing cargo until repaired, so
-  damage nucleates congestion and congestion nucleates damage.
-- Repair: `kRep = track_repair * stmn2`.
-- Mitochondrial ATP output: `atp_production * health`.
-- SNPH release probability: `snph_release * (1 - 0.5 * snph_anchor) * dt`.
-- Mid-axon SNPH docking probability: `snph_dock_rate * snph_anchor * dt` for motile cargo in the
-  axon shaft (`0 < x < L - demand_zone_um`). Docking excludes the distal demand zone, and anchored
-  cargo keep their position and anchored state through fission and fusion.
+- Catastrophe and spontaneous STMN2 collapse: `kCat = track_catastrophe * (1 + 2 * (1 - stmn2))`;
+  when `stmn2 < 0.25`, spontaneous catastrophe `kSpont = 0.25 * track_catastrophe * ((0.25 - stmn2)/0.25)^2`
+  also breaks tracks independently of cargo load.
+- Track breakage: load-gated + spontaneous. A lane-bin breaks at rate `kSpont` plus
+  `kCat * (load / break_threshold)^2` when `load >= break_threshold` (default 3). Broken bins
+  hard-stop passing cargo until repaired via `Tracks.Repair` (`kRep = track_repair * stmn2`,
+  assisted 1.5x when proximal adjacent cargo is present).
+- Lateral lane switching & true jams: when motile cargo encounters a broken bin or occupied target
+  bin, it attempts a lateral lane switch (`lane_switch_rate`) to an adjacent intact, unoccupied
+  lane; if blocked on all adjacent lanes or failing the switch roll, it enters `CargoJammed`
+  (tracked via `true_jam_fraction`, distinct from `jam_density` and `stationary_fraction`).
+- Mitochondrial ATP output: `atp_production * health * size`.
+- Per-cargo SNPH & damage shedding: `Cargo.SNPH[i]` relaxes toward `snph_anchor` when healthy and
+  sheds toward `snph_anchor * (1 - snph_damage_shed * (1 - snph_anchor))` when
+  `health < recycle_threshold`. Both mid-axon docking (`snph_dock_rate * Cargo.SNPH * dt`) and
+  release (`snph_release * (1 - 0.5 * Cargo.SNPH) * dt`) use per-cargo SNPH.
+- NMJ boundary (`x >= L`): damaged cargo (`health < recycle_threshold`) turns retrograde on dynein;
+  healthy cargo anchors with probability `Cargo.SNPH` or enters `CargoDemand` otherwise.
+- Steady-state burn-in: when `burn_in_s > 0`, `Init` pre-advances the system for `burn_in_s`
+  seconds before resetting `Time = 0`, `Step = 0`, and cumulative counters.
+- Fission and fusion (`O(N)` spatial hash): ATP output scales with size. Uses a flat per-lane-bin
+  linked list (`cellHead`/`cargoNext`) with deterministic `(distance, index)` partner tie-breaking.
 - Motor attachment: detached cargo rejoins at `motor_attach`; attached moving cargo pays
   `motor_atp_cost * dt` from its local ATP bin. A broken track detaches it at `motor_detach`.
 - Demand-site halting: anterograde cargo that reaches the distal `demand_zone_um` stops with
@@ -296,10 +310,7 @@ Starting functional forms:
   the distal bin. Stress clears at `stress_decay`, diffuses at `stress_diffusion`, and subtracts
   `stress_track_damage * stress` from track integrity and `stress_mito_damage * stress` from
   mitochondrial health.
-- Fission and fusion: ATP output scales with size. Cargo below `fission_health` splits into two
-  half-size fragments at `fission_rate`; two cargo in the same lane within `fusion_distance` merge
-  at `fusion_rate` into one of size up to `mito_size_max` with a size-weighted health plus
-  `fusion_rescue`. The population is capped at twice the initial count.
+- Fission and fusion population cap: capped at twice the initial count.
 - Dynein clearance preference: damaged cargo below `recycle_threshold` is routed retrograde when
   released.
 

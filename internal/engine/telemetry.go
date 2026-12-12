@@ -74,14 +74,27 @@ func ObserveState(s *State) Telemetry {
 	}
 
 	anchored := 0
+	jammed := 0
+	active := 0
 	for _, st := range s.Cargo.State {
-		if CargoState(st) == CargoAnchored {
+		cs := CargoState(st)
+		switch cs {
+		case CargoAnchored:
 			anchored++
+		case CargoJammed:
+			jammed++
+			active++
+		case CargoAnterograde, CargoRetrograde:
+			active++
 		}
 	}
 	stationaryFraction := 0.0
 	if len(s.Cargo.State) > 0 {
 		stationaryFraction = float64(anchored) / float64(len(s.Cargo.State))
+	}
+	trueJamFraction := 0.0
+	if active > 0 {
+		trueJamFraction = float64(jammed) / float64(active)
 	}
 
 	var stressSum float32
@@ -107,6 +120,7 @@ func ObserveState(s *State) Telemetry {
 	s.Obs.ActivityState = s.Activity
 	s.Obs.MeanMitoHealth = meanHealth
 	s.Obs.JamDensity = jamDensity
+	s.Obs.TrueJamFraction = float32(trueJamFraction)
 	s.Obs.AttachedFraction = attachFraction
 	s.Obs.MeanStress = meanStress
 	s.Obs.MeanSize = meanSize
@@ -120,6 +134,7 @@ func ObserveState(s *State) Telemetry {
 		MeanTrackIntegrity: float64(meanTrack),
 		BreakFraction:      float64(breakFraction),
 		JamDensity:         float64(jamDensity),
+		TrueJamFraction:    trueJamFraction,
 		StationaryFraction: stationaryFraction,
 		MeanMitoHealth:     float64(meanHealth),
 		MotorATP:           float64(s.Obs.MotorATP),
@@ -148,6 +163,7 @@ func ObserveState(s *State) Telemetry {
 		{Key: "activity_state", Label: "Distal activity", Unit: "fraction", Value: tel.ActivityState},
 		{Key: "docked_count", Label: "Docked mitochondria", Unit: "count", Value: float64(tel.DockedCount)},
 		{Key: "jam_density", Label: "Jam density", Unit: "fraction", Value: tel.JamDensity},
+		{Key: "true_jam_fraction", Label: "True jam fraction", Unit: "fraction", Value: tel.TrueJamFraction},
 		{Key: "stationary_fraction", Label: "Stationary fraction", Unit: "fraction", Value: tel.StationaryFraction},
 		{Key: "mito_health", Label: "Mean mitochondrial health", Unit: "fraction", Value: tel.MeanMitoHealth},
 		{Key: "motor_atp", Label: "Motor ATP use", Unit: "ATP", Value: tel.MotorATP},

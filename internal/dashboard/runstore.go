@@ -24,7 +24,7 @@ import (
 )
 
 // RunSchemaVersion is the on-disk run record schema.
-const RunSchemaVersion = 3
+const RunSchemaVersion = 4
 
 // RunKind identifies a saved experiment.
 type RunKind string
@@ -681,7 +681,7 @@ func sweepRunsCSV(runs []sim.SweepRun) ([]byte, error) {
 	w := csv.NewWriter(&buf)
 	if err := w.Write([]string{
 		"cell", "rep", "seed", "stmn2", "snph", "distal_atp", "track_integrity",
-		"jam_density", "stationary_fraction", "nmj_health", "dying_back", "motor_atp", "attached_fraction", "mean_stress", "mean_size", "demand_stopped", "fused", "fissioned",
+		"jam_density", "true_jam_fraction", "stationary_fraction", "nmj_health", "dying_back", "motor_atp", "attached_fraction", "mean_stress", "mean_size", "demand_stopped", "fused", "fissioned",
 	}); err != nil {
 		return nil, err
 	}
@@ -695,6 +695,7 @@ func sweepRunsCSV(runs []sim.SweepRun) ([]byte, error) {
 			csvFloat(r.DistalATP),
 			csvFloat(r.TrackIntegrity),
 			csvFloat(r.JamDensity),
+			csvFloat(r.TrueJamFraction),
 			csvFloat(r.StationaryFraction),
 			csvFloat(r.NMJHealth),
 			csvFloat(r.DyingBack),
@@ -719,7 +720,7 @@ func demoRunsCSV(results []DemoResult) ([]byte, error) {
 	w := csv.NewWriter(&buf)
 	header := []string{
 		"scenario", "preset", "config", "seed", "duration_s", "distal_atp", "nmj_health", "dying_back",
-		"track_integrity", "jam_density", "stationary_fraction", "mean_mito_health", "mito_count", "threshold",
+		"track_integrity", "jam_density", "true_jam_fraction", "stationary_fraction", "mean_mito_health", "mito_count", "threshold",
 		"time_to_threshold", "crossed_threshold", "verdict",
 		"motor_atp", "attached_fraction", "mean_stress", "mean_size", "demand_stopped", "fused", "fissioned",
 	}
@@ -738,6 +739,7 @@ func demoRunsCSV(results []DemoResult) ([]byte, error) {
 			csvFloat(r.DyingBack),
 			csvFloat(r.MeanTrackIntegrity),
 			csvFloat(r.JamDensity),
+			csvFloat(r.TrueJamFraction),
 			csvFloat(r.StationaryFraction),
 			csvFloat(r.MeanMitoHealth),
 			strconv.Itoa(r.MitoCount),

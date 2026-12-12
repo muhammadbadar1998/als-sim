@@ -738,3 +738,14 @@ Tier: T2 execution on the existing T3 design.
   https://github.com/muhammadbadar1998/als-sim/pull/34. CI green (verify 2m5s and 2m38s,
   GitGuardian pass). `v0.3.1` release follows merge. Also fixed the confirmation job test flake by
   waiting for the saved run before temp-dir cleanup.
+
+## Major Overhaul — Phase 1 & Phase 2 (2026-12-12)
+
+- [DONE] Phase 1 merged to `main` via PR #35 (`eb8ecb6`): Crank-Nicolson PDE solver, reversible local CK equilibrium, diffusing lactate, `mM` / `mM/s` / `um^2/s` units.
+- [IN_PROGRESS] Phase 2 branch `feat/phase2-mechanistic-fidelity` created from `main` (`eb8ecb6`).
+- [OPEN] Phase 2 Step 1 (Test First): write `internal/bio/mechanics_test.go` and add `BenchmarkStep5000` to `internal/bio/bench_test.go`.
+- [2026-12-12] [DONE] Step 1 Test First confirmed compile failure on missing `KeyLaneSwitchRate`, `KeySNPHDamageShed`, `KeyBurnInS`, and `Telemetry.TrueJamFraction`.
+- [2026-12-12] [DONE] Implemented Phase 2 mechanisms: thresholded spontaneous `STMN2` catastrophe (`stmn2 < 0.25`) + `Tracks.Repair` accumulation, lateral `lane_switch_rate` (0.40 1/s), active `CargoJammed` + `true_jam_fraction`, per-cargo `Cargo.SNPH` damage shedding (`snph_damage_shed` 0.35), non-forced NMJ boundary, `burn_in_s` steady-state initialization, `O(N)` spatial-hash fission/fusion with `(distance, index)` tie-breaking, and `RunSchemaVersion = 4` + dashboard parity (`#stat-truejam`).
+- [2026-12-12] [OBSERVED] `BenchmarkStep800-12: 27903 ns/op, 0 B/op, 0 allocs/op`; `BenchmarkStep5000-12: 74071 ns/op, 0 B/op, 0 allocs/op`.
+- [2026-12-12] [OBSERVED] `-tags probe`: `TestBehaviorVelocity` 0.568 um/s, `TestBehaviorMotileFraction` 0.333, `TestBehaviorStationaryPool` 0.552, `TestBehaviorDeletionPerturbation` 0.333->0.823, `TestStationaryPoolCalibrationGate` PASS (Baseline 4.537 mM 8/10, ALS-like 0.755 mM 0/10, Release 14.877 mM 10/10, STMN2 rescue 0.718 mM 0/10, Dual rescue 17.823 mM 10/10).
+- [2026-12-12] [OBSERVED] Mutation proof on `TestSTMN2SpontaneousCatastropheAndRepair` failed (`events=0`) when `STMN2 < 0.25` guard disabled, passed on restore; `TestRunStoreMigratesV3ToV4` PASS; Golden gate rebased (`f6ad32f6...` -> `5db0e064...`); `verify: ok`, `dashboard smoke: ok`, `dashboard uat: ok`, `purity: ok`, `node check: ok`. Next: commit, push, Draft PR, then begin Phase 3.
