@@ -2,39 +2,39 @@
   {
     "config": "baseline",
     "seed": 1,
-    "signature": "919f83604a49447cd35931c967e29e1cbc46411b8d16621b517c612f4ba33a7b",
+    "signature": "f6ad32f69781eb4439dc2dc4f169e3e5591561957530d801e07c4951ca1d44f1",
     "telemetry": {
       "time": 120.00000000002449,
       "step": 12000,
-      "distal_atp": 3.419477701187134,
+      "distal_atp": 3.902306079864502,
       "nmj_health": 1,
-      "dying_back": 0.36710482835769653,
-      "mean_track_integrity": 0.9800352454185486,
-      "break_fraction": 0.002812500111758709,
-      "jam_density": 0.5400000214576721,
-      "stationary_fraction": 0.6012364760432767,
-      "mean_mito_health": 0.6114974617958069,
-      "motor_atp": 622.994140625,
-      "attached_fraction": 0.37403401732444763,
-      "mean_stress": 0.0860043540596962,
-      "mean_size": 1.4018547534942627,
+      "dying_back": 0.2653622031211853,
+      "mean_track_integrity": 0.980017900466919,
+      "break_fraction": 0.0024999999441206455,
+      "jam_density": 0.6000000238418579,
+      "stationary_fraction": 0.5953125,
+      "mean_mito_health": 0.6227206587791443,
+      "motor_atp": 622.0126953125,
+      "attached_fraction": 0.37812501192092896,
+      "mean_stress": 0.08732214570045471,
+      "mean_size": 1.4187500476837158,
       "demand_stopped": 1,
       "glycolysis_atp": 0,
       "mean_lactate": 0,
-      "fused": 440,
-      "fissioned": 53,
-      "mito_count": 647,
+      "fused": 433,
+      "fissioned": 52,
+      "mito_count": 640,
       "recycled": 0,
-      "spawned": 1034,
+      "spawned": 1021,
       "break_events": 11,
-      "activity_state": 0.025000810623168945,
+      "activity_state": 0,
       "docked_count": 0,
       "metrics": [
         {
           "key": "distal_atp",
           "label": "Distal NMJ ATP",
           "unit": "ATP",
-          "value": 3.419477701187134
+          "value": 3.902306079864502
         },
         {
           "key": "nmj_health",
@@ -46,13 +46,179 @@
           "key": "dying_back",
           "label": "Dying-back",
           "unit": "fraction",
-          "value": 0.36710482835769653
+          "value": 0.2653622031211853
         },
         {
           "key": "track_integrity",
           "label": "Mean track integrity",
           "unit": "fraction",
-          "value": 0.9800352454185486
+          "value": 0.980017900466919
+        },
+        {
+          "key": "break_fraction",
+          "label": "Track break fraction",
+          "unit": "fraction",
+          "value": 0.0024999999441206455
+        },
+        {
+          "key": "break_events",
+          "label": "Track break events",
+          "unit": "count",
+          "value": 11
+        },
+        {
+          "key": "activity_state",
+          "label": "Distal activity",
+          "unit": "fraction",
+          "value": 0
+        },
+        {
+          "key": "docked_count",
+          "label": "Docked mitochondria",
+          "unit": "count",
+          "value": 0
+        },
+        {
+          "key": "jam_density",
+          "label": "Jam density",
+          "unit": "fraction",
+          "value": 0.6000000238418579
+        },
+        {
+          "key": "stationary_fraction",
+          "label": "Stationary fraction",
+          "unit": "fraction",
+          "value": 0.5953125
+        },
+        {
+          "key": "mito_health",
+          "label": "Mean mitochondrial health",
+          "unit": "fraction",
+          "value": 0.6227206587791443
+        },
+        {
+          "key": "motor_atp",
+          "label": "Motor ATP use",
+          "unit": "ATP",
+          "value": 622.0126953125
+        },
+        {
+          "key": "motor_attach",
+          "label": "Motor attachment",
+          "unit": "fraction",
+          "value": 0.37812501192092896
+        },
+        {
+          "key": "mean_stress",
+          "label": "Mean stress",
+          "unit": "a.u.",
+          "value": 0.08732214570045471
+        },
+        {
+          "key": "mean_size",
+          "label": "Mean mitochondrial size",
+          "unit": "relative",
+          "value": 1.4187500476837158
+        },
+        {
+          "key": "demand_stopped",
+          "label": "Demand-stopped mitochondria",
+          "unit": "count",
+          "value": 1
+        },
+        {
+          "key": "glycolysis_atp",
+          "label": "Glycolysis ATP production",
+          "unit": "ATP/s",
+          "value": 0
+        },
+        {
+          "key": "mean_lactate",
+          "label": "Mean lactate",
+          "unit": "a.u.",
+          "value": 0
+        },
+        {
+          "key": "fused",
+          "label": "Fusion events",
+          "unit": "count",
+          "value": 433
+        },
+        {
+          "key": "fissioned",
+          "label": "Fission events",
+          "unit": "count",
+          "value": 52
+        },
+        {
+          "key": "mito_count",
+          "label": "Mitochondria",
+          "unit": "count",
+          "value": 640
+        },
+        {
+          "key": "recycled",
+          "label": "Recycled at soma",
+          "unit": "count",
+          "value": 0
+        }
+      ]
+    }
+  },
+  {
+    "config": "baseline",
+    "seed": 2,
+    "signature": "2f519383484442b4350934411eb82da47ff129867872f340164ea695c4010c23",
+    "telemetry": {
+      "time": 120.00000000002449,
+      "step": 12000,
+      "distal_atp": 6.238575458526611,
+      "nmj_health": 1,
+      "dying_back": 0,
+      "mean_track_integrity": 0.9795077443122864,
+      "break_fraction": 0.002812500111758709,
+      "jam_density": 0.5625,
+      "stationary_fraction": 0.5752351097178683,
+      "mean_mito_health": 0.6226022839546204,
+      "motor_atp": 612.0695190429688,
+      "attached_fraction": 0.40282130241394043,
+      "mean_stress": 0.08846644312143326,
+      "mean_size": 1.4365203380584717,
+      "demand_stopped": 2,
+      "glycolysis_atp": 0,
+      "mean_lactate": 0,
+      "fused": 440,
+      "fissioned": 38,
+      "mito_count": 638,
+      "recycled": 1,
+      "spawned": 1041,
+      "break_events": 11,
+      "activity_state": 0.9150000810623169,
+      "docked_count": 0,
+      "metrics": [
+        {
+          "key": "distal_atp",
+          "label": "Distal NMJ ATP",
+          "unit": "ATP",
+          "value": 6.238575458526611
+        },
+        {
+          "key": "nmj_health",
+          "label": "NMJ health",
+          "unit": "fraction",
+          "value": 1
+        },
+        {
+          "key": "dying_back",
+          "label": "Dying-back",
+          "unit": "fraction",
+          "value": 0
+        },
+        {
+          "key": "track_integrity",
+          "label": "Mean track integrity",
+          "unit": "fraction",
+          "value": 0.9795077443122864
         },
         {
           "key": "break_fraction",
@@ -70,7 +236,7 @@
           "key": "activity_state",
           "label": "Distal activity",
           "unit": "fraction",
-          "value": 0.025000810623168945
+          "value": 0.9150000810623169
         },
         {
           "key": "docked_count",
@@ -82,49 +248,49 @@
           "key": "jam_density",
           "label": "Jam density",
           "unit": "fraction",
-          "value": 0.5400000214576721
+          "value": 0.5625
         },
         {
           "key": "stationary_fraction",
           "label": "Stationary fraction",
           "unit": "fraction",
-          "value": 0.6012364760432767
+          "value": 0.5752351097178683
         },
         {
           "key": "mito_health",
           "label": "Mean mitochondrial health",
           "unit": "fraction",
-          "value": 0.6114974617958069
+          "value": 0.6226022839546204
         },
         {
           "key": "motor_atp",
           "label": "Motor ATP use",
           "unit": "ATP",
-          "value": 622.994140625
+          "value": 612.0695190429688
         },
         {
           "key": "motor_attach",
           "label": "Motor attachment",
           "unit": "fraction",
-          "value": 0.37403401732444763
+          "value": 0.40282130241394043
         },
         {
           "key": "mean_stress",
           "label": "Mean stress",
           "unit": "a.u.",
-          "value": 0.0860043540596962
+          "value": 0.08846644312143326
         },
         {
           "key": "mean_size",
           "label": "Mean mitochondrial size",
           "unit": "relative",
-          "value": 1.4018547534942627
+          "value": 1.4365203380584717
         },
         {
           "key": "demand_stopped",
           "label": "Demand-stopped mitochondria",
           "unit": "count",
-          "value": 1
+          "value": 2
         },
         {
           "key": "glycolysis_atp",
@@ -148,179 +314,13 @@
           "key": "fissioned",
           "label": "Fission events",
           "unit": "count",
-          "value": 53
+          "value": 38
         },
         {
           "key": "mito_count",
           "label": "Mitochondria",
           "unit": "count",
-          "value": 647
-        },
-        {
-          "key": "recycled",
-          "label": "Recycled at soma",
-          "unit": "count",
-          "value": 0
-        }
-      ]
-    }
-  },
-  {
-    "config": "baseline",
-    "seed": 2,
-    "signature": "ad0f9e7918e562e0d9bff0260872bdebd4b79355f4344989ff96c1b0a81f8a09",
-    "telemetry": {
-      "time": 120.00000000002449,
-      "step": 12000,
-      "distal_atp": 5.198806285858154,
-      "nmj_health": 1,
-      "dying_back": 0,
-      "mean_track_integrity": 0.9789217114448547,
-      "break_fraction": 0.0034374999813735485,
-      "jam_density": 0.5724999904632568,
-      "stationary_fraction": 0.6157407407407407,
-      "mean_mito_health": 0.6254937648773193,
-      "motor_atp": 614.591064453125,
-      "attached_fraction": 0.3533950746059418,
-      "mean_stress": 0.09093131124973297,
-      "mean_size": 1.459876537322998,
-      "demand_stopped": 0,
-      "glycolysis_atp": 0,
-      "mean_lactate": 0,
-      "fused": 448,
-      "fissioned": 35,
-      "mito_count": 648,
-      "recycled": 1,
-      "spawned": 1062,
-      "break_events": 12,
-      "activity_state": 0.8650001287460327,
-      "docked_count": 0,
-      "metrics": [
-        {
-          "key": "distal_atp",
-          "label": "Distal NMJ ATP",
-          "unit": "ATP",
-          "value": 5.198806285858154
-        },
-        {
-          "key": "nmj_health",
-          "label": "NMJ health",
-          "unit": "fraction",
-          "value": 1
-        },
-        {
-          "key": "dying_back",
-          "label": "Dying-back",
-          "unit": "fraction",
-          "value": 0
-        },
-        {
-          "key": "track_integrity",
-          "label": "Mean track integrity",
-          "unit": "fraction",
-          "value": 0.9789217114448547
-        },
-        {
-          "key": "break_fraction",
-          "label": "Track break fraction",
-          "unit": "fraction",
-          "value": 0.0034374999813735485
-        },
-        {
-          "key": "break_events",
-          "label": "Track break events",
-          "unit": "count",
-          "value": 12
-        },
-        {
-          "key": "activity_state",
-          "label": "Distal activity",
-          "unit": "fraction",
-          "value": 0.8650001287460327
-        },
-        {
-          "key": "docked_count",
-          "label": "Docked mitochondria",
-          "unit": "count",
-          "value": 0
-        },
-        {
-          "key": "jam_density",
-          "label": "Jam density",
-          "unit": "fraction",
-          "value": 0.5724999904632568
-        },
-        {
-          "key": "stationary_fraction",
-          "label": "Stationary fraction",
-          "unit": "fraction",
-          "value": 0.6157407407407407
-        },
-        {
-          "key": "mito_health",
-          "label": "Mean mitochondrial health",
-          "unit": "fraction",
-          "value": 0.6254937648773193
-        },
-        {
-          "key": "motor_atp",
-          "label": "Motor ATP use",
-          "unit": "ATP",
-          "value": 614.591064453125
-        },
-        {
-          "key": "motor_attach",
-          "label": "Motor attachment",
-          "unit": "fraction",
-          "value": 0.3533950746059418
-        },
-        {
-          "key": "mean_stress",
-          "label": "Mean stress",
-          "unit": "a.u.",
-          "value": 0.09093131124973297
-        },
-        {
-          "key": "mean_size",
-          "label": "Mean mitochondrial size",
-          "unit": "relative",
-          "value": 1.459876537322998
-        },
-        {
-          "key": "demand_stopped",
-          "label": "Demand-stopped mitochondria",
-          "unit": "count",
-          "value": 0
-        },
-        {
-          "key": "glycolysis_atp",
-          "label": "Glycolysis ATP production",
-          "unit": "ATP/s",
-          "value": 0
-        },
-        {
-          "key": "mean_lactate",
-          "label": "Mean lactate",
-          "unit": "a.u.",
-          "value": 0
-        },
-        {
-          "key": "fused",
-          "label": "Fusion events",
-          "unit": "count",
-          "value": 448
-        },
-        {
-          "key": "fissioned",
-          "label": "Fission events",
-          "unit": "count",
-          "value": 35
-        },
-        {
-          "key": "mito_count",
-          "label": "Mitochondria",
-          "unit": "count",
-          "value": 648
+          "value": 638
         },
         {
           "key": "recycled",
@@ -334,39 +334,39 @@
   {
     "config": "als",
     "seed": 1,
-    "signature": "cc574df1515442e266ab32781cff37fc2957a80bcdcfdccf2175fd7ec4175765",
+    "signature": "ef256034926f35b8cb650003f64f99685b4900cd4647b2ec9e0ecaa9a556f8e0",
     "telemetry": {
       "time": 120.00000000002449,
       "step": 12000,
-      "distal_atp": 0.6892610788345337,
+      "distal_atp": 0.7336240410804749,
       "nmj_health": 0,
       "dying_back": 1,
-      "mean_track_integrity": 0.976839542388916,
+      "mean_track_integrity": 0.9767900109291077,
       "break_fraction": 0.002812500111758709,
-      "jam_density": 0.8050000071525574,
-      "stationary_fraction": 0.9573002754820936,
-      "mean_mito_health": 0.5945390462875366,
-      "motor_atp": 122.93223571777344,
-      "attached_fraction": 0.03305784985423088,
-      "mean_stress": 0.08684951066970825,
-      "mean_size": 1.3154269456863403,
+      "jam_density": 0.7724999785423279,
+      "stationary_fraction": 0.9596774193548387,
+      "mean_mito_health": 0.594326376914978,
+      "motor_atp": 125.92337036132812,
+      "attached_fraction": 0.03360215201973915,
+      "mean_stress": 0.08887690305709839,
+      "mean_size": 1.3004032373428345,
       "demand_stopped": 0,
       "glycolysis_atp": 0,
       "mean_lactate": 0,
-      "fused": 404,
-      "fissioned": 80,
-      "mito_count": 726,
+      "fused": 405,
+      "fissioned": 86,
+      "mito_count": 744,
       "recycled": 1,
-      "spawned": 1051,
+      "spawned": 1064,
       "break_events": 9,
-      "activity_state": 0.785000205039978,
+      "activity_state": 0.820000171661377,
       "docked_count": 0,
       "metrics": [
         {
           "key": "distal_atp",
           "label": "Distal NMJ ATP",
           "unit": "ATP",
-          "value": 0.6892610788345337
+          "value": 0.7336240410804749
         },
         {
           "key": "nmj_health",
@@ -384,7 +384,7 @@
           "key": "track_integrity",
           "label": "Mean track integrity",
           "unit": "fraction",
-          "value": 0.976839542388916
+          "value": 0.9767900109291077
         },
         {
           "key": "break_fraction",
@@ -402,7 +402,7 @@
           "key": "activity_state",
           "label": "Distal activity",
           "unit": "fraction",
-          "value": 0.785000205039978
+          "value": 0.820000171661377
         },
         {
           "key": "docked_count",
@@ -414,43 +414,43 @@
           "key": "jam_density",
           "label": "Jam density",
           "unit": "fraction",
-          "value": 0.8050000071525574
+          "value": 0.7724999785423279
         },
         {
           "key": "stationary_fraction",
           "label": "Stationary fraction",
           "unit": "fraction",
-          "value": 0.9573002754820936
+          "value": 0.9596774193548387
         },
         {
           "key": "mito_health",
           "label": "Mean mitochondrial health",
           "unit": "fraction",
-          "value": 0.5945390462875366
+          "value": 0.594326376914978
         },
         {
           "key": "motor_atp",
           "label": "Motor ATP use",
           "unit": "ATP",
-          "value": 122.93223571777344
+          "value": 125.92337036132812
         },
         {
           "key": "motor_attach",
           "label": "Motor attachment",
           "unit": "fraction",
-          "value": 0.03305784985423088
+          "value": 0.03360215201973915
         },
         {
           "key": "mean_stress",
           "label": "Mean stress",
           "unit": "a.u.",
-          "value": 0.08684951066970825
+          "value": 0.08887690305709839
         },
         {
           "key": "mean_size",
           "label": "Mean mitochondrial size",
           "unit": "relative",
-          "value": 1.3154269456863403
+          "value": 1.3004032373428345
         },
         {
           "key": "demand_stopped",
@@ -474,19 +474,19 @@
           "key": "fused",
           "label": "Fusion events",
           "unit": "count",
-          "value": 404
+          "value": 405
         },
         {
           "key": "fissioned",
           "label": "Fission events",
           "unit": "count",
-          "value": 80
+          "value": 86
         },
         {
           "key": "mito_count",
           "label": "Mitochondria",
           "unit": "count",
-          "value": 726
+          "value": 744
         },
         {
           "key": "recycled",
@@ -500,21 +500,21 @@
   {
     "config": "als",
     "seed": 2,
-    "signature": "eabe594173c768e23a18da05d6b12b454f9c1ecb9c7b06dd9b527cc84579877a",
+    "signature": "6ac9ca825b8787e74c32cef5d5ced76cc26f76a4eee07e50eba95ce373cd6833",
     "telemetry": {
       "time": 120.00000000002449,
       "step": 12000,
-      "distal_atp": 0.8888458609580994,
+      "distal_atp": 0.8837599754333496,
       "nmj_health": 0,
       "dying_back": 1,
-      "mean_track_integrity": 0.9773933291435242,
+      "mean_track_integrity": 0.9773489236831665,
       "break_fraction": 0.0024999999441206455,
       "jam_density": 0.7900000214576721,
       "stationary_fraction": 0.9530583214793741,
-      "mean_mito_health": 0.6066105961799622,
+      "mean_mito_health": 0.6063895225524902,
       "motor_atp": 111.40509033203125,
       "attached_fraction": 0.0412517786026001,
-      "mean_stress": 0.08677161484956741,
+      "mean_stress": 0.0869535282254219,
       "mean_size": 1.3264580965042114,
       "demand_stopped": 0,
       "glycolysis_atp": 0,
@@ -532,7 +532,7 @@
           "key": "distal_atp",
           "label": "Distal NMJ ATP",
           "unit": "ATP",
-          "value": 0.8888458609580994
+          "value": 0.8837599754333496
         },
         {
           "key": "nmj_health",
@@ -550,7 +550,7 @@
           "key": "track_integrity",
           "label": "Mean track integrity",
           "unit": "fraction",
-          "value": 0.9773933291435242
+          "value": 0.9773489236831665
         },
         {
           "key": "break_fraction",
@@ -592,7 +592,7 @@
           "key": "mito_health",
           "label": "Mean mitochondrial health",
           "unit": "fraction",
-          "value": 0.6066105961799622
+          "value": 0.6063895225524902
         },
         {
           "key": "motor_atp",
@@ -610,7 +610,7 @@
           "key": "mean_stress",
           "label": "Mean stress",
           "unit": "a.u.",
-          "value": 0.08677161484956741
+          "value": 0.0869535282254219
         },
         {
           "key": "mean_size",
@@ -666,39 +666,39 @@
   {
     "config": "release",
     "seed": 1,
-    "signature": "b1ec14470853ecb3987857de6f18fc97d47529cb5e6d886d00449df664079fdf",
+    "signature": "d857f89b94866c914a342e66bfd4455715172e6ecd9b63b0061e6523f573f888",
     "telemetry": {
       "time": 120.00000000002449,
       "step": 12000,
-      "distal_atp": 9.758119583129883,
+      "distal_atp": 10.129904747009277,
       "nmj_health": 1,
-      "dying_back": 0.3234580159187317,
-      "mean_track_integrity": 0.9771388173103333,
-      "break_fraction": 0.0015625000232830644,
-      "jam_density": 0.029999999329447746,
-      "stationary_fraction": 0.020168067226890758,
-      "mean_mito_health": 0.6621595621109009,
-      "motor_atp": 1511.7437744140625,
-      "attached_fraction": 0.951260507106781,
-      "mean_stress": 0.09225369244813919,
-      "mean_size": 1.5210083723068237,
-      "demand_stopped": 5,
+      "dying_back": 0.3467063307762146,
+      "mean_track_integrity": 0.9764017462730408,
+      "break_fraction": 0.0021875000093132257,
+      "jam_density": 0.027499999850988388,
+      "stationary_fraction": 0.023931623931623933,
+      "mean_mito_health": 0.6621618866920471,
+      "motor_atp": 1479.5511474609375,
+      "attached_fraction": 0.9367521405220032,
+      "mean_stress": 0.09240088611841202,
+      "mean_size": 1.5495727062225342,
+      "demand_stopped": 6,
       "glycolysis_atp": 0,
       "mean_lactate": 0,
-      "fused": 493,
-      "fissioned": 36,
-      "mito_count": 595,
-      "recycled": 2,
-      "spawned": 1054,
-      "break_events": 7,
-      "activity_state": 0.7500002384185791,
+      "fused": 478,
+      "fissioned": 22,
+      "mito_count": 585,
+      "recycled": 3,
+      "spawned": 1044,
+      "break_events": 9,
+      "activity_state": 0.9100000858306885,
       "docked_count": 0,
       "metrics": [
         {
           "key": "distal_atp",
           "label": "Distal NMJ ATP",
           "unit": "ATP",
-          "value": 9.758119583129883
+          "value": 10.129904747009277
         },
         {
           "key": "nmj_health",
@@ -710,31 +710,31 @@
           "key": "dying_back",
           "label": "Dying-back",
           "unit": "fraction",
-          "value": 0.3234580159187317
+          "value": 0.3467063307762146
         },
         {
           "key": "track_integrity",
           "label": "Mean track integrity",
           "unit": "fraction",
-          "value": 0.9771388173103333
+          "value": 0.9764017462730408
         },
         {
           "key": "break_fraction",
           "label": "Track break fraction",
           "unit": "fraction",
-          "value": 0.0015625000232830644
+          "value": 0.0021875000093132257
         },
         {
           "key": "break_events",
           "label": "Track break events",
           "unit": "count",
-          "value": 7
+          "value": 9
         },
         {
           "key": "activity_state",
           "label": "Distal activity",
           "unit": "fraction",
-          "value": 0.7500002384185791
+          "value": 0.9100000858306885
         },
         {
           "key": "docked_count",
@@ -746,49 +746,49 @@
           "key": "jam_density",
           "label": "Jam density",
           "unit": "fraction",
-          "value": 0.029999999329447746
+          "value": 0.027499999850988388
         },
         {
           "key": "stationary_fraction",
           "label": "Stationary fraction",
           "unit": "fraction",
-          "value": 0.020168067226890758
+          "value": 0.023931623931623933
         },
         {
           "key": "mito_health",
           "label": "Mean mitochondrial health",
           "unit": "fraction",
-          "value": 0.6621595621109009
+          "value": 0.6621618866920471
         },
         {
           "key": "motor_atp",
           "label": "Motor ATP use",
           "unit": "ATP",
-          "value": 1511.7437744140625
+          "value": 1479.5511474609375
         },
         {
           "key": "motor_attach",
           "label": "Motor attachment",
           "unit": "fraction",
-          "value": 0.951260507106781
+          "value": 0.9367521405220032
         },
         {
           "key": "mean_stress",
           "label": "Mean stress",
           "unit": "a.u.",
-          "value": 0.09225369244813919
+          "value": 0.09240088611841202
         },
         {
           "key": "mean_size",
           "label": "Mean mitochondrial size",
           "unit": "relative",
-          "value": 1.5210083723068237
+          "value": 1.5495727062225342
         },
         {
           "key": "demand_stopped",
           "label": "Demand-stopped mitochondria",
           "unit": "count",
-          "value": 5
+          "value": 6
         },
         {
           "key": "glycolysis_atp",
@@ -806,25 +806,25 @@
           "key": "fused",
           "label": "Fusion events",
           "unit": "count",
-          "value": 493
+          "value": 478
         },
         {
           "key": "fissioned",
           "label": "Fission events",
           "unit": "count",
-          "value": 36
+          "value": 22
         },
         {
           "key": "mito_count",
           "label": "Mitochondria",
           "unit": "count",
-          "value": 595
+          "value": 585
         },
         {
           "key": "recycled",
           "label": "Recycled at soma",
           "unit": "count",
-          "value": 2
+          "value": 3
         }
       ]
     }
@@ -832,537 +832,39 @@
   {
     "config": "release",
     "seed": 2,
-    "signature": "c1e75f3e24e058332d4f9a8b31f8f458907855913337791b63f76cfb723f22c5",
+    "signature": "742a008c274e5be941d9513642c27469f1f9d283f29b40525e6a7af82b51e887",
     "telemetry": {
       "time": 120.00000000002449,
       "step": 12000,
-      "distal_atp": 19.72381019592285,
+      "distal_atp": 19.152250289916992,
       "nmj_health": 1,
       "dying_back": 0,
-      "mean_track_integrity": 0.97589111328125,
-      "break_fraction": 0.0031250000465661287,
-      "jam_density": 0.032499998807907104,
-      "stationary_fraction": 0.020100502512562814,
-      "mean_mito_health": 0.6561453342437744,
-      "motor_atp": 1509.2486572265625,
-      "attached_fraction": 0.9363484382629395,
-      "mean_stress": 0.09082085639238358,
-      "mean_size": 1.5041875839233398,
-      "demand_stopped": 5,
+      "mean_track_integrity": 0.975308895111084,
+      "break_fraction": 0.0034374999813735485,
+      "jam_density": 0.019999999552965164,
+      "stationary_fraction": 0.01517706576728499,
+      "mean_mito_health": 0.6515489220619202,
+      "motor_atp": 1517.7008056640625,
+      "attached_fraction": 0.9409780502319336,
+      "mean_stress": 0.09113678336143494,
+      "mean_size": 1.5143338441848755,
+      "demand_stopped": 8,
       "glycolysis_atp": 0,
       "mean_lactate": 0,
-      "fused": 493,
-      "fissioned": 36,
-      "mito_count": 597,
-      "recycled": 6,
-      "spawned": 1060,
-      "break_events": 11,
-      "activity_state": 0.9750000238418579,
-      "docked_count": 2,
-      "metrics": [
-        {
-          "key": "distal_atp",
-          "label": "Distal NMJ ATP",
-          "unit": "ATP",
-          "value": 19.72381019592285
-        },
-        {
-          "key": "nmj_health",
-          "label": "NMJ health",
-          "unit": "fraction",
-          "value": 1
-        },
-        {
-          "key": "dying_back",
-          "label": "Dying-back",
-          "unit": "fraction",
-          "value": 0
-        },
-        {
-          "key": "track_integrity",
-          "label": "Mean track integrity",
-          "unit": "fraction",
-          "value": 0.97589111328125
-        },
-        {
-          "key": "break_fraction",
-          "label": "Track break fraction",
-          "unit": "fraction",
-          "value": 0.0031250000465661287
-        },
-        {
-          "key": "break_events",
-          "label": "Track break events",
-          "unit": "count",
-          "value": 11
-        },
-        {
-          "key": "activity_state",
-          "label": "Distal activity",
-          "unit": "fraction",
-          "value": 0.9750000238418579
-        },
-        {
-          "key": "docked_count",
-          "label": "Docked mitochondria",
-          "unit": "count",
-          "value": 2
-        },
-        {
-          "key": "jam_density",
-          "label": "Jam density",
-          "unit": "fraction",
-          "value": 0.032499998807907104
-        },
-        {
-          "key": "stationary_fraction",
-          "label": "Stationary fraction",
-          "unit": "fraction",
-          "value": 0.020100502512562814
-        },
-        {
-          "key": "mito_health",
-          "label": "Mean mitochondrial health",
-          "unit": "fraction",
-          "value": 0.6561453342437744
-        },
-        {
-          "key": "motor_atp",
-          "label": "Motor ATP use",
-          "unit": "ATP",
-          "value": 1509.2486572265625
-        },
-        {
-          "key": "motor_attach",
-          "label": "Motor attachment",
-          "unit": "fraction",
-          "value": 0.9363484382629395
-        },
-        {
-          "key": "mean_stress",
-          "label": "Mean stress",
-          "unit": "a.u.",
-          "value": 0.09082085639238358
-        },
-        {
-          "key": "mean_size",
-          "label": "Mean mitochondrial size",
-          "unit": "relative",
-          "value": 1.5041875839233398
-        },
-        {
-          "key": "demand_stopped",
-          "label": "Demand-stopped mitochondria",
-          "unit": "count",
-          "value": 5
-        },
-        {
-          "key": "glycolysis_atp",
-          "label": "Glycolysis ATP production",
-          "unit": "ATP/s",
-          "value": 0
-        },
-        {
-          "key": "mean_lactate",
-          "label": "Mean lactate",
-          "unit": "a.u.",
-          "value": 0
-        },
-        {
-          "key": "fused",
-          "label": "Fusion events",
-          "unit": "count",
-          "value": 493
-        },
-        {
-          "key": "fissioned",
-          "label": "Fission events",
-          "unit": "count",
-          "value": 36
-        },
-        {
-          "key": "mito_count",
-          "label": "Mitochondria",
-          "unit": "count",
-          "value": 597
-        },
-        {
-          "key": "recycled",
-          "label": "Recycled at soma",
-          "unit": "count",
-          "value": 6
-        }
-      ]
-    }
-  },
-  {
-    "config": "dual",
-    "seed": 1,
-    "signature": "508aa62b7b1fba6c57b5e964ea1aaac3dd1786009ef6fa7d374f3f31a5f54e30",
-    "telemetry": {
-      "time": 120.00000000002449,
-      "step": 12000,
-      "distal_atp": 15.268428802490234,
-      "nmj_health": 1,
-      "dying_back": 0,
-      "mean_track_integrity": 0.9842420816421509,
-      "break_fraction": 0.0012499999720603228,
-      "jam_density": 0.16500000655651093,
-      "stationary_fraction": 0.12162162162162163,
-      "mean_mito_health": 0.636735737323761,
-      "motor_atp": 1425.1361083984375,
-      "attached_fraction": 0.8618618845939636,
-      "mean_stress": 0.09118615090847015,
-      "mean_size": 1.3873873949050903,
-      "demand_stopped": 3,
-      "glycolysis_atp": 0,
-      "mean_lactate": 0,
-      "fused": 411,
-      "fissioned": 56,
-      "mito_count": 666,
-      "recycled": 0,
-      "spawned": 1021,
-      "break_events": 8,
-      "activity_state": 0.9850000143051147,
-      "docked_count": 0,
-      "metrics": [
-        {
-          "key": "distal_atp",
-          "label": "Distal NMJ ATP",
-          "unit": "ATP",
-          "value": 15.268428802490234
-        },
-        {
-          "key": "nmj_health",
-          "label": "NMJ health",
-          "unit": "fraction",
-          "value": 1
-        },
-        {
-          "key": "dying_back",
-          "label": "Dying-back",
-          "unit": "fraction",
-          "value": 0
-        },
-        {
-          "key": "track_integrity",
-          "label": "Mean track integrity",
-          "unit": "fraction",
-          "value": 0.9842420816421509
-        },
-        {
-          "key": "break_fraction",
-          "label": "Track break fraction",
-          "unit": "fraction",
-          "value": 0.0012499999720603228
-        },
-        {
-          "key": "break_events",
-          "label": "Track break events",
-          "unit": "count",
-          "value": 8
-        },
-        {
-          "key": "activity_state",
-          "label": "Distal activity",
-          "unit": "fraction",
-          "value": 0.9850000143051147
-        },
-        {
-          "key": "docked_count",
-          "label": "Docked mitochondria",
-          "unit": "count",
-          "value": 0
-        },
-        {
-          "key": "jam_density",
-          "label": "Jam density",
-          "unit": "fraction",
-          "value": 0.16500000655651093
-        },
-        {
-          "key": "stationary_fraction",
-          "label": "Stationary fraction",
-          "unit": "fraction",
-          "value": 0.12162162162162163
-        },
-        {
-          "key": "mito_health",
-          "label": "Mean mitochondrial health",
-          "unit": "fraction",
-          "value": 0.636735737323761
-        },
-        {
-          "key": "motor_atp",
-          "label": "Motor ATP use",
-          "unit": "ATP",
-          "value": 1425.1361083984375
-        },
-        {
-          "key": "motor_attach",
-          "label": "Motor attachment",
-          "unit": "fraction",
-          "value": 0.8618618845939636
-        },
-        {
-          "key": "mean_stress",
-          "label": "Mean stress",
-          "unit": "a.u.",
-          "value": 0.09118615090847015
-        },
-        {
-          "key": "mean_size",
-          "label": "Mean mitochondrial size",
-          "unit": "relative",
-          "value": 1.3873873949050903
-        },
-        {
-          "key": "demand_stopped",
-          "label": "Demand-stopped mitochondria",
-          "unit": "count",
-          "value": 3
-        },
-        {
-          "key": "glycolysis_atp",
-          "label": "Glycolysis ATP production",
-          "unit": "ATP/s",
-          "value": 0
-        },
-        {
-          "key": "mean_lactate",
-          "label": "Mean lactate",
-          "unit": "a.u.",
-          "value": 0
-        },
-        {
-          "key": "fused",
-          "label": "Fusion events",
-          "unit": "count",
-          "value": 411
-        },
-        {
-          "key": "fissioned",
-          "label": "Fission events",
-          "unit": "count",
-          "value": 56
-        },
-        {
-          "key": "mito_count",
-          "label": "Mitochondria",
-          "unit": "count",
-          "value": 666
-        },
-        {
-          "key": "recycled",
-          "label": "Recycled at soma",
-          "unit": "count",
-          "value": 0
-        }
-      ]
-    }
-  },
-  {
-    "config": "dual",
-    "seed": 2,
-    "signature": "8cfc95786bdff9471a844afa777c7172f732241561e908073323f9a6e859ca86",
-    "telemetry": {
-      "time": 120.00000000002449,
-      "step": 12000,
-      "distal_atp": 23.872753143310547,
-      "nmj_health": 1,
-      "dying_back": 0,
-      "mean_track_integrity": 0.9835602045059204,
-      "break_fraction": 0.0018749999580904841,
-      "jam_density": 0.14249999821186066,
-      "stationary_fraction": 0.1004566210045662,
-      "mean_mito_health": 0.6450276970863342,
-      "motor_atp": 1416.2779541015625,
-      "attached_fraction": 0.8782343864440918,
-      "mean_stress": 0.09301815181970596,
-      "mean_size": 1.417808175086975,
-      "demand_stopped": 10,
-      "glycolysis_atp": 0,
-      "mean_lactate": 0,
-      "fused": 446,
-      "fissioned": 55,
-      "mito_count": 657,
-      "recycled": 2,
-      "spawned": 1050,
-      "break_events": 8,
-      "activity_state": 0.9850000143051147,
-      "docked_count": 0,
-      "metrics": [
-        {
-          "key": "distal_atp",
-          "label": "Distal NMJ ATP",
-          "unit": "ATP",
-          "value": 23.872753143310547
-        },
-        {
-          "key": "nmj_health",
-          "label": "NMJ health",
-          "unit": "fraction",
-          "value": 1
-        },
-        {
-          "key": "dying_back",
-          "label": "Dying-back",
-          "unit": "fraction",
-          "value": 0
-        },
-        {
-          "key": "track_integrity",
-          "label": "Mean track integrity",
-          "unit": "fraction",
-          "value": 0.9835602045059204
-        },
-        {
-          "key": "break_fraction",
-          "label": "Track break fraction",
-          "unit": "fraction",
-          "value": 0.0018749999580904841
-        },
-        {
-          "key": "break_events",
-          "label": "Track break events",
-          "unit": "count",
-          "value": 8
-        },
-        {
-          "key": "activity_state",
-          "label": "Distal activity",
-          "unit": "fraction",
-          "value": 0.9850000143051147
-        },
-        {
-          "key": "docked_count",
-          "label": "Docked mitochondria",
-          "unit": "count",
-          "value": 0
-        },
-        {
-          "key": "jam_density",
-          "label": "Jam density",
-          "unit": "fraction",
-          "value": 0.14249999821186066
-        },
-        {
-          "key": "stationary_fraction",
-          "label": "Stationary fraction",
-          "unit": "fraction",
-          "value": 0.1004566210045662
-        },
-        {
-          "key": "mito_health",
-          "label": "Mean mitochondrial health",
-          "unit": "fraction",
-          "value": 0.6450276970863342
-        },
-        {
-          "key": "motor_atp",
-          "label": "Motor ATP use",
-          "unit": "ATP",
-          "value": 1416.2779541015625
-        },
-        {
-          "key": "motor_attach",
-          "label": "Motor attachment",
-          "unit": "fraction",
-          "value": 0.8782343864440918
-        },
-        {
-          "key": "mean_stress",
-          "label": "Mean stress",
-          "unit": "a.u.",
-          "value": 0.09301815181970596
-        },
-        {
-          "key": "mean_size",
-          "label": "Mean mitochondrial size",
-          "unit": "relative",
-          "value": 1.417808175086975
-        },
-        {
-          "key": "demand_stopped",
-          "label": "Demand-stopped mitochondria",
-          "unit": "count",
-          "value": 10
-        },
-        {
-          "key": "glycolysis_atp",
-          "label": "Glycolysis ATP production",
-          "unit": "ATP/s",
-          "value": 0
-        },
-        {
-          "key": "mean_lactate",
-          "label": "Mean lactate",
-          "unit": "a.u.",
-          "value": 0
-        },
-        {
-          "key": "fused",
-          "label": "Fusion events",
-          "unit": "count",
-          "value": 446
-        },
-        {
-          "key": "fissioned",
-          "label": "Fission events",
-          "unit": "count",
-          "value": 55
-        },
-        {
-          "key": "mito_count",
-          "label": "Mitochondria",
-          "unit": "count",
-          "value": 657
-        },
-        {
-          "key": "recycled",
-          "label": "Recycled at soma",
-          "unit": "count",
-          "value": 2
-        }
-      ]
-    }
-  },
-  {
-    "config": "sweep:stmn2=0.5,snph=0.5",
-    "seed": 1,
-    "signature": "da9a65648782e6505d209a643c387231b8e277f80051062184e3b743efe4fb3a",
-    "telemetry": {
-      "time": 120.00000000002449,
-      "step": 12000,
-      "distal_atp": 13.092939376831055,
-      "nmj_health": 1,
-      "dying_back": 0,
-      "mean_track_integrity": 0.9809094071388245,
-      "break_fraction": 0.002812500111758709,
-      "jam_density": 0.3700000047683716,
-      "stationary_fraction": 0.3210059171597633,
-      "mean_mito_health": 0.6188151836395264,
-      "motor_atp": 1073.9063720703125,
-      "attached_fraction": 0.63165682554245,
-      "mean_stress": 0.09037236869335175,
-      "mean_size": 1.4008876085281372,
-      "demand_stopped": 4,
-      "glycolysis_atp": 0,
-      "mean_lactate": 0,
-      "fused": 435,
-      "fissioned": 53,
-      "mito_count": 676,
-      "recycled": 2,
-      "spawned": 1060,
+      "fused": 485,
+      "fissioned": 35,
+      "mito_count": 593,
+      "recycled": 5,
+      "spawned": 1048,
       "break_events": 14,
-      "activity_state": 0.880000114440918,
+      "activity_state": 0.9500000476837158,
       "docked_count": 0,
       "metrics": [
         {
           "key": "distal_atp",
           "label": "Distal NMJ ATP",
           "unit": "ATP",
-          "value": 13.092939376831055
+          "value": 19.152250289916992
         },
         {
           "key": "nmj_health",
@@ -1380,13 +882,13 @@
           "key": "track_integrity",
           "label": "Mean track integrity",
           "unit": "fraction",
-          "value": 0.9809094071388245
+          "value": 0.975308895111084
         },
         {
           "key": "break_fraction",
           "label": "Track break fraction",
           "unit": "fraction",
-          "value": 0.002812500111758709
+          "value": 0.0034374999813735485
         },
         {
           "key": "break_events",
@@ -1398,7 +900,7 @@
           "key": "activity_state",
           "label": "Distal activity",
           "unit": "fraction",
-          "value": 0.880000114440918
+          "value": 0.9500000476837158
         },
         {
           "key": "docked_count",
@@ -1410,43 +912,209 @@
           "key": "jam_density",
           "label": "Jam density",
           "unit": "fraction",
-          "value": 0.3700000047683716
+          "value": 0.019999999552965164
         },
         {
           "key": "stationary_fraction",
           "label": "Stationary fraction",
           "unit": "fraction",
-          "value": 0.3210059171597633
+          "value": 0.01517706576728499
         },
         {
           "key": "mito_health",
           "label": "Mean mitochondrial health",
           "unit": "fraction",
-          "value": 0.6188151836395264
+          "value": 0.6515489220619202
         },
         {
           "key": "motor_atp",
           "label": "Motor ATP use",
           "unit": "ATP",
-          "value": 1073.9063720703125
+          "value": 1517.7008056640625
         },
         {
           "key": "motor_attach",
           "label": "Motor attachment",
           "unit": "fraction",
-          "value": 0.63165682554245
+          "value": 0.9409780502319336
         },
         {
           "key": "mean_stress",
           "label": "Mean stress",
           "unit": "a.u.",
-          "value": 0.09037236869335175
+          "value": 0.09113678336143494
         },
         {
           "key": "mean_size",
           "label": "Mean mitochondrial size",
           "unit": "relative",
-          "value": 1.4008876085281372
+          "value": 1.5143338441848755
+        },
+        {
+          "key": "demand_stopped",
+          "label": "Demand-stopped mitochondria",
+          "unit": "count",
+          "value": 8
+        },
+        {
+          "key": "glycolysis_atp",
+          "label": "Glycolysis ATP production",
+          "unit": "ATP/s",
+          "value": 0
+        },
+        {
+          "key": "mean_lactate",
+          "label": "Mean lactate",
+          "unit": "a.u.",
+          "value": 0
+        },
+        {
+          "key": "fused",
+          "label": "Fusion events",
+          "unit": "count",
+          "value": 485
+        },
+        {
+          "key": "fissioned",
+          "label": "Fission events",
+          "unit": "count",
+          "value": 35
+        },
+        {
+          "key": "mito_count",
+          "label": "Mitochondria",
+          "unit": "count",
+          "value": 593
+        },
+        {
+          "key": "recycled",
+          "label": "Recycled at soma",
+          "unit": "count",
+          "value": 5
+        }
+      ]
+    }
+  },
+  {
+    "config": "dual",
+    "seed": 1,
+    "signature": "681af6fe1d4a4ceca3c37c3558ea4b484279326070bac8f509f7cc967478f3e3",
+    "telemetry": {
+      "time": 120.00000000002449,
+      "step": 12000,
+      "distal_atp": 13.325201988220215,
+      "nmj_health": 1,
+      "dying_back": 0,
+      "mean_track_integrity": 0.9841333627700806,
+      "break_fraction": 0.0012499999720603228,
+      "jam_density": 0.20250000059604645,
+      "stationary_fraction": 0.1430722891566265,
+      "mean_mito_health": 0.6478989124298096,
+      "motor_atp": 1426.5928955078125,
+      "attached_fraction": 0.8388554453849792,
+      "mean_stress": 0.09420865774154663,
+      "mean_size": 1.4103915691375732,
+      "demand_stopped": 4,
+      "glycolysis_atp": 0,
+      "mean_lactate": 0,
+      "fused": 451,
+      "fissioned": 61,
+      "mito_count": 664,
+      "recycled": 0,
+      "spawned": 1054,
+      "break_events": 4,
+      "activity_state": 0.4400005340576172,
+      "docked_count": 0,
+      "metrics": [
+        {
+          "key": "distal_atp",
+          "label": "Distal NMJ ATP",
+          "unit": "ATP",
+          "value": 13.325201988220215
+        },
+        {
+          "key": "nmj_health",
+          "label": "NMJ health",
+          "unit": "fraction",
+          "value": 1
+        },
+        {
+          "key": "dying_back",
+          "label": "Dying-back",
+          "unit": "fraction",
+          "value": 0
+        },
+        {
+          "key": "track_integrity",
+          "label": "Mean track integrity",
+          "unit": "fraction",
+          "value": 0.9841333627700806
+        },
+        {
+          "key": "break_fraction",
+          "label": "Track break fraction",
+          "unit": "fraction",
+          "value": 0.0012499999720603228
+        },
+        {
+          "key": "break_events",
+          "label": "Track break events",
+          "unit": "count",
+          "value": 4
+        },
+        {
+          "key": "activity_state",
+          "label": "Distal activity",
+          "unit": "fraction",
+          "value": 0.4400005340576172
+        },
+        {
+          "key": "docked_count",
+          "label": "Docked mitochondria",
+          "unit": "count",
+          "value": 0
+        },
+        {
+          "key": "jam_density",
+          "label": "Jam density",
+          "unit": "fraction",
+          "value": 0.20250000059604645
+        },
+        {
+          "key": "stationary_fraction",
+          "label": "Stationary fraction",
+          "unit": "fraction",
+          "value": 0.1430722891566265
+        },
+        {
+          "key": "mito_health",
+          "label": "Mean mitochondrial health",
+          "unit": "fraction",
+          "value": 0.6478989124298096
+        },
+        {
+          "key": "motor_atp",
+          "label": "Motor ATP use",
+          "unit": "ATP",
+          "value": 1426.5928955078125
+        },
+        {
+          "key": "motor_attach",
+          "label": "Motor attachment",
+          "unit": "fraction",
+          "value": 0.8388554453849792
+        },
+        {
+          "key": "mean_stress",
+          "label": "Mean stress",
+          "unit": "a.u.",
+          "value": 0.09420865774154663
+        },
+        {
+          "key": "mean_size",
+          "label": "Mean mitochondrial size",
+          "unit": "relative",
+          "value": 1.4103915691375732
         },
         {
           "key": "demand_stopped",
@@ -1470,19 +1138,351 @@
           "key": "fused",
           "label": "Fusion events",
           "unit": "count",
-          "value": 435
+          "value": 451
         },
         {
           "key": "fissioned",
           "label": "Fission events",
           "unit": "count",
-          "value": 53
+          "value": 61
         },
         {
           "key": "mito_count",
           "label": "Mitochondria",
           "unit": "count",
-          "value": 676
+          "value": 664
+        },
+        {
+          "key": "recycled",
+          "label": "Recycled at soma",
+          "unit": "count",
+          "value": 0
+        }
+      ]
+    }
+  },
+  {
+    "config": "dual",
+    "seed": 2,
+    "signature": "7ccd4605cbbe4b9147e642d100be074df96d06ddc98ed09b849eab2483e3df54",
+    "telemetry": {
+      "time": 120.00000000002449,
+      "step": 12000,
+      "distal_atp": 29.334325790405273,
+      "nmj_health": 1,
+      "dying_back": 0,
+      "mean_track_integrity": 0.9843082427978516,
+      "break_fraction": 0.0012499999720603228,
+      "jam_density": 0.16249999403953552,
+      "stationary_fraction": 0.11574074074074074,
+      "mean_mito_health": 0.6435307264328003,
+      "motor_atp": 1404.5633544921875,
+      "attached_fraction": 0.8657407164573669,
+      "mean_stress": 0.09189877659082413,
+      "mean_size": 1.419753074645996,
+      "demand_stopped": 10,
+      "glycolysis_atp": 0,
+      "mean_lactate": 0,
+      "fused": 412,
+      "fissioned": 36,
+      "mito_count": 648,
+      "recycled": 2,
+      "spawned": 1026,
+      "break_events": 4,
+      "activity_state": 0.9450000524520874,
+      "docked_count": 0,
+      "metrics": [
+        {
+          "key": "distal_atp",
+          "label": "Distal NMJ ATP",
+          "unit": "ATP",
+          "value": 29.334325790405273
+        },
+        {
+          "key": "nmj_health",
+          "label": "NMJ health",
+          "unit": "fraction",
+          "value": 1
+        },
+        {
+          "key": "dying_back",
+          "label": "Dying-back",
+          "unit": "fraction",
+          "value": 0
+        },
+        {
+          "key": "track_integrity",
+          "label": "Mean track integrity",
+          "unit": "fraction",
+          "value": 0.9843082427978516
+        },
+        {
+          "key": "break_fraction",
+          "label": "Track break fraction",
+          "unit": "fraction",
+          "value": 0.0012499999720603228
+        },
+        {
+          "key": "break_events",
+          "label": "Track break events",
+          "unit": "count",
+          "value": 4
+        },
+        {
+          "key": "activity_state",
+          "label": "Distal activity",
+          "unit": "fraction",
+          "value": 0.9450000524520874
+        },
+        {
+          "key": "docked_count",
+          "label": "Docked mitochondria",
+          "unit": "count",
+          "value": 0
+        },
+        {
+          "key": "jam_density",
+          "label": "Jam density",
+          "unit": "fraction",
+          "value": 0.16249999403953552
+        },
+        {
+          "key": "stationary_fraction",
+          "label": "Stationary fraction",
+          "unit": "fraction",
+          "value": 0.11574074074074074
+        },
+        {
+          "key": "mito_health",
+          "label": "Mean mitochondrial health",
+          "unit": "fraction",
+          "value": 0.6435307264328003
+        },
+        {
+          "key": "motor_atp",
+          "label": "Motor ATP use",
+          "unit": "ATP",
+          "value": 1404.5633544921875
+        },
+        {
+          "key": "motor_attach",
+          "label": "Motor attachment",
+          "unit": "fraction",
+          "value": 0.8657407164573669
+        },
+        {
+          "key": "mean_stress",
+          "label": "Mean stress",
+          "unit": "a.u.",
+          "value": 0.09189877659082413
+        },
+        {
+          "key": "mean_size",
+          "label": "Mean mitochondrial size",
+          "unit": "relative",
+          "value": 1.419753074645996
+        },
+        {
+          "key": "demand_stopped",
+          "label": "Demand-stopped mitochondria",
+          "unit": "count",
+          "value": 10
+        },
+        {
+          "key": "glycolysis_atp",
+          "label": "Glycolysis ATP production",
+          "unit": "ATP/s",
+          "value": 0
+        },
+        {
+          "key": "mean_lactate",
+          "label": "Mean lactate",
+          "unit": "a.u.",
+          "value": 0
+        },
+        {
+          "key": "fused",
+          "label": "Fusion events",
+          "unit": "count",
+          "value": 412
+        },
+        {
+          "key": "fissioned",
+          "label": "Fission events",
+          "unit": "count",
+          "value": 36
+        },
+        {
+          "key": "mito_count",
+          "label": "Mitochondria",
+          "unit": "count",
+          "value": 648
+        },
+        {
+          "key": "recycled",
+          "label": "Recycled at soma",
+          "unit": "count",
+          "value": 2
+        }
+      ]
+    }
+  },
+  {
+    "config": "sweep:stmn2=0.5,snph=0.5",
+    "seed": 1,
+    "signature": "5a394761cd436476e3a52075fe371857e36a2b7827547c7a5aa6aa5f40fa34cc",
+    "telemetry": {
+      "time": 120.00000000002449,
+      "step": 12000,
+      "distal_atp": 14.491990089416504,
+      "nmj_health": 1,
+      "dying_back": 0,
+      "mean_track_integrity": 0.9813989400863647,
+      "break_fraction": 0.0018749999580904841,
+      "jam_density": 0.3725000023841858,
+      "stationary_fraction": 0.31981981981981983,
+      "mean_mito_health": 0.6218011379241943,
+      "motor_atp": 1051.4051513671875,
+      "attached_fraction": 0.6486486196517944,
+      "mean_stress": 0.08956821262836456,
+      "mean_size": 1.4031531810760498,
+      "demand_stopped": 6,
+      "glycolysis_atp": 0,
+      "mean_lactate": 0,
+      "fused": 429,
+      "fissioned": 48,
+      "mito_count": 666,
+      "recycled": 2,
+      "spawned": 1049,
+      "break_events": 9,
+      "activity_state": 0.8300001621246338,
+      "docked_count": 0,
+      "metrics": [
+        {
+          "key": "distal_atp",
+          "label": "Distal NMJ ATP",
+          "unit": "ATP",
+          "value": 14.491990089416504
+        },
+        {
+          "key": "nmj_health",
+          "label": "NMJ health",
+          "unit": "fraction",
+          "value": 1
+        },
+        {
+          "key": "dying_back",
+          "label": "Dying-back",
+          "unit": "fraction",
+          "value": 0
+        },
+        {
+          "key": "track_integrity",
+          "label": "Mean track integrity",
+          "unit": "fraction",
+          "value": 0.9813989400863647
+        },
+        {
+          "key": "break_fraction",
+          "label": "Track break fraction",
+          "unit": "fraction",
+          "value": 0.0018749999580904841
+        },
+        {
+          "key": "break_events",
+          "label": "Track break events",
+          "unit": "count",
+          "value": 9
+        },
+        {
+          "key": "activity_state",
+          "label": "Distal activity",
+          "unit": "fraction",
+          "value": 0.8300001621246338
+        },
+        {
+          "key": "docked_count",
+          "label": "Docked mitochondria",
+          "unit": "count",
+          "value": 0
+        },
+        {
+          "key": "jam_density",
+          "label": "Jam density",
+          "unit": "fraction",
+          "value": 0.3725000023841858
+        },
+        {
+          "key": "stationary_fraction",
+          "label": "Stationary fraction",
+          "unit": "fraction",
+          "value": 0.31981981981981983
+        },
+        {
+          "key": "mito_health",
+          "label": "Mean mitochondrial health",
+          "unit": "fraction",
+          "value": 0.6218011379241943
+        },
+        {
+          "key": "motor_atp",
+          "label": "Motor ATP use",
+          "unit": "ATP",
+          "value": 1051.4051513671875
+        },
+        {
+          "key": "motor_attach",
+          "label": "Motor attachment",
+          "unit": "fraction",
+          "value": 0.6486486196517944
+        },
+        {
+          "key": "mean_stress",
+          "label": "Mean stress",
+          "unit": "a.u.",
+          "value": 0.08956821262836456
+        },
+        {
+          "key": "mean_size",
+          "label": "Mean mitochondrial size",
+          "unit": "relative",
+          "value": 1.4031531810760498
+        },
+        {
+          "key": "demand_stopped",
+          "label": "Demand-stopped mitochondria",
+          "unit": "count",
+          "value": 6
+        },
+        {
+          "key": "glycolysis_atp",
+          "label": "Glycolysis ATP production",
+          "unit": "ATP/s",
+          "value": 0
+        },
+        {
+          "key": "mean_lactate",
+          "label": "Mean lactate",
+          "unit": "a.u.",
+          "value": 0
+        },
+        {
+          "key": "fused",
+          "label": "Fusion events",
+          "unit": "count",
+          "value": 429
+        },
+        {
+          "key": "fissioned",
+          "label": "Fission events",
+          "unit": "count",
+          "value": 48
+        },
+        {
+          "key": "mito_count",
+          "label": "Mitochondria",
+          "unit": "count",
+          "value": 666
         },
         {
           "key": "recycled",
@@ -1496,39 +1496,39 @@
   {
     "config": "sweep:stmn2=0.2,snph=0.8",
     "seed": 1,
-    "signature": "b28bc4c921932a189050fab89a3dabd101a0e967c5873c624a0a001d84d64716",
+    "signature": "9d88b5c5b23b5966d115718ab2f870bcbfe53e571122316bde29685b09abab36",
     "telemetry": {
       "time": 120.00000000002449,
       "step": 12000,
-      "distal_atp": 2.6521615982055664,
+      "distal_atp": 3.233746290206909,
       "nmj_health": 1,
-      "dying_back": 0.1374550461769104,
-      "mean_track_integrity": 0.9776759147644043,
+      "dying_back": 0.16794374585151672,
+      "mean_track_integrity": 0.9776066541671753,
       "break_fraction": 0.0031250000465661287,
-      "jam_density": 0.6499999761581421,
-      "stationary_fraction": 0.6857142857142857,
-      "mean_mito_health": 0.6258010268211365,
-      "motor_atp": 548.24462890625,
-      "attached_fraction": 0.2947368323802948,
-      "mean_stress": 0.08841772377490997,
-      "mean_size": 1.3849624395370483,
+      "jam_density": 0.6075000166893005,
+      "stationary_fraction": 0.6592261904761905,
+      "mean_mito_health": 0.6225143074989319,
+      "motor_atp": 540.4805908203125,
+      "attached_fraction": 0.3258928656578064,
+      "mean_stress": 0.08934971690177917,
+      "mean_size": 1.3839285373687744,
       "demand_stopped": 1,
       "glycolysis_atp": 0,
       "mean_lactate": 0,
       "fused": 405,
-      "fissioned": 47,
-      "mito_count": 665,
+      "fissioned": 46,
+      "mito_count": 672,
       "recycled": 1,
-      "spawned": 1024,
+      "spawned": 1032,
       "break_events": 11,
-      "activity_state": 0.43500053882598877,
+      "activity_state": 0.9950000047683716,
       "docked_count": 0,
       "metrics": [
         {
           "key": "distal_atp",
           "label": "Distal NMJ ATP",
           "unit": "ATP",
-          "value": 2.6521615982055664
+          "value": 3.233746290206909
         },
         {
           "key": "nmj_health",
@@ -1540,13 +1540,13 @@
           "key": "dying_back",
           "label": "Dying-back",
           "unit": "fraction",
-          "value": 0.1374550461769104
+          "value": 0.16794374585151672
         },
         {
           "key": "track_integrity",
           "label": "Mean track integrity",
           "unit": "fraction",
-          "value": 0.9776759147644043
+          "value": 0.9776066541671753
         },
         {
           "key": "break_fraction",
@@ -1564,7 +1564,7 @@
           "key": "activity_state",
           "label": "Distal activity",
           "unit": "fraction",
-          "value": 0.43500053882598877
+          "value": 0.9950000047683716
         },
         {
           "key": "docked_count",
@@ -1576,43 +1576,43 @@
           "key": "jam_density",
           "label": "Jam density",
           "unit": "fraction",
-          "value": 0.6499999761581421
+          "value": 0.6075000166893005
         },
         {
           "key": "stationary_fraction",
           "label": "Stationary fraction",
           "unit": "fraction",
-          "value": 0.6857142857142857
+          "value": 0.6592261904761905
         },
         {
           "key": "mito_health",
           "label": "Mean mitochondrial health",
           "unit": "fraction",
-          "value": 0.6258010268211365
+          "value": 0.6225143074989319
         },
         {
           "key": "motor_atp",
           "label": "Motor ATP use",
           "unit": "ATP",
-          "value": 548.24462890625
+          "value": 540.4805908203125
         },
         {
           "key": "motor_attach",
           "label": "Motor attachment",
           "unit": "fraction",
-          "value": 0.2947368323802948
+          "value": 0.3258928656578064
         },
         {
           "key": "mean_stress",
           "label": "Mean stress",
           "unit": "a.u.",
-          "value": 0.08841772377490997
+          "value": 0.08934971690177917
         },
         {
           "key": "mean_size",
           "label": "Mean mitochondrial size",
           "unit": "relative",
-          "value": 1.3849624395370483
+          "value": 1.3839285373687744
         },
         {
           "key": "demand_stopped",
@@ -1642,13 +1642,13 @@
           "key": "fissioned",
           "label": "Fission events",
           "unit": "count",
-          "value": 47
+          "value": 46
         },
         {
           "key": "mito_count",
           "label": "Mitochondria",
           "unit": "count",
-          "value": 665
+          "value": 672
         },
         {
           "key": "recycled",

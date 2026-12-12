@@ -116,3 +116,16 @@ Golden fingerprints were deliberately rebased once for the mechanism change; the
 seed-1 signature was `d6782c70...` and the new one is `919f8360...`. The run schema moved to v2 and
 old v1 records render `stationary_fraction` as `n/a`, never as zero. The density deviation remains
 open.
+
+## Overhaul Phase 1: Implicit PDE & Physical Units (2026-12-12)
+
+1. Diffusion coefficients (`atp_diffusion` 125 um^2/s, `pcr_diffusion` 250 um^2/s, `stress_diffusion`
+   25 um^2/s, new `lactate_diffusion` 50 um^2/s) converted from `bin^2/s` to physical `um^2/s` and
+   integrated with an unconditionally stable Crank-Nicolson Thomas solver with zero-flux Neumann
+   boundaries (`internal/bio/pde.go`). `atp_diffusion` (50-500 um^2/s) and `pcr_diffusion`
+   (200-650 um^2/s) carry `literature_range` evidence class.
+2. Concentration/flux bookkeeping units labeled `mM` / `mM/s`; PCr shuttle replaced with reversible
+   local creatine kinase equilibrium around `pcr_setpoint` (2.0 mM) across every bin.
+3. Golden fingerprints deliberately rebased for the Crank-Nicolson solver and CK kinetics: baseline
+   seed-1 signature moved from `919f8360...` to `f6ad32f6...`. Behavioral gates (`velocity` 0.561
+   um/s, `motile` 39.5%, `stationary` 60.4%, deletion perturbation 90.3%) remain green.

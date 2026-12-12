@@ -10,9 +10,11 @@ const basalATP = float32(3.0)
 
 // Module implements the ALS axonal transport and energy-starvation model.
 type Module struct {
-	p    BioParams
-	raw  engine.Params
-	load []int16
+	p         BioParams
+	raw       engine.Params
+	load      []int16
+	pdeCPrime []float64
+	pdeDPrime []float64
 }
 
 // New constructs the module with default parameters.
@@ -55,6 +57,12 @@ func (m *Module) NewState() *engine.State {
 func (m *Module) Init(s *engine.State, rng *engine.RNG) {
 	if m.load == nil || len(m.load) < len(s.Tracks.Integrity) {
 		m.load = make([]int16, len(s.Tracks.Integrity))
+	}
+	if len(m.pdeCPrime) < s.Geometry.Bins {
+		m.pdeCPrime = make([]float64, s.Geometry.Bins)
+	}
+	if len(m.pdeDPrime) < s.Geometry.Bins {
+		m.pdeDPrime = make([]float64, s.Geometry.Bins)
 	}
 	for i := range s.Tracks.Integrity {
 		s.Tracks.Integrity[i] = 1

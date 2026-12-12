@@ -33,10 +33,12 @@ const (
 	KeyPCrShuttle          = "pcr_shuttle"
 	KeyPCrDiffusion        = "pcr_diffusion"
 	KeyPCrCapacity         = "pcr_capacity"
+	KeyPCrSetpoint         = "pcr_setpoint"
 	KeyPCrDecay            = "pcr_decay"
 	KeyGlycolysisRate      = "glycolysis_rate"
 	KeyGlucoseSupply       = "glucose_supply"
 	KeyLactateClearance    = "lactate_clearance"
+	KeyLactateDiffusion    = "lactate_diffusion"
 	KeyNMJDemand           = "nmj_demand"
 	KeyNMJThreshold        = "nmj_survival_threshold"
 	KeyDyingBackRate       = "dying_back_rate"
@@ -89,10 +91,12 @@ type BioParams struct {
 	PCrShuttle          float64
 	PCrDiffusion        float64
 	PCrCapacity         float64
+	PCrSetpoint         float64
 	PCrDecay            float64
 	GlycolysisRate      float64
 	GlucoseSupply       float64
 	LactateClearance    float64
+	LactateDiffusion    float64
 	NMJDemand           float64
 	NMJThreshold        float64
 	DyingBackRate       float64
@@ -151,10 +155,10 @@ func (m *Module) ParamSpecs() []engine.ParamSpec {
 		floatSpec(KeyDyneinSlow, "Dynein slow run", "Motors", "Kinesin and dynein", "um/s", 0.36, 0.1, 2, 0.01, engine.ApplyLive),
 		floatSpec(KeyMotorAttach, "Motor attachment rate", "Motors", "Kinesin and dynein", "1/s", 1.2, 0.1, 10, 0.1, engine.ApplyLive),
 		floatSpec(KeyMotorDetach, "Motor detachment rate", "Motors", "Kinesin and dynein", "1/s", 0.6, 0, 10, 0.1, engine.ApplyLive),
-		floatSpec(KeyMotorATPCost, "Motor ATP cost", "Motors", "Kinesin and dynein", "ATP/s", 0.02, 0, 1, 0.005, engine.ApplyLive),
-		floatSpec(KeyStressProduction, "Stress production per ATP", "Stress", "Calcium and ROS", "a.u./ATP", 0.005, 0, 0.1, 0.001, engine.ApplyLive),
+		floatSpec(KeyMotorATPCost, "Motor ATP cost", "Motors", "Kinesin and dynein", "mM/s", 0.02, 0, 1, 0.005, engine.ApplyLive),
+		floatSpec(KeyStressProduction, "Stress production per ATP", "Stress", "Calcium and ROS", "a.u./mM", 0.005, 0, 0.1, 0.001, engine.ApplyLive),
 		floatSpec(KeyStressDecay, "Stress clearance", "Stress", "Calcium and ROS", "1/s", 0.5, 0, 5, 0.01, engine.ApplyLive),
-		floatSpec(KeyStressDiffusion, "Stress diffusion", "Stress", "Calcium and ROS", "bin^2/s", 1.0, 0, 5, 0.01, engine.ApplyLive),
+		floatSpec(KeyStressDiffusion, "Stress diffusion", "Stress", "Calcium and ROS", "um^2/s", 25.0, 0, 200, 1, engine.ApplyLive),
 		floatSpec(KeyStressTrackDamage, "Stress track damage", "Stress", "Calcium and ROS", "1/s per a.u.", 0.002, 0, 0.1, 0.0005, engine.ApplyLive),
 		floatSpec(KeyStressMitoDamage, "Stress mitochondrial damage", "Stress", "Calcium and ROS", "1/s per a.u.", 0.002, 0, 0.1, 0.0005, engine.ApplyLive),
 		floatSpec(KeyFissionRate, "Fission rate", "Fission and fusion", "Mitochondria", "1/s", 0.02, 0, 1, 0.001, engine.ApplyLive),
@@ -164,18 +168,20 @@ func (m *Module) ParamSpecs() []engine.ParamSpec {
 		floatSpec(KeyMitoSizeMax, "Maximum mitochondrial size", "Fission and fusion", "Mitochondria", "relative", 2.0, 1, 4, 0.1, engine.ApplyLive),
 		floatSpec(KeyFusionRescue, "Fusion rescue bonus", "Fission and fusion", "Mitochondria", "fraction", 0.1, 0, 0.5, 0.01, engine.ApplyLive),
 		floatSpec(KeyHealthDecay, "Mitochondrial health decay", "Metabolism", "Mitochondria", "1/s", 0.002, 0, 0.05, 0.0005, engine.ApplyLive),
-		floatSpec(KeyATPProduction, "ATP production per healthy mitochondrion", "Metabolism", "ATP", "ATP/s", 6.0, 0, 10, 0.1, engine.ApplyLive),
+		floatSpec(KeyATPProduction, "ATP production per healthy mitochondrion", "Metabolism", "ATP", "mM/s", 6.0, 0, 10, 0.1, engine.ApplyLive),
 		floatSpec(KeyATPDecay, "ATP decay", "Metabolism", "ATP", "1/s", 0.50, 0, 5, 0.01, engine.ApplyLive),
-		floatSpec(KeyATPDiffusion, "ATP diffusion", "Metabolism", "ATP", "bin^2/s", 5.0, 0, 5, 0.01, engine.ApplyLive),
+		floatSpec(KeyATPDiffusion, "ATP diffusion", "Metabolism", "ATP", "um^2/s", 125.0, 0, 600, 5, engine.ApplyLive),
 		floatSpec(KeyPCrShuttle, "Phosphocreatine shuttle rate", "Metabolism", "ATP", "1/s", 0, 0, 10, 0.1, engine.ApplyLive),
-		floatSpec(KeyPCrDiffusion, "Phosphocreatine diffusion", "Metabolism", "ATP", "bin^2/s", 10, 0, 30, 0.5, engine.ApplyLive),
-		floatSpec(KeyGlycolysisRate, "Glycolysis rate", "Metabolism", "ATP", "ATP/s per bin", 0, 0, 20, 0.1, engine.ApplyLive),
+		floatSpec(KeyPCrDiffusion, "Phosphocreatine diffusion", "Metabolism", "ATP", "um^2/s", 250.0, 0, 800, 10, engine.ApplyLive),
+		floatSpec(KeyGlycolysisRate, "Glycolysis rate", "Metabolism", "ATP", "mM/s", 0, 0, 20, 0.1, engine.ApplyLive),
 		floatSpec(KeyGlucoseSupply, "Glucose supply", "Metabolism", "ATP", "fraction", 1, 0, 5, 0.1, engine.ApplyLive),
 		floatSpec(KeyLactateClearance, "Lactate clearance", "Metabolism", "ATP", "1/s", 0.1, 0, 5, 0.01, engine.ApplyLive),
-		floatSpec(KeyPCrCapacity, "Phosphocreatine pool capacity", "Metabolism", "ATP", "ATP per bin", 30, 1, 200, 1, engine.ApplyLive),
+		floatSpec(KeyLactateDiffusion, "Lactate diffusion", "Metabolism", "ATP", "um^2/s", 50.0, 0, 300, 5, engine.ApplyLive),
+		floatSpec(KeyPCrCapacity, "Phosphocreatine pool capacity", "Metabolism", "ATP", "mM", 30, 1, 200, 1, engine.ApplyLive),
+		floatSpec(KeyPCrSetpoint, "Phosphocreatine ATP equilibrium setpoint", "Metabolism", "ATP", "mM", 2.0, 0.5, 5.0, 0.1, engine.ApplyLive),
 		floatSpec(KeyPCrDecay, "Phosphocreatine decay", "Metabolism", "ATP", "1/s", 0.01, 0, 1, 0.001, engine.ApplyLive),
-		floatSpec(KeyNMJDemand, "NMJ ATP demand", "NMJ", "Distal synapse", "ATP/s", 1.0, 0, 20, 0.1, engine.ApplyLive),
-		floatSpec(KeyNMJThreshold, "NMJ survival threshold", "NMJ", "Distal synapse", "ATP", 1.5, 0, 10, 0.1, engine.ApplyLive),
+		floatSpec(KeyNMJDemand, "NMJ ATP demand", "NMJ", "Distal synapse", "mM/s", 1.0, 0, 20, 0.1, engine.ApplyLive),
+		floatSpec(KeyNMJThreshold, "NMJ survival threshold", "NMJ", "Distal synapse", "mM", 1.5, 0, 10, 0.1, engine.ApplyLive),
 		floatSpec(KeyDyingBackRate, "Dying-back rate", "NMJ", "Distal synapse", "1/s", 0.02, 0, 1, 0.005, engine.ApplyLive),
 		floatSpec(KeySpawnRate, "Soma mitochondrial supply", "Supply", "Soma", "1/s", 2.0, 0, 10, 0.1, engine.ApplyLive),
 		floatSpec(KeyAxonLength, "Axon length", "Geometry", "Axon", "um", 2000, 1000, 5000, 100, engine.ApplyRestart),
@@ -228,10 +234,12 @@ func (m *Module) SetParams(p engine.Params) error {
 		PCrShuttle:          p[KeyPCrShuttle],
 		PCrDiffusion:        p[KeyPCrDiffusion],
 		PCrCapacity:         p[KeyPCrCapacity],
+		PCrSetpoint:         p[KeyPCrSetpoint],
 		PCrDecay:            p[KeyPCrDecay],
 		GlycolysisRate:      p[KeyGlycolysisRate],
 		GlucoseSupply:       p[KeyGlucoseSupply],
 		LactateClearance:    p[KeyLactateClearance],
+		LactateDiffusion:    p[KeyLactateDiffusion],
 		NMJDemand:           p[KeyNMJDemand],
 		NMJThreshold:        p[KeyNMJThreshold],
 		DyingBackRate:       p[KeyDyingBackRate],
