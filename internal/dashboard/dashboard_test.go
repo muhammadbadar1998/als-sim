@@ -851,3 +851,47 @@ func TestStateViewIncludesSpatialProfile(t *testing.T) {
 		t.Fatalf("missing or mismatched spatial profile: bins=%d len=%d", out.Profile.Bins, len(out.Profile.ATP))
 	}
 }
+
+func TestEmbeddedStaticModules(t *testing.T) {
+	ts := newTestServer(t)
+	client := ts.Client()
+
+	resp, err := client.Get(ts.URL + "/")
+	if err != nil {
+		t.Fatalf("GET /: %v", err)
+	}
+	bodyBytes, err := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if err != nil {
+		t.Fatalf("read /: %v", err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("GET / status: %d", resp.StatusCode)
+	}
+	body := string(bodyBytes)
+	if !strings.Contains(body, `type="module" src="/static/js/main.js"`) {
+		t.Fatalf("GET / missing module script /static/js/main.js")
+	}
+	if strings.Contains(body, "/static/app.js") {
+		t.Fatalf("GET / still references legacy /static/app.js")
+	}
+
+	modules := []string{
+		"main.js", "state.js", "theme.js", "shortcuts.js",
+		"live.js", "demo.js", "params.js", "sweep.js",
+		"validation.js", "explore.js", "runs.js", "guide.js",
+	}
+	for _, mod := range modules {
+		r, err := client.Get(ts.URL + "/static/js/" + mod)
+		if err != nil {
+			t.Fatalf("GET /static/js/%s: %v", mod, err)
+		}
+		r.Body.Close()
+		if r.StatusCode != http.StatusOK {
+			t.Fatalf("GET /static/js/%s status: %d", mod, r.StatusCode)
+		}
+		if ct := r.Header.Get("Content-Type"); !strings.Contains(ct, "javascript") {
+			t.Fatalf("GET /static/js/%s Content-Type = %q, want javascript", mod, ct)
+		}
+	}
+}

@@ -15,17 +15,19 @@
       <h1>ALS Axon Lab</h1>
       <p class="tagline">Deterministic axonal transport and NMJ energy model</p>
     </div>
-    <div class="conn" id="conn" role="status" aria-live="polite">Connecting</div>
+    <div class="topbar-actions">
+      <button id="btn-shortcuts" class="btn btn-compact" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
+      <button id="btn-theme" class="btn btn-compact" type="button" aria-pressed="false">Light mode</button>
+      <div class="conn" id="conn" role="status" aria-live="polite">Connecting</div>
+    </div>
   </header>
 
-  <nav class="tabs" role="tablist" aria-label="Dashboard views">
-    <button class="tab is-active" role="tab" id="tab-live-btn" aria-controls="tab-live" aria-selected="true" data-tab="live" type="button">Live simulation</button>
-    <button class="tab" role="tab" id="tab-config-btn" aria-controls="tab-config" aria-selected="false" data-tab="config" type="button">Config and sweep</button>
-    <button class="tab" role="tab" id="tab-validation-btn" aria-controls="tab-validation" aria-selected="false" data-tab="validation" type="button">Validation</button>
-    <button class="tab" role="tab" id="tab-explore-btn" aria-controls="tab-explore" aria-selected="false" data-tab="explore" type="button">Explore</button>
-    <button class="tab" role="tab" id="tab-runs-btn" aria-controls="tab-runs" aria-selected="false" data-tab="runs" type="button">Runs</button>
-    <button class="tab" role="tab" id="tab-about-btn" aria-controls="tab-about" aria-selected="false" data-tab="about" type="button">About</button>
-    <button class="tab" role="tab" id="tab-engineering-btn" aria-controls="tab-engineering" aria-selected="false" data-tab="engineering" type="button">Engineering progress</button>
+  <nav class="tabs" role="tablist" aria-label="Dashboard workspaces">
+    <button class="tab is-active" role="tab" id="tab-live-btn" aria-controls="tab-live" aria-selected="true" data-tab="live" type="button">Live Lab</button>
+    <button class="tab" role="tab" id="tab-experiments-btn" aria-controls="tab-experiments" aria-selected="false" data-tab="experiments" type="button">Experiments</button>
+    <button class="tab" role="tab" id="tab-params-btn" aria-controls="tab-params" aria-selected="false" data-tab="params" type="button">Parameters &amp; Calibration</button>
+    <button class="tab" role="tab" id="tab-runs-btn" aria-controls="tab-runs" aria-selected="false" data-tab="runs" type="button">Runs &amp; Reproducibility</button>
+    <button class="tab" role="tab" id="tab-guide-btn" aria-controls="tab-guide" aria-selected="false" data-tab="guide" type="button">Guide &amp; Engineering</button>
   </nav>
 
   <main id="main">
@@ -209,29 +211,17 @@
       </div>
     </section>
 
-    <section class="tabpanel hidden" id="tab-config" role="tabpanel" aria-labelledby="tab-config-btn">
-      <div class="grid two align-start">
-        <div class="panel">
-          <div class="panel-head">
-            <h2>Parameters</h2>
-            <div class="btnrow">
-              <button id="btn-apply" class="btn primary" type="button">Apply</button>
-              <button id="btn-defaults" class="btn" type="button">Defaults</button>
-              <button id="btn-export" class="btn" type="button">Export JSON</button>
-              <label class="btn file" for="import">Import JSON<input id="import" type="file" accept="application/json, .json" hidden></label>
-            </div>
-          </div>
-          <div class="preset-row">
-            <label for="preset-select">Scenario preset
-              <select id="preset-select"></select>
-            </label>
-            <button id="btn-preset" class="btn" type="button">Apply preset</button>
-          </div>
-          <p class="hint preset-desc" id="preset-desc"></p>
-          <p class="status-line" id="params-state" aria-live="polite">Loading parameters</p>
-          <div id="params"></div>
-        </div>
+    <section class="tabpanel hidden" id="tab-experiments" role="tabpanel" aria-labelledby="tab-experiments-btn">
+      <div class="explore-chips" role="group" aria-label="Experiment sections">
+        <button class="chip" type="button" aria-pressed="true" data-explore="sweep">Phase sweep</button>
+        <button class="chip" type="button" aria-pressed="false" data-explore="ablation">Ablation</button>
+        <button class="chip" type="button" aria-pressed="false" data-explore="sensitivity">Sensitivity</button>
+        <button class="chip" type="button" aria-pressed="false" data-explore="energy">Energy</button>
+        <button class="chip" type="button" aria-pressed="false" data-explore="scope">Scope</button>
+        <button class="chip" type="button" aria-pressed="false" data-explore="confirmation">Confirmation</button>
+      </div>
 
+      <div class="explore-group" data-explore-group="sweep">
         <div class="panel">
           <div class="panel-head"><h2>STMN2 x SNPH sweep</h2></div>
           <p class="hint">Runs a grid of independent simulators and reports distal NMJ ATP for each cell. The SNPH axis couples anchoring and release: low means released, high means braked. Each cell averages the configured replicates.</p>
@@ -258,7 +248,7 @@
           <figure class="heatwrap">
             <canvas id="heatmap" width="520" height="420" aria-label="Phase diagram of distal NMJ ATP across STMN2 and SNPH"></canvas>
             <div class="heat-legend"><span id="heat-left">Starving</span><span class="legend-bar" aria-hidden="true"></span><span id="heat-right">Survives</span><span class="hint" id="heat-threshold-label">threshold 1.50 ATP</span></div>
-            <p class="hint mono inspect-line" id="heat-inspect">Hover a cell for values. Click a cell to load into Live simulation.</p>
+            <p class="hint mono inspect-line" id="heat-inspect">Hover a cell for values. Click a cell to load into Live Lab.</p>
           </figure>
           <details class="heat-data">
             <summary>View phase map data</summary>
@@ -281,9 +271,425 @@
           </div>
         </div>
       </div>
+
+      <div class="explore-group" data-explore-group="ablation" hidden>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Mechanism ablation</h2>
+            <span class="hint">Five configurations, four scenarios, common seeds.</span>
+          </div>
+          <p class="hint">Each configuration disables one mechanism family, or all three, on top of the scenario presets. The reference is all mechanisms at their defaults.</p>
+          <form id="eda-form" class="formgrid">
+            <label for="eda-seeds">Seeds per cell<input id="eda-seeds" type="number" min="1" max="20" step="1" value="10"></label>
+            <label for="eda-duration">Duration (s)<input id="eda-duration" type="number" min="1" max="600" step="1" value="120"></label>
+            <label for="eda-seed">Base seed<input id="eda-seed" type="number" min="1" step="1" value="1"></label>
+            <button id="btn-eda-start" class="btn primary span-all" type="submit">Run ablation</button>
+          </form>
+          <p class="status-line" id="eda-state" aria-live="polite">No ablation yet. Run the ablation to characterize each mechanism.</p>
+          <div class="progresswrap">
+            <progress id="eda-progress" value="0" max="1" aria-label="Ablation progress"></progress>
+            <span class="hint" id="eda-progress-label">idle</span>
+          </div>
+          <div class="btnrow">
+            <button id="btn-eda-cancel" class="btn danger" type="button" hidden>Cancel ablation</button>
+            <a id="eda-summary-csv" class="btn" href="#" hidden>Download summary CSV</a>
+            <a id="eda-runs-csv" class="btn" href="#" hidden>Download per-run CSV</a>
+            <a id="eda-report" class="btn" href="#" hidden>Download report</a>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Ablation groups</h2><span class="hint" id="eda-groups-hint">No results yet.</span></div>
+          <div class="tablewrap">
+            <table class="compare-table">
+              <thead><tr><th scope="col">Configuration</th><th scope="col">Scenario</th><th scope="col">n</th><th scope="col">Mean ATP</th><th scope="col">95% CI</th><th scope="col">Survival</th><th scope="col">ATP p10</th><th scope="col">ATP p50</th><th scope="col">ATP p90</th><th scope="col">Verdict</th></tr></thead>
+              <tbody id="eda-ablation-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid two align-start">
+          <figure class="panel">
+            <figcaption>Distal ATP distribution <span class="hint">p10 to p90, median tick</span></figcaption>
+            <div class="eda-scenario-row">
+              <label class="field inline" for="eda-scenario">Scenario
+                <select id="eda-scenario" aria-label="Scenario for distribution"></select>
+              </label>
+            </div>
+            <canvas id="eda-distribution" width="1000" height="260" aria-label="Distal ATP distribution by configuration"></canvas>
+          </figure>
+          <div class="panel">
+            <h2>Correlations with distal ATP</h2>
+            <p class="hint">Pearson r over per-run finals. Observational, not causal.</p>
+            <div class="tablewrap">
+              <table class="compare-table">
+                <thead><tr><th scope="col">Observable</th><th scope="col">n</th><th scope="col">Pearson r</th></tr></thead>
+                <tbody id="eda-correlation-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Configuration deltas vs all mechanisms</h2>
+          <p class="hint">Paired by seed. A positive delta means the disabled mechanism was lowering distal ATP.</p>
+          <div class="tablewrap">
+            <table class="compare-table">
+              <thead><tr><th scope="col">Delta</th><th scope="col">Scenario</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">95% CI</th><th scope="col">Positive seeds</th></tr></thead>
+              <tbody id="eda-delta-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Time to survival threshold</h2>
+          <p class="hint">First telemetry sample below the distal ATP threshold. A run that never crosses reports the full duration.</p>
+          <div class="tablewrap">
+            <table class="compare-table">
+              <thead><tr><th scope="col">Configuration</th><th scope="col">Scenario</th><th scope="col">p10 (s)</th><th scope="col">p50 (s)</th><th scope="col">p90 (s)</th><th scope="col">Crossed</th></tr></thead>
+              <tbody id="eda-ttt-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="explore-group" data-explore-group="sensitivity" hidden>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Parameter sensitivity</h2>
+            <span class="hint">Morris one-at-a-time over live parameters.</span>
+          </div>
+          <p class="hint">Each live parameter is run at bounded low, base, and high values with common seeds. Positive parameters use a half-to-double step around the default. Effects rank the distal ATP change across that parameter step. This is a screening method, not a causal estimate.</p>
+          <form id="sens-form" class="formgrid">
+            <label for="sens-seeds">Seeds per level<input id="sens-seeds" type="number" min="1" max="4" step="1" value="3"></label>
+            <label for="sens-duration">Duration (s)<input id="sens-duration" type="number" min="1" max="600" step="1" value="120"></label>
+            <label for="sens-seed">Base seed<input id="sens-seed" type="number" min="1" step="1" value="1"></label>
+            <button id="btn-sens-start" class="btn primary span-all" type="submit">Run sensitivity</button>
+          </form>
+          <p class="status-line" id="sens-state" aria-live="polite">No sensitivity run yet.</p>
+          <div class="progresswrap">
+            <progress id="sens-progress" value="0" max="1" aria-label="Sensitivity progress"></progress>
+            <span class="hint" id="sens-progress-label">idle</span>
+          </div>
+          <div class="btnrow">
+            <button id="btn-sens-cancel" class="btn danger" type="button" hidden>Cancel sensitivity</button>
+          </div>
+          <div class="tablewrap">
+            <table class="compare-table">
+              <thead><tr><th scope="col">Rank</th><th scope="col">Parameter</th><th scope="col">Evidence</th><th scope="col">Low</th><th scope="col">Base</th><th scope="col">High</th><th scope="col">Mean low</th><th scope="col">Mean base</th><th scope="col">Mean high</th><th scope="col">Effect</th><th scope="col">Per unit</th><th scope="col">Survival low/base/high</th></tr></thead>
+              <tbody id="sens-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Global sensitivity</h2>
+            <span class="hint">Latin hypercube over live parameters.</span>
+          </div>
+          <p class="hint">Each sample draws every live parameter inside its bounded low/high step. Rank correlations screen which sampled parameters move with distal ATP across the joint space. This is stronger than one-at-a-time, but still not a causal estimate.</p>
+          <form id="sens-global-form" class="formgrid">
+            <label for="sens-global-samples">Samples<input id="sens-global-samples" type="number" min="16" max="128" step="1" value="64"></label>
+            <label for="sens-global-duration">Duration (s)<input id="sens-global-duration" type="number" min="1" max="600" step="1" value="120"></label>
+            <label for="sens-global-seed">Base seed<input id="sens-global-seed" type="number" min="1" step="1" value="1"></label>
+            <button id="btn-sens-global-start" class="btn primary span-all" type="submit">Run global sensitivity</button>
+          </form>
+          <p class="status-line" id="sens-global-state" aria-live="polite">No global sensitivity run yet.</p>
+          <div class="progresswrap">
+            <progress id="sens-global-progress" value="0" max="1" aria-label="Global sensitivity progress"></progress>
+            <span class="hint" id="sens-global-progress-label">idle</span>
+          </div>
+          <div class="btnrow">
+            <button id="btn-sens-global-cancel" class="btn danger" type="button" hidden>Cancel global sensitivity</button>
+          </div>
+          <div class="tablewrap">
+            <table class="compare-table">
+              <thead><tr><th scope="col">Rank</th><th scope="col">Parameter</th><th scope="col">Evidence</th><th scope="col">Pearson r</th><th scope="col">Spearman r</th></tr></thead>
+              <tbody id="sens-global-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Sobol sensitivity</h2>
+            <span class="hint">Variance-based indices.</span>
+          </div>
+          <p class="hint">Saltelli A/B/AB sampling with scrambled Halton quasi-random points over the selected parameter set. With repeats above one, independent shifts are run and the table shows the median index plus the observed range. The all and full sets are capped by the job budget, so their base samples may be reduced and the result reports the real count. This is the stronger screening method; it is still within-model evidence.</p>
+          <form id="sens-sobol-form" class="formgrid">
+            <label for="sens-sobol-group">Parameter set
+              <select id="sens-sobol-group">
+                <option value="mechanics">Mechanics (8 keys)</option>
+                <option value="energy">Energy buffers (7 keys)</option>
+                <option value="all">All parameters (15 keys)</option>
+                <option value="full">Full parameters (20 keys)</option>
+              </select>
+            </label>
+            <label for="sens-sobol-samples">Base samples<input id="sens-sobol-samples" type="number" min="16" max="64" step="1" value="32"></label>
+            <label for="sens-sobol-repeats">Shift repeats<input id="sens-sobol-repeats" type="number" min="1" max="4" step="1" value="2"></label>
+            <label for="sens-sobol-duration">Duration (s)<input id="sens-sobol-duration" type="number" min="1" max="600" step="1" value="120"></label>
+            <label for="sens-sobol-seed">Base seed<input id="sens-sobol-seed" type="number" min="1" step="1" value="1"></label>
+            <button id="btn-sens-sobol-start" class="btn primary span-all" type="submit">Run Sobol sensitivity</button>
+          </form>
+          <p class="status-line" id="sens-sobol-state" aria-live="polite">No Sobol sensitivity run yet.</p>
+          <div class="progresswrap">
+            <progress id="sens-sobol-progress" value="0" max="1" aria-label="Sobol sensitivity progress"></progress>
+            <span class="hint" id="sens-sobol-progress-label">idle</span>
+          </div>
+          <div class="btnrow">
+            <button id="btn-sens-sobol-cancel" class="btn danger" type="button" hidden>Cancel Sobol sensitivity</button>
+          </div>
+          <div class="tablewrap">
+            <p class="hint" id="sens-sobol-caption">Parameter set: mechanics.</p>
+            <table class="compare-table">
+              <thead><tr><th scope="col">Rank</th><th scope="col">Parameter</th><th scope="col">Evidence</th><th scope="col">First-order median [range]</th><th scope="col">Total-effect median [range]</th></tr></thead>
+              <tbody id="sens-sobol-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="explore-group" data-explore-group="confirmation" hidden>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Held-out confirmation</h2>
+            <span class="hint">Seeds 101 to 110, Holm adjusted.</span>
+          </div>
+          <p class="hint">Runs the pre-registered families on held-out seeds. Decisions follow <code>HYPOTHESES.md</code>. This panel is the only confirmatory view; every other panel is exploratory.</p>
+          <form id="conf-form" class="formgrid">
+            <label for="conf-seeds">Seeds per cell<input id="conf-seeds" type="number" min="1" max="400" step="1" value="310"></label>
+            <label for="conf-duration">Duration (s)<input id="conf-duration" type="number" min="1" max="600" step="1" value="120"></label>
+            <label for="conf-seed">First held-out seed<input id="conf-seed" type="number" min="101" step="1" value="201"></label>
+            <button id="btn-conf-start" class="btn primary span-all" type="submit">Run confirmation</button>
+          </form>
+          <p class="status-line" id="conf-state" aria-live="polite">No confirmation run yet.</p>
+          <div class="progresswrap">
+            <progress id="conf-progress" value="0" max="1" aria-label="Confirmation progress"></progress>
+            <span class="hint" id="conf-progress-label">idle</span>
+          </div>
+          <div class="btnrow">
+            <button id="btn-conf-cancel" class="btn danger" type="button" hidden>Cancel confirmation</button>
+            <a id="conf-csv" class="btn" href="#" hidden>Download confirmation CSV</a>
+            <a id="conf-report" class="btn" href="#" hidden>Download confirmation report</a>
+          </div>
+          <div class="tablewrap">
+            <table class="compare-table">
+              <thead><tr><th scope="col">ID</th><th scope="col">Claim</th><th scope="col">Outcome</th><th scope="col">Reason</th></tr></thead>
+              <tbody id="conf-decision-body"></tbody>
+            </table>
+            <pre id="conf-decision-log" class="hint"></pre>
+          </div>
+          <div class="tablewrap">
+            <table class="compare-table">
+              <thead><tr><th scope="col">Family</th><th scope="col">Effect</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">d</th><th scope="col">95% CI</th><th scope="col">Adjusted 95% CI</th><th scope="col">Bootstrap CI</th><th scope="col">p</th><th scope="col">p adjusted</th></tr></thead>
+              <tbody id="conf-effect-body"></tbody>
+            </table>
+          </div>
+          <div class="tablewrap">
+            <table class="compare-table">
+              <thead><tr><th scope="col">Family</th><th scope="col">n</th><th scope="col">Max SD</th><th scope="col">Minimum detectable difference</th></tr></thead>
+              <tbody id="conf-mde-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="explore-group" data-explore-group="scope" hidden>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>H5 core scope</h2>
+            <span class="hint">Pre-registered docking x STMN2 x length grid.</span>
+          </div>
+          <p class="hint">Docking on and off across STMN2 0.10, 0.35, and 0.80 and axon lengths 1000, 2000, and 3000 um, with the ALS-like brake and ATP-only energy. This is the Phase 29 confirmatory scope grid, not an exploratory sweep.</p>
+          <form id="scope-form" class="formgrid">
+            <label for="scope-stage">Stage
+              <select id="scope-stage" aria-label="Scope stage">
+                <option value="h5-core">H5 core scope</option>
+              </select>
+            </label>
+            <label for="scope-seeds">Seeds per cell<input id="scope-seeds" type="number" min="1" max="128" step="1" value="64"></label>
+            <label for="scope-duration">Duration (s)<input id="scope-duration" type="number" min="1" max="600" step="1" value="120"></label>
+            <label for="scope-seed">Base seed<input id="scope-seed" type="number" min="1" step="1" value="801"></label>
+            <button id="btn-scope-start" class="btn primary span-all" type="submit">Run scope grid</button>
+          </form>
+          <p class="status-line" id="scope-state" aria-live="polite">No scope grid yet. The pre-registered run uses seeds 801 to 864.</p>
+          <div class="progresswrap">
+            <progress id="scope-progress" value="0" max="1" aria-label="Scope grid progress"></progress>
+            <span class="hint" id="scope-progress-label">idle</span>
+          </div>
+          <div class="btnrow">
+            <button id="btn-scope-cancel" class="btn danger" type="button" hidden>Cancel scope grid</button>
+            <a id="scope-csv" class="btn" href="#" hidden>Download cell CSV</a>
+            <a id="scope-report" class="btn" href="#" hidden>Download scope report</a>
+          </div>
+          <canvas id="scope-heatmap" width="1000" height="340" aria-label="Docking-off minus on distal ATP by STMN2 and axon length"></canvas>
+          <p class="hint" id="scope-decision" aria-live="polite">No decision yet.</p>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Scope cells</h2><span class="hint" id="scope-cells-hint">No results yet.</span></div>
+          <div class="tablewrap">
+            <table class="compare-table">
+              <thead><tr><th scope="col">STMN2</th><th scope="col">Length</th><th scope="col">Dock</th><th scope="col">n</th><th scope="col">Mean ATP</th><th scope="col">95% CI</th><th scope="col">Survival</th><th scope="col">Jam</th><th scope="col">Stationary</th><th scope="col">Verdict</th></tr></thead>
+              <tbody id="scope-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Paired families</h2><span class="hint">F6 STMN2, F7 length interaction, F8 STMN2 interaction.</span></div>
+          <div class="tablewrap">
+            <table class="compare-table">
+              <thead><tr><th scope="col">Family</th><th scope="col">Contrast</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">95% CI</th><th scope="col">Adjusted CI</th><th scope="col">Adjusted p</th></tr></thead>
+              <tbody id="scope-effect-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="explore-group" data-explore-group="energy" hidden>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Glycolysis 2x2</h2>
+            <span class="hint">Exploratory. Glycolysis by PCr in the parking desert.</span>
+          </div>
+          <p class="hint">Parking desert at 2000 um, stopping probability 0.30 in the last 100 um. Glycolysis off or on (1.5 ATP/s per bin) by PCr off or on, Healthy and ALS-like, common seeds. Exploratory, not pre-registered.</p>
+          <form id="gly-form" class="formgrid">
+            <label for="gly-seeds">Seeds per cell<input id="gly-seeds" type="number" min="1" max="10" step="1" value="10"></label>
+            <label for="gly-duration">Duration (s)<input id="gly-duration" type="number" min="1" max="600" step="1" value="120"></label>
+            <label for="gly-seed">Base seed<input id="gly-seed" type="number" min="1" step="1" value="1"></label>
+            <button id="btn-gly-start" class="btn primary span-all" type="submit">Run glycolysis 2x2</button>
+          </form>
+          <p class="status-line" id="gly-state" aria-live="polite">No glycolysis run yet.</p>
+          <div class="progresswrap">
+            <progress id="gly-progress" value="0" max="1" aria-label="Glycolysis progress"></progress>
+            <span class="hint" id="gly-progress-label">idle</span>
+          </div>
+          <div class="btnrow">
+            <button id="btn-gly-cancel" class="btn danger" type="button" hidden>Cancel glycolysis run</button>
+            <a id="gly-csv" class="btn" href="#" hidden>Download glycolysis CSV</a>
+            <a id="gly-report" class="btn" href="#" hidden>Download glycolysis report</a>
+          </div>
+          <div class="tablewrap">
+            <table class="compare-table">
+              <thead><tr><th scope="col">Glycolysis</th><th scope="col">PCr</th><th scope="col">Scenario</th><th scope="col">n</th><th scope="col">Mean ATP</th><th scope="col">95% CI</th><th scope="col">Survival</th><th scope="col">Verdict</th></tr></thead>
+              <tbody id="gly-body"></tbody>
+            </table>
+          </div>
+          <div class="tablewrap">
+            <table class="compare-table">
+              <thead><tr><th scope="col">Effect</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">95% CI</th><th scope="col">p</th></tr></thead>
+              <tbody id="gly-effect-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Phosphocreatine grid</h2>
+            <span class="hint">Capacity by shuttle rate, with intervals.</span>
+          </div>
+          <p class="hint">Four pool capacities and four shuttle rates across three scenarios, common seeds. Each cell reports the seed mean, 95% interval, and survival fraction. The grid is the result; a single cell is not.</p>
+          <form id="pcr-form" class="formgrid">
+            <label for="pcr-seeds">Seeds per cell<input id="pcr-seeds" type="number" min="1" max="10" step="1" value="10"></label>
+            <label for="pcr-duration">Duration (s)<input id="pcr-duration" type="number" min="1" max="600" step="1" value="120"></label>
+            <label for="pcr-seed">Base seed<input id="pcr-seed" type="number" min="1" step="1" value="1"></label>
+            <button id="btn-pcr-start" class="btn primary span-all" type="submit">Run PCr grid</button>
+          </form>
+          <p class="status-line" id="pcr-state" aria-live="polite">No PCr grid yet.</p>
+          <div class="progresswrap">
+            <progress id="pcr-progress" value="0" max="1" aria-label="PCr grid progress"></progress>
+            <span class="hint" id="pcr-progress-label">idle</span>
+          </div>
+          <div class="btnrow">
+            <button id="btn-pcr-cancel" class="btn danger" type="button" hidden>Cancel PCr grid</button>
+            <a id="pcr-csv" class="btn" href="#" hidden>Download grid CSV</a>
+            <a id="pcr-report" class="btn" href="#" hidden>Download grid report</a>
+          </div>
+          <div class="eda-scenario-row">
+            <label class="field inline" for="pcr-scenario">Scenario
+              <select id="pcr-scenario" aria-label="Scenario for PCr heatmap"></select>
+            </label>
+          </div>
+          <canvas id="pcr-heatmap" width="1000" height="320" aria-label="Distal ATP heatmap by capacity and shuttle rate"></canvas>
+          <div class="tablewrap">
+            <table class="compare-table">
+              <thead><tr><th scope="col">Capacity</th><th scope="col">Shuttle rate</th><th scope="col">Scenario</th><th scope="col">n</th><th scope="col">Mean ATP</th><th scope="col">95% CI</th><th scope="col">Survival</th><th scope="col">Verdict</th></tr></thead>
+              <tbody id="pcr-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Delivery horizon</h2>
+            <span class="hint">Axon length by energy supply.</span>
+          </div>
+          <p class="hint">Parking desert at three axon lengths, ATP only versus a finite phosphocreatine pool, common seeds. Reports the seed mean, 95% interval, and survival.</p>
+          <form id="horizon-form" class="formgrid">
+            <label for="horizon-seeds">Seeds per cell<input id="horizon-seeds" type="number" min="1" max="10" step="1" value="10"></label>
+            <label for="horizon-duration">Duration (s)<input id="horizon-duration" type="number" min="1" max="600" step="1" value="120"></label>
+            <label for="horizon-seed">Base seed<input id="horizon-seed" type="number" min="1" step="1" value="1"></label>
+            <button id="btn-horizon-start" class="btn primary span-all" type="submit">Run horizon probe</button>
+          </form>
+          <p class="status-line" id="horizon-state" aria-live="polite">No horizon probe yet.</p>
+          <div class="progresswrap">
+            <progress id="horizon-progress" value="0" max="1" aria-label="Horizon probe progress"></progress>
+            <span class="hint" id="horizon-progress-label">idle</span>
+          </div>
+          <div class="btnrow">
+            <button id="btn-horizon-cancel" class="btn danger" type="button" hidden>Cancel horizon probe</button>
+            <a id="horizon-csv" class="btn" href="#" hidden>Download horizon CSV</a>
+            <a id="horizon-report" class="btn" href="#" hidden>Download horizon report</a>
+          </div>
+          <div class="tablewrap">
+            <table class="compare-table">
+              <thead><tr><th scope="col">Axon length</th><th scope="col">Supply</th><th scope="col">n</th><th scope="col">Mean ATP</th><th scope="col">95% CI</th><th scope="col">Survival</th><th scope="col">Verdict</th></tr></thead>
+              <tbody id="horizon-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section class="tabpanel hidden" id="tab-validation" role="tabpanel" aria-labelledby="tab-validation-btn">
+    <section class="tabpanel hidden" id="tab-params" role="tabpanel" aria-labelledby="tab-params-btn">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Parameters</h2>
+          <div class="btnrow">
+            <button id="btn-apply" class="btn primary" type="button">Apply</button>
+            <button id="btn-defaults" class="btn" type="button">Defaults</button>
+            <button id="btn-export" class="btn" type="button">Export JSON</button>
+            <label class="btn file" for="import">Import JSON<input id="import" type="file" accept="application/json, .json" hidden></label>
+          </div>
+        </div>
+        <div class="preset-row">
+          <label for="preset-select">Scenario preset
+            <select id="preset-select"></select>
+          </label>
+          <button id="btn-preset" class="btn" type="button">Apply preset</button>
+        </div>
+        <p class="hint preset-desc" id="preset-desc"></p>
+        <div class="param-filter-bar">
+          <label class="param-search-wrap" for="param-search">Filter
+            <input id="param-search" type="search" placeholder="Search parameters by name, key, or unit" aria-label="Search parameters">
+          </label>
+          <label class="param-ev-wrap" for="param-evidence-filter">Evidence class
+            <select id="param-evidence-filter" aria-label="Filter by evidence class">
+              <option value="all">All evidence classes</option>
+              <option value="literature_range">literature_range</option>
+              <option value="reference_informed">reference_informed</option>
+              <option value="model_proxy">model_proxy</option>
+              <option value="configuration_range">configuration_range</option>
+              <option value="output_unit">output_unit</option>
+            </select>
+          </label>
+          <span class="hint mono" id="param-count" aria-live="polite"></span>
+        </div>
+        <p class="status-line" id="params-state" aria-live="polite">Loading parameters</p>
+        <div id="params"></div>
+      </div>
+
       <div class="panel">
         <div class="panel-head">
           <h2>Model vs published targets</h2>
@@ -301,6 +707,7 @@
           </table>
         </div>
       </div>
+
       <div class="panel">
         <div class="panel-head">
           <h2>Calibration</h2>
@@ -315,6 +722,7 @@
           </table>
         </div>
       </div>
+
       <div class="panel">
         <div class="panel-head">
           <h2>Reproducibility</h2>
@@ -344,394 +752,6 @@
             <tbody id="validation-paired-body"></tbody>
           </table>
         </div>
-      </div>
-    </section>
-
-    <section class="tabpanel hidden" id="tab-explore" role="tabpanel" aria-labelledby="tab-explore-btn">
-      <div class="explore-chips" role="group" aria-label="Explore sections">
-        <button class="chip" type="button" aria-pressed="true" data-explore="ablation">Ablation</button>
-        <button class="chip" type="button" aria-pressed="false" data-explore="sensitivity">Sensitivity</button>
-        <button class="chip" type="button" aria-pressed="false" data-explore="energy">Energy</button>
-        <button class="chip" type="button" aria-pressed="false" data-explore="scope">Scope</button>
-        <button class="chip" type="button" aria-pressed="false" data-explore="confirmation">Confirmation</button>
-      </div>
-      <div class="explore-group" data-explore-group="ablation">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Mechanism ablation</h2>
-          <span class="hint">Five configurations, four scenarios, common seeds.</span>
-        </div>
-        <p class="hint">Each configuration disables one mechanism family, or all three, on top of the scenario presets. The reference is all mechanisms at their defaults.</p>
-        <form id="eda-form" class="formgrid">
-          <label for="eda-seeds">Seeds per cell<input id="eda-seeds" type="number" min="1" max="20" step="1" value="10"></label>
-          <label for="eda-duration">Duration (s)<input id="eda-duration" type="number" min="1" max="600" step="1" value="120"></label>
-          <label for="eda-seed">Base seed<input id="eda-seed" type="number" min="1" step="1" value="1"></label>
-          <button id="btn-eda-start" class="btn primary span-all" type="submit">Run ablation</button>
-        </form>
-        <p class="status-line" id="eda-state" aria-live="polite">No ablation yet. Run the ablation to characterize each mechanism.</p>
-        <div class="progresswrap">
-          <progress id="eda-progress" value="0" max="1" aria-label="Ablation progress"></progress>
-          <span class="hint" id="eda-progress-label">idle</span>
-        </div>
-        <div class="btnrow">
-          <button id="btn-eda-cancel" class="btn danger" type="button" hidden>Cancel ablation</button>
-          <a id="eda-summary-csv" class="btn" href="#" hidden>Download summary CSV</a>
-          <a id="eda-runs-csv" class="btn" href="#" hidden>Download per-run CSV</a>
-          <a id="eda-report" class="btn" href="#" hidden>Download report</a>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head"><h2>Ablation groups</h2><span class="hint" id="eda-groups-hint">No results yet.</span></div>
-        <div class="tablewrap">
-          <table class="compare-table">
-            <thead><tr><th scope="col">Configuration</th><th scope="col">Scenario</th><th scope="col">n</th><th scope="col">Mean ATP</th><th scope="col">95% CI</th><th scope="col">Survival</th><th scope="col">ATP p10</th><th scope="col">ATP p50</th><th scope="col">ATP p90</th><th scope="col">Verdict</th></tr></thead>
-            <tbody id="eda-ablation-body"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="grid two align-start">
-        <figure class="panel">
-          <figcaption>Distal ATP distribution <span class="hint">p10 to p90, median tick</span></figcaption>
-          <div class="eda-scenario-row">
-            <label class="field inline" for="eda-scenario">Scenario
-              <select id="eda-scenario" aria-label="Scenario for distribution"></select>
-            </label>
-          </div>
-          <canvas id="eda-distribution" width="1000" height="260" aria-label="Distal ATP distribution by configuration"></canvas>
-        </figure>
-        <div class="panel">
-          <h2>Correlations with distal ATP</h2>
-          <p class="hint">Pearson r over per-run finals. Observational, not causal.</p>
-          <div class="tablewrap">
-            <table class="compare-table">
-              <thead><tr><th scope="col">Observable</th><th scope="col">n</th><th scope="col">Pearson r</th></tr></thead>
-              <tbody id="eda-correlation-body"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <h2>Configuration deltas vs all mechanisms</h2>
-        <p class="hint">Paired by seed. A positive delta means the disabled mechanism was lowering distal ATP.</p>
-        <div class="tablewrap">
-          <table class="compare-table">
-            <thead><tr><th scope="col">Delta</th><th scope="col">Scenario</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">95% CI</th><th scope="col">Positive seeds</th></tr></thead>
-            <tbody id="eda-delta-body"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="panel">
-        <h2>Time to survival threshold</h2>
-        <p class="hint">First telemetry sample below the distal ATP threshold. A run that never crosses reports the full duration.</p>
-        <div class="tablewrap">
-          <table class="compare-table">
-            <thead><tr><th scope="col">Configuration</th><th scope="col">Scenario</th><th scope="col">p10 (s)</th><th scope="col">p50 (s)</th><th scope="col">p90 (s)</th><th scope="col">Crossed</th></tr></thead>
-            <tbody id="eda-ttt-body"></tbody>
-          </table>
-        </div>
-      </div>
-      </div>
-
-      <div class="explore-group" data-explore-group="sensitivity">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Parameter sensitivity</h2>
-          <span class="hint">Morris one-at-a-time over live parameters.</span>
-        </div>
-        <p class="hint">Each live parameter is run at bounded low, base, and high values with common seeds. Positive parameters use a half-to-double step around the default. Effects rank the distal ATP change across that parameter step. This is a screening method, not a causal estimate.</p>
-        <form id="sens-form" class="formgrid">
-          <label for="sens-seeds">Seeds per level<input id="sens-seeds" type="number" min="1" max="4" step="1" value="3"></label>
-          <label for="sens-duration">Duration (s)<input id="sens-duration" type="number" min="1" max="600" step="1" value="120"></label>
-          <label for="sens-seed">Base seed<input id="sens-seed" type="number" min="1" step="1" value="1"></label>
-          <button id="btn-sens-start" class="btn primary span-all" type="submit">Run sensitivity</button>
-        </form>
-        <p class="status-line" id="sens-state" aria-live="polite">No sensitivity run yet.</p>
-        <div class="progresswrap">
-          <progress id="sens-progress" value="0" max="1" aria-label="Sensitivity progress"></progress>
-          <span class="hint" id="sens-progress-label">idle</span>
-        </div>
-        <div class="btnrow">
-          <button id="btn-sens-cancel" class="btn danger" type="button" hidden>Cancel sensitivity</button>
-        </div>
-        <div class="tablewrap">
-          <table class="compare-table">
-            <thead><tr><th scope="col">Rank</th><th scope="col">Parameter</th><th scope="col">Evidence</th><th scope="col">Low</th><th scope="col">Base</th><th scope="col">High</th><th scope="col">Mean low</th><th scope="col">Mean base</th><th scope="col">Mean high</th><th scope="col">Effect</th><th scope="col">Per unit</th><th scope="col">Survival low/base/high</th></tr></thead>
-            <tbody id="sens-body"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Global sensitivity</h2>
-          <span class="hint">Latin hypercube over live parameters.</span>
-        </div>
-        <p class="hint">Each sample draws every live parameter inside its bounded low/high step. Rank correlations screen which sampled parameters move with distal ATP across the joint space. This is stronger than one-at-a-time, but still not a causal estimate.</p>
-        <form id="sens-global-form" class="formgrid">
-          <label for="sens-global-samples">Samples<input id="sens-global-samples" type="number" min="16" max="128" step="1" value="64"></label>
-          <label for="sens-global-duration">Duration (s)<input id="sens-global-duration" type="number" min="1" max="600" step="1" value="120"></label>
-          <label for="sens-global-seed">Base seed<input id="sens-global-seed" type="number" min="1" step="1" value="1"></label>
-          <button id="btn-sens-global-start" class="btn primary span-all" type="submit">Run global sensitivity</button>
-        </form>
-        <p class="status-line" id="sens-global-state" aria-live="polite">No global sensitivity run yet.</p>
-        <div class="progresswrap">
-          <progress id="sens-global-progress" value="0" max="1" aria-label="Global sensitivity progress"></progress>
-          <span class="hint" id="sens-global-progress-label">idle</span>
-        </div>
-        <div class="btnrow">
-          <button id="btn-sens-global-cancel" class="btn danger" type="button" hidden>Cancel global sensitivity</button>
-        </div>
-        <div class="tablewrap">
-          <table class="compare-table">
-            <thead><tr><th scope="col">Rank</th><th scope="col">Parameter</th><th scope="col">Evidence</th><th scope="col">Pearson r</th><th scope="col">Spearman r</th></tr></thead>
-            <tbody id="sens-global-body"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Sobol sensitivity</h2>
-          <span class="hint">Variance-based indices.</span>
-        </div>
-        <p class="hint">Saltelli A/B/AB sampling with scrambled Halton quasi-random points over the selected parameter set. With repeats above one, independent shifts are run and the table shows the median index plus the observed range. The all and full sets are capped by the 800-step job budget, so their base samples may be reduced and the result reports the real count. This is the stronger screening method; it is still within-model evidence.</p>
-        <form id="sens-sobol-form" class="formgrid">
-          <label for="sens-sobol-group">Parameter set
-            <select id="sens-sobol-group">
-              <option value="mechanics">Mechanics (8 keys)</option>
-              <option value="energy">Energy buffers (7 keys)</option>
-              <option value="all">All parameters (15 keys)</option>
-              <option value="full">Full parameters (20 keys)</option>
-            </select>
-          </label>
-          <label for="sens-sobol-samples">Base samples<input id="sens-sobol-samples" type="number" min="16" max="64" step="1" value="32"></label>
-          <label for="sens-sobol-repeats">Shift repeats<input id="sens-sobol-repeats" type="number" min="1" max="4" step="1" value="2"></label>
-          <label for="sens-sobol-duration">Duration (s)<input id="sens-sobol-duration" type="number" min="1" max="600" step="1" value="120"></label>
-          <label for="sens-sobol-seed">Base seed<input id="sens-sobol-seed" type="number" min="1" step="1" value="1"></label>
-          <button id="btn-sens-sobol-start" class="btn primary span-all" type="submit">Run Sobol sensitivity</button>
-        </form>
-        <p class="status-line" id="sens-sobol-state" aria-live="polite">No Sobol sensitivity run yet.</p>
-        <div class="progresswrap">
-          <progress id="sens-sobol-progress" value="0" max="1" aria-label="Sobol sensitivity progress"></progress>
-          <span class="hint" id="sens-sobol-progress-label">idle</span>
-        </div>
-        <div class="btnrow">
-          <button id="btn-sens-sobol-cancel" class="btn danger" type="button" hidden>Cancel Sobol sensitivity</button>
-        </div>
-        <div class="tablewrap">
-          <p class="hint" id="sens-sobol-caption">Parameter set: mechanics.</p>
-          <table class="compare-table">
-            <thead><tr><th scope="col">Parameter</th><th scope="col">Absolute total</th><th scope="col">First-order median</th><th scope="col">First-order range</th><th scope="col">Total-effect median</th><th scope="col">Total-effect range</th><th scope="col">n</th></tr></thead>
-            <tbody id="sens-sobol-body"></tbody>
-          </table>
-        </div>
-      </div>
-      </div>
-
-      <div class="explore-group" data-explore-group="confirmation">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Held-out confirmation</h2>
-          <span class="hint">Seeds 101 to 110, Holm adjusted.</span>
-        </div>
-        <p class="hint">Runs the pre-registered families on held-out seeds. Decisions follow <code>HYPOTHESES.md</code>. This panel is the only confirmatory view; every other panel is exploratory.</p>
-        <form id="conf-form" class="formgrid">
-          <label for="conf-seeds">Seeds per cell<input id="conf-seeds" type="number" min="1" max="400" step="1" value="310"></label>
-          <label for="conf-duration">Duration (s)<input id="conf-duration" type="number" min="1" max="600" step="1" value="120"></label>
-          <label for="conf-seed">First held-out seed<input id="conf-seed" type="number" min="101" step="1" value="201"></label>
-          <button id="btn-conf-start" class="btn primary span-all" type="submit">Run confirmation</button>
-        </form>
-        <p class="status-line" id="conf-state" aria-live="polite">No confirmation run yet.</p>
-        <div class="progresswrap">
-          <progress id="conf-progress" value="0" max="1" aria-label="Confirmation progress"></progress>
-          <span class="hint" id="conf-progress-label">idle</span>
-        </div>
-        <div class="btnrow">
-          <button id="btn-conf-cancel" class="btn danger" type="button" hidden>Cancel confirmation</button>
-          <a id="conf-csv" class="btn" href="#" hidden>Download confirmation CSV</a>
-          <a id="conf-report" class="btn" href="#" hidden>Download confirmation report</a>
-        </div>
-        <div class="tablewrap">
-          <table class="compare-table">
-            <thead><tr><th scope="col">ID</th><th scope="col">Claim</th><th scope="col">Outcome</th><th scope="col">Reason</th></tr></thead>
-            <tbody id="conf-decision-body"></tbody>
-          </table>
-          <pre id="conf-decision-log" class="hint"></pre>
-        </div>
-        <div class="tablewrap">
-          <table class="compare-table">
-            <thead><tr><th scope="col">Family</th><th scope="col">Effect</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">d</th><th scope="col">95% CI</th><th scope="col">Adjusted 95% CI</th><th scope="col">Bootstrap CI</th><th scope="col">p</th><th scope="col">p adjusted</th></tr></thead>
-            <tbody id="conf-effect-body"></tbody>
-          </table>
-        </div>
-        <div class="tablewrap">
-          <table class="compare-table">
-            <thead><tr><th scope="col">Family</th><th scope="col">n</th><th scope="col">Max SD</th><th scope="col">Minimum detectable difference</th></tr></thead>
-            <tbody id="conf-mde-body"></tbody>
-          </table>
-        </div>
-      </div>
-      </div>
-
-      <div class="explore-group" data-explore-group="scope">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>H5 core scope</h2>
-          <span class="hint">Pre-registered docking x STMN2 x length grid.</span>
-        </div>
-        <p class="hint">Docking on and off across STMN2 0.10, 0.35, and 0.80 and axon lengths 1000, 2000, and 3000 um, with the ALS-like brake and ATP-only energy. This is the Phase 29 confirmatory scope grid, not an exploratory sweep.</p>
-        <form id="scope-form" class="formgrid">
-          <label for="scope-stage">Stage
-            <select id="scope-stage" aria-label="Scope stage">
-              <option value="h5-core">H5 core scope</option>
-            </select>
-          </label>
-          <label for="scope-seeds">Seeds per cell<input id="scope-seeds" type="number" min="1" max="128" step="1" value="64"></label>
-          <label for="scope-duration">Duration (s)<input id="scope-duration" type="number" min="1" max="600" step="1" value="120"></label>
-          <label for="scope-seed">Base seed<input id="scope-seed" type="number" min="1" step="1" value="801"></label>
-          <button id="btn-scope-start" class="btn primary span-all" type="submit">Run scope grid</button>
-        </form>
-        <p class="status-line" id="scope-state" aria-live="polite">No scope grid yet. The pre-registered run uses seeds 801 to 864.</p>
-        <div class="progresswrap">
-          <progress id="scope-progress" value="0" max="1" aria-label="Scope grid progress"></progress>
-          <span class="hint" id="scope-progress-label">idle</span>
-        </div>
-        <div class="btnrow">
-          <button id="btn-scope-cancel" class="btn danger" type="button" hidden>Cancel scope grid</button>
-          <a id="scope-csv" class="btn" href="#" hidden>Download cell CSV</a>
-          <a id="scope-report" class="btn" href="#" hidden>Download scope report</a>
-        </div>
-        <canvas id="scope-heatmap" width="1000" height="340" aria-label="Docking-off minus on distal ATP by STMN2 and axon length"></canvas>
-        <p class="hint" id="scope-decision" aria-live="polite">No decision yet.</p>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head"><h2>Scope cells</h2><span class="hint" id="scope-cells-hint">No results yet.</span></div>
-        <div class="tablewrap">
-          <table class="compare-table">
-            <thead><tr><th scope="col">STMN2</th><th scope="col">Length</th><th scope="col">Dock</th><th scope="col">n</th><th scope="col">Mean ATP</th><th scope="col">95% CI</th><th scope="col">Survival</th><th scope="col">Jam</th><th scope="col">Stationary</th><th scope="col">Verdict</th></tr></thead>
-            <tbody id="scope-body"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head"><h2>Paired families</h2><span class="hint">F6 STMN2, F7 length interaction, F8 STMN2 interaction.</span></div>
-        <div class="tablewrap">
-          <table class="compare-table">
-            <thead><tr><th scope="col">Family</th><th scope="col">Contrast</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">95% CI</th><th scope="col">Adjusted CI</th><th scope="col">Adjusted p</th></tr></thead>
-            <tbody id="scope-effect-body"></tbody>
-          </table>
-        </div>
-      </div>
-      </div>
-
-      <div class="explore-group" data-explore-group="energy">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Glycolysis 2x2</h2>
-          <span class="hint">Exploratory. Glycolysis by PCr in the parking desert.</span>
-        </div>
-        <p class="hint">Parking desert at 2000 um, stopping probability 0.30 in the last 100 um. Glycolysis off or on (1.5 ATP/s per bin) by PCr off or on, Healthy and ALS-like, common seeds. Exploratory, not pre-registered.</p>
-        <form id="gly-form" class="formgrid">
-          <label for="gly-seeds">Seeds per cell<input id="gly-seeds" type="number" min="1" max="10" step="1" value="10"></label>
-          <label for="gly-duration">Duration (s)<input id="gly-duration" type="number" min="1" max="600" step="1" value="120"></label>
-          <label for="gly-seed">Base seed<input id="gly-seed" type="number" min="1" step="1" value="1"></label>
-          <button id="btn-gly-start" class="btn primary span-all" type="submit">Run glycolysis 2x2</button>
-        </form>
-        <p class="status-line" id="gly-state" aria-live="polite">No glycolysis run yet.</p>
-        <div class="progresswrap">
-          <progress id="gly-progress" value="0" max="1" aria-label="Glycolysis progress"></progress>
-          <span class="hint" id="gly-progress-label">idle</span>
-        </div>
-        <div class="btnrow">
-          <button id="btn-gly-cancel" class="btn danger" type="button" hidden>Cancel glycolysis run</button>
-          <a id="gly-csv" class="btn" href="#" hidden>Download glycolysis CSV</a>
-          <a id="gly-report" class="btn" href="#" hidden>Download glycolysis report</a>
-        </div>
-        <div class="tablewrap">
-          <table class="compare-table">
-            <thead><tr><th scope="col">Glycolysis</th><th scope="col">PCr</th><th scope="col">Scenario</th><th scope="col">n</th><th scope="col">Mean ATP</th><th scope="col">95% CI</th><th scope="col">Survival</th><th scope="col">Verdict</th></tr></thead>
-            <tbody id="gly-body"></tbody>
-          </table>
-        </div>
-        <div class="tablewrap">
-          <table class="compare-table">
-            <thead><tr><th scope="col">Effect</th><th scope="col">n</th><th scope="col">Mean diff</th><th scope="col">95% CI</th><th scope="col">p</th></tr></thead>
-            <tbody id="gly-effect-body"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Phosphocreatine grid</h2>
-          <span class="hint">Capacity by shuttle rate, with intervals.</span>
-        </div>
-        <p class="hint">Four pool capacities and four shuttle rates across three scenarios, common seeds. Each cell reports the seed mean, 95% interval, and survival fraction. The grid is the result; a single cell is not.</p>
-        <form id="pcr-form" class="formgrid">
-          <label for="pcr-seeds">Seeds per cell<input id="pcr-seeds" type="number" min="1" max="10" step="1" value="10"></label>
-          <label for="pcr-duration">Duration (s)<input id="pcr-duration" type="number" min="1" max="600" step="1" value="120"></label>
-          <label for="pcr-seed">Base seed<input id="pcr-seed" type="number" min="1" step="1" value="1"></label>
-          <button id="btn-pcr-start" class="btn primary span-all" type="submit">Run PCr grid</button>
-        </form>
-        <p class="status-line" id="pcr-state" aria-live="polite">No PCr grid yet.</p>
-        <div class="progresswrap">
-          <progress id="pcr-progress" value="0" max="1" aria-label="PCr grid progress"></progress>
-          <span class="hint" id="pcr-progress-label">idle</span>
-        </div>
-        <div class="btnrow">
-          <button id="btn-pcr-cancel" class="btn danger" type="button" hidden>Cancel PCr grid</button>
-          <a id="pcr-csv" class="btn" href="#" hidden>Download grid CSV</a>
-          <a id="pcr-report" class="btn" href="#" hidden>Download grid report</a>
-        </div>
-        <div class="eda-scenario-row">
-          <label class="field inline" for="pcr-scenario">Scenario
-            <select id="pcr-scenario" aria-label="Scenario for PCr heatmap"></select>
-          </label>
-        </div>
-        <canvas id="pcr-heatmap" width="1000" height="320" aria-label="Distal ATP heatmap by capacity and shuttle rate"></canvas>
-        <div class="tablewrap">
-          <table class="compare-table">
-            <thead><tr><th scope="col">Capacity</th><th scope="col">Shuttle rate</th><th scope="col">Scenario</th><th scope="col">n</th><th scope="col">Mean ATP</th><th scope="col">95% CI</th><th scope="col">Survival</th><th scope="col">Verdict</th></tr></thead>
-            <tbody id="pcr-body"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Delivery horizon</h2>
-          <span class="hint">Axon length by energy supply.</span>
-        </div>
-        <p class="hint">Parking desert at three axon lengths, ATP only versus a finite phosphocreatine pool, common seeds. Reports the seed mean, 95% interval, and survival.</p>
-        <form id="horizon-form" class="formgrid">
-          <label for="horizon-seeds">Seeds per cell<input id="horizon-seeds" type="number" min="1" max="10" step="1" value="10"></label>
-          <label for="horizon-duration">Duration (s)<input id="horizon-duration" type="number" min="1" max="600" step="1" value="120"></label>
-          <label for="horizon-seed">Base seed<input id="horizon-seed" type="number" min="1" step="1" value="1"></label>
-          <button id="btn-horizon-start" class="btn primary span-all" type="submit">Run horizon probe</button>
-        </form>
-        <p class="status-line" id="horizon-state" aria-live="polite">No horizon probe yet.</p>
-        <div class="progresswrap">
-          <progress id="horizon-progress" value="0" max="1" aria-label="Horizon probe progress"></progress>
-          <span class="hint" id="horizon-progress-label">idle</span>
-        </div>
-        <div class="btnrow">
-          <button id="btn-horizon-cancel" class="btn danger" type="button" hidden>Cancel horizon probe</button>
-          <a id="horizon-csv" class="btn" href="#" hidden>Download horizon CSV</a>
-          <a id="horizon-report" class="btn" href="#" hidden>Download horizon report</a>
-        </div>
-        <div class="tablewrap">
-          <table class="compare-table">
-            <thead><tr><th scope="col">Axon length</th><th scope="col">Supply</th><th scope="col">n</th><th scope="col">Mean ATP</th><th scope="col">95% CI</th><th scope="col">Survival</th><th scope="col">Verdict</th></tr></thead>
-            <tbody id="horizon-body"></tbody>
-          </table>
-        </div>
-      </div>
       </div>
     </section>
 
@@ -785,98 +805,120 @@
       </div>
     </section>
 
-    <section class="tabpanel hidden" id="tab-about" role="tabpanel" aria-labelledby="tab-about-btn">
-      <div class="panel">
-        <div class="btnrow" role="group" aria-label="About reading level">
-          <button id="about-lay" class="btn" type="button" aria-pressed="true">Plain language</button>
-          <button id="about-expert" class="btn" type="button" aria-pressed="false">Technical</button>
-        </div>
-        <div id="about-lay-copy">
-          <h2>What this app shows, in plain language</h2>
-          <p>A nerve cell has a very long cable. The far end, where it talks to muscle, needs energy all the time. Batteries called mitochondria have to be carried down the cable and parked near that far end. This app simulates that cable, the carrying motors, and the parking brake.</p>
-          <p>It asks whether the parking brake or track repair controls energy delivery. The current model result is that the parking brake dominates in the ALS-like state. Turning off mid-axon docking raises distal ATP by about 9.7 ATP and clears most lane jams. Releasing the brake is the dominant rescue. Restoring track repair while the brake stays engaged does not rescue. Doing both does not beat releasing the brake alone by a detectable margin at the current sample size.</p>
-        </div>
-        <div id="about-expert-copy" hidden>
-          <h2>What this app shows, technically</h2>
-          <p>A deterministic, seeded mesoscale model of fast axonal transport in a one-dimensional multi-lane microtubule domain, with per-bin ATP, stress, phosphocreatine, and lactate fields, mobile mitochondria with health, size, fission, and fusion, explicit motor kinetics, load-gated track breakage, activity-dependent transport, and SNPH anchoring. The primary readout is distal NMJ ATP at 120 s against a 1.50 ATP survival threshold and a 0.50 NMJ health gate.</p>
-          <p>The current primary claim is H5: mid-axon SNPH docking creates a persistent stationary pool, and docking on minus off in the ALS-like state is -9.712 ATP with jam density 0.787 versus 0.094. Confirmation v4 uses 310 seeds per scenario. H1, the combination question, is unresolved: dual rescue minus release is +0.309 ATP, inside the realized 1.186 ATP minimum detectable difference. H2 is supported, and H3 is supported as exploratory.</p>
-        </div>
+    <section class="tabpanel hidden" id="tab-guide" role="tabpanel" aria-labelledby="tab-guide-btn">
+      <div class="guide-chips" role="group" aria-label="Guide sections">
+        <button class="chip" type="button" aria-pressed="true" data-guide="about">Guide</button>
+        <button class="chip" type="button" aria-pressed="false" data-guide="engineering">Engineering progress</button>
       </div>
 
-      <div class="panel" id="about-details">
-        <h2>What this app shows</h2>
-        <p>ALS Axon Lab is a deterministic simulator of fast axonal transport in a single motor neuron. It tests how STMN2-mediated microtubule integrity and SNPH-mediated mitochondrial anchoring govern ATP delivery at the distal neuromuscular junction.</p>
-        <p>The current primary claim is the H5 stationary-pool mechanism. The original combination question stays on record as unresolved. The model is a mesoscale instrument, not a clinical tool. Every number on screen comes from the engine, the sweep runner, or the work trackers. Nothing is mocked or prewritten.</p>
-        <p>The assumption register is <code>ASSUMPTIONS.md</code> and the model card is <code>MODEL_CARD.md</code> in the repository. The Validation tab lists the published phenotype targets and marks observed values as not measured until a validation panel has run.</p>
-      </div>
-
-      <div class="grid two align-start">
+      <div class="guide-group" data-guide-group="about">
         <div class="panel">
-          <h2>The biology in the model</h2>
+          <div class="btnrow" role="group" aria-label="About reading level">
+            <button id="about-lay" class="btn" type="button" aria-pressed="true">Plain language</button>
+            <button id="about-expert" class="btn" type="button" aria-pressed="false">Technical</button>
+          </div>
+          <div id="about-lay-copy">
+            <h2>What this app shows, in plain language</h2>
+            <p>A nerve cell has a very long cable. The far end, where it talks to muscle, needs energy all the time. Batteries called mitochondria have to be carried down the cable and parked near that far end. This app simulates that cable, the carrying motors, and the parking brake.</p>
+            <p>It asks whether the parking brake or track repair controls energy delivery. The current model result is that the parking brake dominates in the ALS-like state. Turning off mid-axon docking raises distal ATP by about 9.7 ATP and clears most lane jams. Releasing the brake is the dominant rescue. Restoring track repair while the brake stays engaged does not rescue. Doing both does not beat releasing the brake alone by a detectable margin at the current sample size.</p>
+          </div>
+          <div id="about-expert-copy" hidden>
+            <h2>What this app shows, technically</h2>
+            <p>A deterministic, seeded mesoscale model of fast axonal transport in a one-dimensional multi-lane microtubule domain, with per-bin ATP, stress, phosphocreatine, and lactate fields, mobile mitochondria with health, size, fission, and fusion, explicit motor kinetics, load-gated track breakage, activity-dependent transport, and SNPH anchoring. The primary readout is distal NMJ ATP at 120 s against a 1.50 ATP survival threshold and a 0.50 NMJ health gate.</p>
+            <p>The current primary claim is H5: mid-axon SNPH docking creates a persistent stationary pool, and docking on minus off in the ALS-like state is -9.712 ATP with jam density 0.787 versus 0.094. Confirmation v4 uses 310 seeds per scenario. H1, the combination question, is unresolved: dual rescue minus release is +0.309 ATP, inside the realized 1.186 ATP minimum detectable difference. H2 is supported, and H3 is supported as exploratory.</p>
+          </div>
+        </div>
+
+        <div class="panel" id="about-details">
+          <h2>What this app shows</h2>
+          <p>ALS Axon Lab is a deterministic simulator of fast axonal transport in a single motor neuron. It tests how STMN2-mediated microtubule integrity and SNPH-mediated mitochondrial anchoring govern ATP delivery at the distal neuromuscular junction.</p>
+          <p>The current primary claim is the H5 stationary-pool mechanism. The original combination question stays on record as unresolved. The model is a mesoscale instrument, not a clinical tool. Every number on screen comes from the engine, the sweep runner, or the work trackers. Nothing is mocked or prewritten.</p>
+          <p>The assumption register is <code>ASSUMPTIONS.md</code> and the model card is <code>MODEL_CARD.md</code> in the repository. Parameters &amp; Calibration lists the published phenotype targets and lets you run a live calibration scorecard.</p>
+        </div>
+
+        <div class="grid two align-start">
+          <div class="panel">
+            <h2>The biology in the model</h2>
+            <ul>
+              <li><strong>Axon:</strong> one dimensional corridor of parallel microtubule lanes, 2000 um by default, with the soma at x = 0 and the NMJ at x = L.</li>
+              <li><strong>STMN2:</strong> scales microtubule repair and suppresses track catastrophe. Low STMN2 means frayed tracks and stalled cargo.</li>
+              <li><strong>SNPH:</strong> anchors mitochondria in place. Mid-axon docking into a persistent stationary pool is the current primary mechanism; low anchoring plus fast release lets dynein carry cargo back.</li>
+              <li><strong>Stationary pool:</strong> the anchored share of cargo is reported as stationary fraction, distinct from jam density, which counts occupied bins.</li>
+              <li><strong>Mitochondria:</strong> mobile ATP sources with a health value, size, fission, and fusion. Damaged ones produce little ATP and are recycled at the soma.</li>
+              <li><strong>Motors:</strong> kinesin moves cargo anterograde, dynein retrograde. Both spend local ATP and detach at broken tracks.</li>
+              <li><strong>Breakage:</strong> a lane bin breaks when its cargo load meets the load threshold, and a broken bin hard-stops passing cargo until repaired.</li>
+              <li><strong>Activity:</strong> a distal activity signal docks cargo in the demand zone and holds anchored cargo there longer.</li>
+              <li><strong>Energy buffers:</strong> an optional phosphocreatine shuttle and a glycolysis pathway with lactate inhibition. Both are off by default.</li>
+              <li><strong>Stress:</strong> a per bin field produced by ATP turnover, cleared and diffused, that damages tracks and mitochondria.</li>
+              <li><strong>NMJ:</strong> consumes ATP continuously. Distal ATP below 1.50 ATP with NMJ health below 0.50 is scored as collapse.</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <h2>How the workspaces fit together</h2>
+            <ul>
+              <li><strong>Live Lab:</strong> the running simulation, axon lanes, directional kymograph, spatial field profiles, two-tier telemetry, quick controls, and the guided four-step demo.</li>
+              <li><strong>Experiments:</strong> the STMN2 x SNPH phase sweep, mechanism ablation, one-at-a-time, global, and Sobol sensitivity, PCr grid, delivery horizon, glycolysis 2x2, H5 core scope, and held-out confirmation.</li>
+              <li><strong>Parameters &amp; Calibration:</strong> searchable parameters with evidence classes and reference ranges, scenario presets, published phenotype targets with live scorecard, calibration checks, and reproducibility summary.</li>
+              <li><strong>Runs &amp; Reproducibility:</strong> every completed sweep, comparison, ablation, grid, horizon, glycolysis, and confirmation run is saved with a content hash, raw CSV, and ZIP bundle, and can be replayed or compared.</li>
+              <li><strong>Guide &amp; Engineering:</strong> plain-language and technical guide alongside the six work trackers read from disk.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>How to read the numbers without fooling yourself</h2>
           <ul>
-            <li><strong>Axon:</strong> one dimensional corridor of parallel microtubule lanes, 2000 um by default, with the soma at x = 0 and the NMJ at x = L.</li>
-            <li><strong>STMN2:</strong> scales microtubule repair and suppresses track catastrophe. Low STMN2 means frayed tracks and stalled cargo.</li>
-            <li><strong>SNPH:</strong> anchors mitochondria in place. Mid-axon docking into a persistent stationary pool is the current primary mechanism; low anchoring plus fast release lets dynein carry cargo back.</li>
-            <li><strong>Stationary pool:</strong> the anchored share of cargo is reported as stationary fraction, distinct from jam density, which counts occupied bins.</li>
-            <li><strong>Mitochondria:</strong> mobile ATP sources with a health value, size, fission, and fusion. Damaged ones produce little ATP and are recycled at the soma.</li>
-            <li><strong>Motors:</strong> kinesin moves cargo anterograde, dynein retrograde. Both spend local ATP and detach at broken tracks.</li>
-            <li><strong>Breakage:</strong> a lane bin breaks when its cargo load meets the load threshold, and a broken bin hard-stops passing cargo until repaired.</li>
-            <li><strong>Activity:</strong> a distal activity signal docks cargo in the demand zone and holds anchored cargo there longer.</li>
-            <li><strong>Energy buffers:</strong> an optional phosphocreatine shuttle and a glycolysis pathway with lactate inhibition. Both are off by default.</li>
-            <li><strong>Stress:</strong> a per bin field produced by ATP turnover, cleared and diffused, that damages tracks and mitochondria.</li>
-            <li><strong>NMJ:</strong> consumes ATP continuously. Distal ATP below 1.50 ATP with NMJ health below 0.50 is scored as collapse.</li>
+            <li><strong>Distal ATP</strong> is the energy available at the NMJ. The survival threshold is 1.50 ATP, and the verdict also requires NMJ health of at least 0.50.</li>
+            <li><strong>One run is not the result.</strong> Stat cards show the last single run. Tables show seed means with a 95% confidence interval and a survival fraction such as 6/10. Early samples sit low while ATP equilibrates, so read the trajectory, not the first second.</li>
+            <li><strong>Paired effects</strong> compare two scenarios seed by seed, which is sharper than comparing two means. A confidence interval that crosses zero means the effect is not resolved at this sample size.</li>
+            <li><strong>The phase boundary</strong> is interpolated on a coarse grid and carries a bootstrap interval. Wide intervals mean the boundary is replicate limited, not that the model is wrong.</li>
+            <li><strong>Sensitivity screens</strong> rank parameters inside the model. Sobol rows report a median over independent shifts plus the observed range. A range that crosses zero means the rank is unstable at that budget.</li>
+            <li><strong>Evidence classes</strong> separate published ranges from authored values. Published anchors include STMN2, SNPH anchoring, the motor speeds, ATP and PCr diffusion, and the fission and fusion cluster. Stress, PCr rate and capacity, glycolysis, activity, and demand remain model proxies. Parameters &amp; Calibration shows the class for every parameter.</li>
           </ul>
         </div>
+
         <div class="panel">
-          <h2>How the tabs fit together</h2>
-          <ul>
-            <li><strong>Live:</strong> the running simulation, axon lanes, kymograph, stat cards, and the guided four step demo.</li>
-            <li><strong>Config and sweep:</strong> every parameter, presets, the STMN2 x SNPH phase sweep, and CSV exports.</li>
-            <li><strong>Validation:</strong> calibration targets with evidence classes, the reproducibility table, the 0.50 survival boundary with bootstrap intervals, and a Markdown report.</li>
-            <li><strong>Explore:</strong> mechanism ablation, one at a time, global, and Sobol sensitivity, the PCr grid, the delivery horizon, the glycolysis 2x2, and the held-out confirmation run.</li>
-            <li><strong>Runs:</strong> every completed sweep, comparison, ablation, grid, horizon, glycolysis, and confirmation run is saved with a content hash and raw per run CSV, and can be replayed or compared.</li>
-            <li><strong>About:</strong> this page.</li>
-            <li><strong>Engineering progress:</strong> the six work trackers read from disk.</li>
-          </ul>
+          <h2>What it does not claim</h2>
+          <p>This is not a validated model of ALS and it does not predict patient outcomes. Parameters are calibration targets, seeds are few, and the geometry is one dimensional. The app is a hypothesis testing instrument whose results are only as good as the recorded intervals and the stated evidence class.</p>
         </div>
       </div>
 
-      <div class="panel">
-        <h2>How to read the numbers without fooling yourself</h2>
-        <ul>
-          <li><strong>Distal ATP</strong> is the energy available at the NMJ. The survival threshold is 1.50 ATP, and the verdict also requires NMJ health of at least 0.50.</li>
-          <li><strong>One run is not the result.</strong> Stat cards show the last single run. Tables show seed means with a 95% confidence interval and a survival fraction such as 6/10. Early samples sit low while ATP equilibrates, so read the trajectory, not the first second.</li>
-          <li><strong>Paired effects</strong> compare two scenarios seed by seed, which is sharper than comparing two means. A confidence interval that crosses zero means the effect is not resolved at this sample size.</li>
-          <li><strong>The phase boundary</strong> is interpolated on a coarse grid and carries a bootstrap interval. Wide intervals mean the boundary is replicate limited, not that the model is wrong.</li>
-          <li><strong>Sensitivity screens</strong> rank parameters inside the model. Sobol rows report a median over independent shifts plus the observed range. A range that crosses zero means the rank is unstable at that budget.</li>
-          <li><strong>Evidence classes</strong> separate published ranges from authored values. Published anchors include STMN2, SNPH anchoring, the motor speeds, ATP and PCr diffusion, and the fission and fusion cluster. Stress, PCr rate and capacity, glycolysis, activity, and demand remain model proxies. The Validation tab shows the class for every parameter.</li>
-        </ul>
-      </div>
-
-      <div class="panel">
-        <h2>What it does not claim</h2>
-        <p>This is not a validated model of ALS and it does not predict patient outcomes. Parameters are calibration targets, seeds are few, and the geometry is one dimensional. The app is a hypothesis testing instrument whose results are only as good as the recorded intervals and the stated evidence class.</p>
-      </div>
-    </section>
-
-    <section class="tabpanel hidden" id="tab-engineering" role="tabpanel" aria-labelledby="tab-engineering-btn">
-      <div class="panel">
-        <div class="panel-head"><h2>Milestones</h2><button id="btn-work-refresh" class="btn" type="button">Refresh</button></div>
-        <p class="status-line" id="work-state" aria-live="polite">Loading work docs</p>
-        <div id="milestones" class="milestones"></div>
-      </div>
-      <div class="panel">
-        <div class="docnav" id="docnav" role="tablist" aria-label="Work documents"></div>
-        <div id="work-doc" class="workdoc"></div>
+      <div class="guide-group" data-guide-group="engineering" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Milestones</h2><button id="btn-work-refresh" class="btn" type="button">Refresh</button></div>
+          <p class="status-line" id="work-state" aria-live="polite">Loading work docs</p>
+          <div id="milestones" class="milestones"></div>
+        </div>
+        <div class="panel">
+          <div class="docnav" id="docnav" role="tablist" aria-label="Work documents"></div>
+          <div id="work-doc" class="workdoc"></div>
+        </div>
       </div>
     </section>
   </main>
+
+  <dialog id="shortcuts-dialog" class="shortcuts-dialog" aria-labelledby="shortcuts-title">
+    <div class="panel-head">
+      <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+      <button id="btn-shortcuts-close" class="btn btn-compact" type="button">Close</button>
+    </div>
+    <table class="compare-table shortcuts-table">
+      <thead><tr><th scope="col">Key</th><th scope="col">Action</th></tr></thead>
+      <tbody>
+        <tr><td><kbd>Space</kbd></td><td>Play or pause live simulation</td></tr>
+        <tr><td><kbd>.</kbd></td><td>Step live simulation (+0.1 s)</td></tr>
+        <tr><td><kbd>R</kbd></td><td>Reset live simulation</td></tr>
+        <tr><td><kbd>1</kbd> to <kbd>5</kbd></td><td>Switch workspace tab</td></tr>
+        <tr><td><kbd>?</kbd></td><td>Open or close this shortcuts dialog</td></tr>
+      </tbody>
+    </table>
+  </dialog>
 
   <footer class="foot">
     <span>ALS Axon Lab <span id="version" class="mono"></span></span>
     <span class="hint">Deterministic model. Local only. Model observations, not validated biology.</span>
   </footer>
 
-  <script src="/static/app.js" defer></script>
+  <script type="module" src="/static/js/main.js"></script>
 </body>
 </html>
