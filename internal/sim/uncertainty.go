@@ -72,9 +72,16 @@ type PairedStats struct {
 	CohensD          float64 `json:"cohens_d"`
 	CIDiffLow        float64 `json:"ci95_low"`
 	CIDiffHigh       float64 `json:"ci95_high"`
+	BCaCILow         float64 `json:"bca_ci95_low,omitempty"`
+	BCaCIHigh        float64 `json:"bca_ci95_high,omitempty"`
 	PositiveFraction float64 `json:"positive_fraction"`
 	PValue           float64 `json:"p_value"`
 	PAdjusted        float64 `json:"p_adjusted"`
+	WilcoxonP        float64 `json:"wilcoxon_p,omitempty"`
+	PermutationP     float64 `json:"permutation_p,omitempty"`
+	Skewness         float64 `json:"skewness,omitempty"`
+	ZeroFraction     float64 `json:"zero_fraction,omitempty"`
+	Skewed           bool    `json:"skewed,omitempty"`
 }
 
 // BoundaryPoint is the interpolated STMN2 survival boundary for one SNPH level.
@@ -220,7 +227,359 @@ func PairedDiff(a, b []Sample) PairedStats {
 		out.PValue = studentTTwoSidedP(t, n-1)
 		out.CohensD = out.MeanDiff / out.SD
 	}
+	out.WilcoxonP = WilcoxonSignedRankP(diffs)
+	out.PermutationP = PairedPermutationP(diffs, 0x51a75, 1000)
+	out.BCaCILow, out.BCaCIHigh = BCaBootstrapCI(diffs, 0x51a75, 1000)
+	out.Skewness, out.ZeroFraction, out.Skewed = SkewnessDiagnostic(diffs)
 	return out
+}
+
+// WilcoxonSignedRankP returns the two-sided Wilcoxon signed-rank p-value for
+// paired differences. Uses exact sign-flip enumeration for m <= 14 non-zero
+// pairs and a tie-corrected normal approximation with continuity correction for m > 14.
+func WilcoxonSignedRankP(diffs []float64) float64 {
+	absVals := make([]float64, 0, len(diffs))
+	signs := make([]int, 0, len(diffs))
+	for _, d := range diffs {
+		if d > 0 {
+			absVals = append(absVals, d)
+			signs = append(signs, 1)
+		} else if d < 0 {
+			absVals = append(absVals, -d)
+			signs = append(signs, -1)
+		}
+	}
+	m := len(absVals)
+	if m == 0 {
+		return 1
+	}
+	idx := make([]int, m)
+	for i := range idx {
+		idx[i] = i
+	}
+	sort.Slice(idx, func(a, b int) bool { return absVals[idx[a]] < absVals[idx[b]] })
+
+	ranks := make([]float64, m)
+	tieSum := 0.0
+	for i := 0; i < m; {
+		j := i + 1
+		for j < m && absVals[idx[j]] == absVals[idx[i]] {
+			j++
+		}
+		avgRank := 0.5 * float64(i+1+j)
+		for k := i; k < j; k++ {
+			ranks[idx[k]] = avgRank
+		}
+		t := float64(j - i)
+		if t > 1 {
+			tieSum += t*t*t - t
+		}
+		i = j
+	}
+
+	wPos, wNeg := 0.0, 0.0
+	for i := 0; i < m; i++ {
+		if signs[i] > 0 {
+			wPos += ranks[i]
+		} else {
+			wNeg += ranks[i]
+		}
+	}
+	wMin := math.Min(wPos, wNeg)
+
+	if m <= 14 {
+		// Exact enumeration over 2^m sign configurations using doubled integer ranks.
+		w2 := make([]int, m)
+		total2 := 0
+		for i := 0; i < m; i++ {
+			v := int(math.Round(2 * ranks[i]))
+			w2[i] = v
+			total2 += v
+		}
+		target2 := int(math.Round(2 * wMin))
+		if 2*target2 >= total2 {
+			return 1
+		}
+		// DP count of subsets summing to <= target2.
+		dp := make([]int, target2+1)
+		dp[0] = 1
+		for _, w := range w2 {
+			for s := target2; s >= w; s-- {
+				dp[s] += dp[s-w]
+			}
+		}
+		tail := 0
+		for _, c := range dp {
+			tail += c
+		}
+		p := float64(2*tail) / float64(uint64(1)<<m)
+		if p > 1 {
+			p = 1
+		}
+		return p
+	}
+
+	fm := float64(m)
+	mu := fm * (fm + 1) / 4
+	variance := fm*(fm+1)*(2*fm+1)/24 - tieSum/48
+	if variance <= 0 {
+		return 1
+	}
+	z := math.Abs(wMin-mu) - 0.5
+	if z < 0 {
+		z = 0
+	}
+	z /= math.Sqrt(variance)
+	p := math.Erfc(z / math.Sqrt2)
+	if p > 1 {
+		p = 1
+	}
+	return p
+}
+
+// PairedPermutationP returns a seeded two-sided sign-flip permutation p-value
+// on the mean of paired differences.
+func PairedPermutationP(diffs []float64, seed uint64, resamples int) float64 {
+	n := len(diffs)
+	if n == 0 {
+		return 1
+	}
+	if resamples < 100 {
+		resamples = 100
+	}
+	obs := 0.0
+	for _, d := range diffs {
+		obs += d
+	}
+	obs = math.Abs(obs / float64(n))
+	if obs == 0 {
+		return 1
+	}
+	rng := &bootstrapRNG{state: seed}
+	hits := 0
+	for r := 0; r < resamples; r++ {
+		sum := 0.0
+		for i := 0; i < n; i++ {
+			if rng.next()&1 == 0 {
+				sum += diffs[i]
+			} else {
+				sum -= diffs[i]
+			}
+		}
+		if math.Abs(sum/float64(n)) >= obs-1e-12 {
+			hits++
+		}
+	}
+	return float64(hits+1) / float64(resamples+1)
+}
+
+// BCaBootstrapCI returns the deterministic 95% bias-corrected and accelerated
+// (BCa) bootstrap confidence interval for the mean of diffs.
+func BCaBootstrapCI(diffs []float64, seed uint64, resamples int) (low, high float64) {
+	n := len(diffs)
+	if n == 0 {
+		return 0, 0
+	}
+	sum := 0.0
+	for _, d := range diffs {
+		sum += d
+	}
+	obsMean := sum / float64(n)
+	if n == 1 {
+		return obsMean, obsMean
+	}
+	if resamples < 100 {
+		resamples = 100
+	}
+	rng := &bootstrapRNG{state: seed}
+	means := make([]float64, resamples)
+	for r := 0; r < resamples; r++ {
+		s := 0.0
+		for i := 0; i < n; i++ {
+			s += diffs[int(rng.next()%uint64(n))]
+		}
+		means[r] = s / float64(n)
+	}
+	sort.Float64s(means)
+	if means[0] == means[len(means)-1] {
+		return obsMean, obsMean
+	}
+
+	less := 0.0
+	for _, v := range means {
+		if v < obsMean {
+			less++
+		} else if v == obsMean {
+			less += 0.5
+		}
+	}
+	prop := less / float64(resamples)
+	minProp := 0.5 / float64(resamples)
+	if prop < minProp {
+		prop = minProp
+	}
+	if prop > 1-minProp {
+		prop = 1 - minProp
+	}
+	z0 := normInv(prop)
+
+	// Jackknife acceleration parameter a.
+	jack := make([]float64, n)
+	jackMean := 0.0
+	for i := 0; i < n; i++ {
+		jack[i] = (sum - diffs[i]) / float64(n-1)
+		jackMean += jack[i]
+	}
+	jackMean /= float64(n)
+	num, denSq := 0.0, 0.0
+	for _, jv := range jack {
+		d := jackMean - jv
+		d2 := d * d
+		denSq += d2
+		num += d2 * d
+	}
+	a := 0.0
+	if denSq > 0 {
+		a = num / (6 * math.Pow(denSq, 1.5))
+		if a > 0.25 {
+			a = 0.25
+		} else if a < -0.25 {
+			a = -0.25
+		}
+	}
+
+	adj := func(zAlpha float64) float64 {
+		u := z0 + zAlpha
+		denom := 1 - a*u
+		if denom <= 0.1 {
+			denom = 0.1
+		}
+		q := 0.5 * math.Erfc(-(z0+u/denom)/math.Sqrt2)
+		if q < 0.001 {
+			return 0.001
+		}
+		if q > 0.999 {
+			return 0.999
+		}
+		return q
+	}
+
+	qLo := adj(-1.959963984540054)
+	qHi := adj(1.959963984540054)
+	if qLo > qHi {
+		qLo, qHi = qHi, qLo
+	}
+	return bootstrapPercentile(means, qLo), bootstrapPercentile(means, qHi)
+}
+
+// SkewnessDiagnostic computes sample skewness, zero-value fraction, and flags
+// skewed or zero-inflated distributions (|skew| > 1.0 or zeroFrac >= 0.25).
+func SkewnessDiagnostic(vals []float64) (skew, zeroFrac float64, skewed bool) {
+	n := len(vals)
+	if n == 0 {
+		return 0, 0, false
+	}
+	zeros := 0
+	mean := 0.0
+	for _, v := range vals {
+		if math.Abs(v) <= 1e-9 {
+			zeros++
+		}
+		mean += v
+	}
+	mean /= float64(n)
+	zeroFrac = float64(zeros) / float64(n)
+	m2, m3 := 0.0, 0.0
+	for _, v := range vals {
+		d := v - mean
+		d2 := d * d
+		m2 += d2
+		m3 += d2 * d
+	}
+	m2 /= float64(n)
+	m3 /= float64(n)
+	if m2 > 0 && n >= 3 {
+		skew = m3 / math.Pow(m2, 1.5)
+	}
+	skewed = math.Abs(skew) > 1.0 || zeroFrac >= 0.25
+	return skew, zeroFrac, skewed
+}
+
+// StationarityCheck compares the first and second halves of a trajectory and
+// reports whether the mean drift is small relative to its scale and variation.
+func StationarityCheck(series []float64) (drift float64, stationary bool) {
+	n := len(series)
+	if n < 6 {
+		return 0, true
+	}
+	mid := n / 2
+	meanA, meanB, meanAll := 0.0, 0.0, 0.0
+	for i, v := range series {
+		meanAll += v
+		if i < mid {
+			meanA += v
+		} else {
+			meanB += v
+		}
+	}
+	meanA /= float64(mid)
+	meanB /= float64(n - mid)
+	meanAll /= float64(n)
+	drift = math.Abs(meanB - meanA)
+	varAll := 0.0
+	for _, v := range series {
+		d := v - meanAll
+		varAll += d * d
+	}
+	sd := math.Sqrt(varAll / float64(n-1))
+	if sd == 0 {
+		return 0, true
+	}
+	relDrift := drift / math.Max(1.0, math.Abs(meanAll))
+	return drift, drift <= sd && relDrift <= 0.20
+}
+
+// normInv approximates the inverse standard normal CDF (Acklam's rational method).
+func normInv(p float64) float64 {
+	const (
+		a1 = -3.969683028665376e+01
+		a2 = 2.209460984245205e+02
+		a3 = -2.759285104469687e+02
+		a4 = 1.383577518672690e+02
+		a5 = -3.066479806614716e+01
+		a6 = 2.506628277459239e+00
+
+		b1 = -5.447609879822406e+01
+		b2 = 1.615858368580409e+02
+		b3 = -1.556989798598866e+02
+		b4 = 6.680131188771972e+01
+		b5 = -1.328068155288572e+01
+
+		c1 = -7.784894002430293e-03
+		c2 = -3.223964580411365e-01
+		c3 = -2.400758277161838e+00
+		c4 = -2.549732539343734e+00
+		c5 = 4.374664141464968e+00
+		c6 = 2.938163982698783e+00
+
+		d1 = 7.784695709041462e-03
+		d2 = 3.224671290700398e-01
+		d3 = 2.445134137142996e+00
+		d4 = 3.754408661907416e+00
+	)
+	const pLow = 0.02425
+	const pHigh = 1 - pLow
+	if p < pLow {
+		q := math.Sqrt(-2 * math.Log(p))
+		return (((((c1*q+c2)*q+c3)*q+c4)*q+c5)*q + c6) / ((((d1*q+d2)*q+d3)*q+d4)*q + 1)
+	}
+	if p <= pHigh {
+		q := p - 0.5
+		r := q * q
+		return (((((a1*r+a2)*r+a3)*r+a4)*r+a5)*r + a6) * q / (((((b1*r+b2)*r+b3)*r+b4)*r+b5)*r + 1)
+	}
+	q := math.Sqrt(-2 * math.Log(1-p))
+	return -(((((c1*q+c2)*q+c3)*q+c4)*q+c5)*q + c6) / ((((d1*q+d2)*q+d3)*q+d4)*q + 1)
 }
 
 // SeededBootstrapCI returns the 95% percentile interval for the mean of the

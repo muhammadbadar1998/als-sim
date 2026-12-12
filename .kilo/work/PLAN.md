@@ -602,3 +602,26 @@ Verification ledger:
 - `Golden` Rebased (`f6ad32f6...` -> `5db0e064...`); `bash scripts/golden_check.sh` -> PASS.
 - `Purity` `go list -deps ./internal/engine ./internal/bio | grep -E 'net/http|internal/dashboard'` -> empty (`purity: ok`).
 - `Gates` `bash scripts/verify.sh` -> `verify: ok` (1m04s); `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`; `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok` / `dashboard uat: ok` (2m55s); `node --check internal/dashboard/web/app.js` -> `ok`.
+
+## Major Overhaul — Phase 3: Statistical Rigor, Calibration Harness, & Reproducibility Bundles (2026-12-12)
+
+- **Tier:** `T3 — Deep` (exact/asymptotic Wilcoxon signed-rank, seeded permutation p-values, BCa bootstrap 95% CIs, skewness & stationarity diagnostics, automated Calibration Scorecard, configurable Sobol budget + unconverged warning, and ZIP reproducibility bundles).
+- **Branch:** `feat/phase3-stats-calibration-bundles`.
+- **Deliverables:**
+  1. `3.1` Non-parametric & skew-robust inference (`WilcoxonSignedRankP`, `PairedPermutationP`, `BCaBootstrapCI`, `SkewnessDiagnostic`, `StationarityCheck`) in `internal/sim/uncertainty.go` + `PairedEffect` forwarding.
+  2. `3.2` Automated `EvaluateValidationTargets` Calibration Scorecard (`internal/sim/calibrate.go`), configurable Sobol step budget + `Unconverged` flagging (`internal/dashboard/sensitivity.go`), and live scorecard button in Validation tab.
+  3. `3.3` Reproducibility bundle ZIP export (`GET /api/runs/{id}/bundle.zip`, `internal/dashboard/bundle.go`) + Runs tab download button.
+- **Verification Ledger:**
+  - `3.1` `go test -v ./internal/sim -run 'TestWilcoxon|TestPairedPermutation|TestBCa|TestSkewnessAndStationarity'` + mutation proof -> `TODO`
+  - `3.2` `go test -v ./internal/sim -run TestCalibrationScorecard` -> `TODO`
+  - `3.3` `go test -v ./internal/dashboard -run TestBundleRoundTrip` -> `TODO`
+  - `Golden` `bash scripts/golden_check.sh` (unchanged) -> `TODO`
+  - `Gates` `bash scripts/verify.sh && bash scripts/dashboard_smoke.sh && bash scripts/dashboard_uat.sh` -> `TODO`
+
+### Done (2026-12-12)
+- `3.1` `go test -v ./internal/sim -run 'TestWilcoxon|TestPairedPermutation|TestBCa|TestSkewnessAndStationarity'` -> PASS; mutation proof on `TestWilcoxonSignedRankKnown` (disabled `m <= 14` exact sign-flip path) -> FAIL (`0.014266...` vs `0.0078125`), restored -> PASS.
+- `3.2` `go test -v ./internal/sim -run TestCalibrationScorecard` -> PASS (`9/9` targets evaluated, `stmn2_recovery` directional pass, 0.416s).
+- `3.3` `go test -v ./internal/dashboard -run TestBundleRoundTrip` -> PASS (ZIP round-trip + manifest hash match + 404 check + scorecard endpoint, 0.343s).
+- `Golden` `bash scripts/golden_check.sh` -> PASS (unchanged `5db0e064...`).
+- `Purity` `go list -deps ./internal/engine ./internal/bio | grep -E 'net/http|internal/dashboard'` -> empty (`purity: ok`).
+- `Gates` `bash scripts/verify.sh` -> `verify: ok` (1m07s); `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`; `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok` / `dashboard uat: ok` (2m43s); `node --check internal/dashboard/web/app.js` -> `ok`.
