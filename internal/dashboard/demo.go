@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	demoMaxSteps    = 2500
+	demoMaxSteps    = 4000
 	demoMaxDuration = 600.0
 	demoMaxPace     = 16.0
 	demoChunkTicks  = 100
@@ -147,12 +147,17 @@ type PairedEffect struct {
 	CohensD          float64 `json:"cohens_d,omitempty"`
 	BootstrapCILow   float64 `json:"bootstrap_ci_low,omitempty"`
 	BootstrapCIHigh  float64 `json:"bootstrap_ci_high,omitempty"`
+	BCaCILow         float64 `json:"bca_ci95_low,omitempty"`
+	BCaCIHigh        float64 `json:"bca_ci95_high,omitempty"`
 	CI95LowAdj       float64 `json:"ci95_low_adj,omitempty"`
 	CI95HighAdj      float64 `json:"ci95_high_adj,omitempty"`
 	PositiveFraction float64 `json:"positive_fraction"`
 	SD               float64 `json:"sd"`
 	PValue           float64 `json:"p_value"`
 	PAdjusted        float64 `json:"p_adjusted"`
+	WilcoxonP        float64 `json:"wilcoxon_p,omitempty"`
+	PermutationP     float64 `json:"permutation_p,omitempty"`
+	Skewed           bool    `json:"skewed,omitempty"`
 	Family           string  `json:"family,omitempty"`
 }
 
@@ -634,8 +639,13 @@ func summarizeDemo(results []DemoResult) ([]DemoSummary, []PairedEffect) {
 			MeanDiff:         stats.MeanDiff,
 			SD:               stats.SD,
 			PValue:           stats.PValue,
+			WilcoxonP:        stats.WilcoxonP,
+			PermutationP:     stats.PermutationP,
 			CIDiffLow:        stats.CIDiffLow,
 			CIDiffHigh:       stats.CIDiffHigh,
+			BCaCILow:         stats.BCaCILow,
+			BCaCIHigh:        stats.BCaCIHigh,
+			Skewed:           stats.Skewed,
 			PositiveFraction: stats.PositiveFraction,
 		})
 	}

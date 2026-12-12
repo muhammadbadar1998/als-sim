@@ -215,3 +215,83 @@ func TestSummarizeDeterministic(t *testing.T) {
 		t.Fatalf("summary not deterministic: %+v vs %+v", a, b)
 	}
 }
+
+func TestWilcoxonSignedRankKnown(t *testing.T) {
+	// 8 strictly positive differences: exact two-sided p = 2 / 2^8 = 0.0078125.
+	pos := []float64{1.1, 2.3, 0.5, 4.0, 1.8, 3.2, 0.9, 2.7}
+	p := WilcoxonSignedRankP(pos)
+	almost(t, p, 2.0/256.0, 1e-12, "exact positive wilcoxon p")
+
+	// Symmetric zero-centered differences: p must be large (> 0.5).
+	sym := []float64{-2.0, -1.0, 1.0, 2.0, -0.5, 0.5, -3.0, 3.0}
+	pSym := WilcoxonSignedRankP(sym)
+	if pSym <= 0.5 {
+		t.Fatalf("expected symmetric wilcoxon p > 0.5, got %v", pSym)
+	}
+
+	// Larger sample (n = 20 > 14, normal approximation path) strongly positive.
+	big := make([]float64, 20)
+	for i := range big {
+		big[i] = float64(i + 1)
+	}
+	if pBig := WilcoxonSignedRankP(big); pBig >= 1e-3 {
+		t.Fatalf("expected large-sample wilcoxon p < 1e-3, got %v", pBig)
+	}
+}
+
+func TestPairedPermutationDeterministic(t *testing.T) {
+	pos := []float64{1.2, 2.5, 0.8, 3.1, 1.9, 4.0, 1.5, 2.2}
+	p1 := PairedPermutationP(pos, 42, 1000)
+	p2 := PairedPermutationP(pos, 42, 1000)
+	if p1 != p2 {
+		t.Fatalf("permutation p not deterministic: %v vs %v", p1, p2)
+	}
+	if p1 >= 0.05 {
+		t.Fatalf("expected strong positive permutation p < 0.05, got %v", p1)
+	}
+
+	sym := []float64{-2.0, 2.0, -1.0, 1.0, -0.5, 0.5, -3.0, 3.0}
+	if pSym := PairedPermutationP(sym, 42, 1000); pSym <= 0.5 {
+		t.Fatalf("expected symmetric permutation p > 0.5, got %v", pSym)
+	}
+}
+
+func TestBCaBootstrapCI(t *testing.T) {
+	skewed := []float64{0.2, 0.3, 0.4, 0.5, 0.6, 1.2, 2.5, 5.0, 8.0, 12.0}
+	lo1, hi1 := BCaBootstrapCI(skewed, 99, 1000)
+	lo2, hi2 := BCaBootstrapCI(skewed, 99, 1000)
+	if lo1 != lo2 || hi1 != hi2 {
+		t.Fatalf("BCa CI not deterministic: [%v,%v] vs [%v,%v]", lo1, hi1, lo2, hi2)
+	}
+	if lo1 <= 0 || hi1 <= lo1 {
+		t.Fatalf("expected positive BCa interval excluding zero, got [%v, %v]", lo1, hi1)
+	}
+
+	// Constant diffs should return exact constant interval.
+	cLo, cHi := BCaBootstrapCI([]float64{2.5, 2.5, 2.5, 2.5}, 99, 500)
+	almost(t, cLo, 2.5, 1e-12, "constant BCa low")
+	almost(t, cHi, 2.5, 1e-12, "constant BCa high")
+}
+
+func TestSkewnessAndStationarity(t *testing.T) {
+	zeroInflated := []float64{0, 0, 0, 0, 0, 0, 0, 0.1, 4.0, 10.0}
+	skew, zeroFrac, skewed := SkewnessDiagnostic(zeroInflated)
+	if !skewed || zeroFrac < 0.6 || skew <= 1.0 {
+		t.Fatalf("expected skewed zero-inflated diagnostic: skew=%v zeroFrac=%v skewed=%v", skew, zeroFrac, skewed)
+	}
+
+	symmetric := []float64{1, 2, 3, 4, 5, 4, 3, 2, 1}
+	_, zeroSym, skewedSym := SkewnessDiagnostic(symmetric)
+	if skewedSym || zeroSym != 0 {
+		t.Fatalf("expected symmetric series not skewed: zeroFrac=%v skewed=%v", zeroSym, skewedSym)
+	}
+
+	steady := []float64{4.9, 5.1, 4.95, 5.05, 5.0, 4.98, 5.02, 5.01, 4.99, 5.0}
+	if _, ok := StationarityCheck(steady); !ok {
+		t.Fatalf("expected steady series stationary")
+	}
+	trending := []float64{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
+	if drift, ok := StationarityCheck(trending); ok || drift <= 0 {
+		t.Fatalf("expected trending series non-stationary, drift=%v ok=%v", drift, ok)
+	}
+}

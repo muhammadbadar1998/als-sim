@@ -240,7 +240,10 @@
       <div class="panel">
         <div class="panel-head">
           <h2>Model vs published targets</h2>
-          <span class="hint">External phenotypes, not parameter ranges.</span>
+          <div class="btnrow">
+            <span class="hint">External phenotypes, not parameter ranges.</span>
+            <button id="btn-scorecard-run" class="btn" type="button">Run scorecard</button>
+          </div>
         </div>
         <p class="hint">Published or directional targets from the evidence package. Observed values come from a saved validation panel and show <strong>not measured</strong> until that run exists.</p>
         <p class="status-line" id="validation-targets-state" aria-live="polite">Loading validation targets</p>
@@ -709,6 +712,7 @@
           <button id="btn-run-use" class="btn" type="button">Use in Validation</button>
           <button id="btn-run-replay" class="btn" type="button">Replay</button>
           <a id="btn-run-csv" class="btn" href="#" hidden>Download raw CSV</a>
+          <a id="btn-run-bundle" class="btn" href="#" hidden>Download bundle (.zip)</a>
           <button id="btn-run-delete" class="btn danger" type="button">Delete</button>
         </div>
         <p class="status-line" id="run-detail-state" aria-live="polite"></p>

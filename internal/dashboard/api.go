@@ -865,6 +865,7 @@ func (s *Server) handleSensitivitySobol(w http.ResponseWriter, r *http.Request) 
 		DurationS   float64 `json:"duration_s"`
 		Repeats     int     `json:"repeats"`
 		Group       string  `json:"group"`
+		MaxSteps    int     `json:"max_steps"`
 	}
 	if len(raw) > 0 {
 		if err := json.Unmarshal(raw, &req); err != nil {
@@ -872,7 +873,7 @@ func (s *Server) handleSensitivitySobol(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 	}
-	job, err := s.demos.Start(SobolRequestRepeats(req.BaseSamples, req.BaseSeed, req.DurationS, req.Repeats, req.Group))
+	job, err := s.demos.Start(SobolRequestWithBudget(req.BaseSamples, req.BaseSeed, req.DurationS, req.Repeats, req.Group, req.MaxSteps))
 	if errors.Is(err, ErrDemoBusy) {
 		writeError(w, http.StatusConflict, err)
 		return

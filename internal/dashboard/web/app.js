@@ -2265,7 +2265,8 @@ function renderValidationTargets() {
     body.appendChild(tr);
     return;
   }
-  setStatus('validation-targets-state', state.validationTargets.length + ' external targets. Observed values are not measured until the validation panel runs.', null);
+  setStatus('validation-targets-state', state.validationTargets.length + ' external targets. Click Run scorecard to evaluate active parameters.', null);
+  const byID = state.scorecardByID || {};
   for (const t of state.validationTargets) {
     const tr = document.createElement('tr');
     for (const value of [t.phenotype, t.condition, validationTargetText(t), t.unit, t.evidence_class, t.source]) {
@@ -2274,11 +2275,39 @@ function renderValidationTargets() {
       if (value === t.source) td.className = 'hint';
       tr.appendChild(td);
     }
+    const sc = byID[t.id];
     const observed = document.createElement('td');
-    observed.className = 'cal-unknown';
-    observed.textContent = 'not measured';
+    if (sc && sc.has_observed) {
+      observed.className = sc.status === 'pass' ? 'verdict-ok' : (sc.status === 'deviation' ? 'verdict-bad' : 'cal-unknown');
+      observed.textContent = fix(sc.observed, 3) + ' (' + sc.status + ')';
+    } else {
+      observed.className = 'cal-unknown';
+      observed.textContent = 'not measured';
+    }
     tr.appendChild(observed);
     body.appendChild(tr);
+  }
+}
+
+async function runScorecard() {
+  setStatus('validation-targets-state', 'Running calibration scorecard...', null);
+  try {
+    const res = await fetch('/api/validation/scorecard', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ seeds: 2, duration_s: 20 }),
+    });
+    const card = await res.json();
+    if (!res.ok) throw new Error(card.error || 'scorecard failed');
+    const byID = {};
+    for (const r of (card.rows || [])) {
+      if (r.target && r.target.id) byID[r.target.id] = r;
+    }
+    state.scorecardByID = byID;
+    renderValidationTargets();
+    setStatus('validation-targets-state', 'Scorecard: ' + card.passed + '/' + card.total + ' passed, ' + card.deviations + ' deviations (' + card.seeds + ' seeds, ' + card.duration_s + ' s).', card.deviations === 0 ? 'ok' : null);
+  } catch (err) {
+    setStatus('validation-targets-state', 'Scorecard failed: ' + (err.message || err), 'error');
   }
 }
 
@@ -4158,6 +4187,11 @@ function renderRunDetail() {
     csv.href = '/api/runs/' + encodeURIComponent(rec.id) + '/runs.csv';
     csv.hidden = false;
   }
+  const bundle = $('btn-run-bundle');
+  if (bundle) {
+    bundle.href = '/api/runs/' + encodeURIComponent(rec.id) + '/bundle.zip';
+    bundle.hidden = false;
+  }
   setText($('run-detail-extra'), '');
   if (rec.kind === RUN_KIND_SWEEP && rec.sweep) {
     setTableHead('run-detail-head', ['STMN2', 'SNPH', 'n', 'Mean ATP', '95% CI', 'Survival', 'Stationary', 'Motor ATP', 'Attach', 'Stress', 'Size', 'Verdict']);
@@ -4595,6 +4629,9 @@ function init() {
     btn.addEventListener('click', () => setHeatMode(btn.dataset.heatMode));
   });
   $('btn-validation-refresh').addEventListener('click', refreshValidation);
+  if ($('btn-scorecard-run')) {
+    $('btn-scorecard-run').addEventListener('click', runScorecard);
+  }
   $('btn-validation-run').addEventListener('click', runValidationComparison);
   $('btn-validation-report').addEventListener('click', downloadValidationReport);
   $('btn-runs-refresh').addEventListener('click', loadRuns);

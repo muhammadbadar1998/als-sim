@@ -10,7 +10,10 @@ import (
 	"github.com/muhammadbadar1998/als-sim/internal/sim"
 )
 
-const sobolMaxSteps = 800
+const (
+	sobolMaxSteps       = 800
+	sobolMaxBudgetLimit = 4000
+)
 
 const (
 	sensitivityMaxSeeds    = 4
@@ -484,6 +487,7 @@ type SobolEffect struct {
 	FirstOrderMax float64 `json:"first_order_max"`
 	TotalMin      float64 `json:"total_min"`
 	TotalMax      float64 `json:"total_max"`
+	Unconverged   bool    `json:"unconverged,omitempty"`
 }
 
 // SobolResult is the Saltelli sampling sensitivity summary.
@@ -581,6 +585,18 @@ func SobolRequest(baseSamples int, baseSeed int64, durationS float64) DemoReques
 // group. Base samples are reduced when the repeat count would exceed the job step
 // cap.
 func SobolRequestRepeats(baseSamples int, baseSeed int64, durationS float64, repeats int, group string) DemoRequest {
+	return SobolRequestWithBudget(baseSamples, baseSeed, durationS, repeats, group, sobolMaxSteps)
+}
+
+// SobolRequestWithBudget builds repeats independent Saltelli screens with a
+// configurable step budget (capped at sobolMaxBudgetLimit).
+func SobolRequestWithBudget(baseSamples int, baseSeed int64, durationS float64, repeats int, group string, maxSteps int) DemoRequest {
+	if maxSteps <= 0 {
+		maxSteps = sobolMaxSteps
+	}
+	if maxSteps > sobolMaxBudgetLimit {
+		maxSteps = sobolMaxBudgetLimit
+	}
 	if repeats < 1 {
 		repeats = 1
 	}
@@ -610,7 +626,7 @@ func SobolRequestRepeats(baseSamples int, baseSeed int64, durationS float64, rep
 	if p == 0 {
 		return DemoRequest{Label: "sensitivity-sobol"}
 	}
-	if maxN := sobolMaxSteps / (repeats * (p + 2)); baseSamples > maxN {
+	if maxN := maxSteps / (repeats * (p + 2)); baseSamples > maxN {
 		baseSamples = maxN
 	}
 	if baseSamples < 8 {
@@ -808,19 +824,21 @@ func SummarizeSobol(steps []DemoStep, results []DemoResult) SobolResult {
 		}
 		fmin, fmax := minMax(fv)
 		tmin, tmax := minMax(tv)
+		medianFirst := medianValues(fv)
 		medianTotal := medianValues(tv)
 		out.Effects = append(out.Effects, SobolEffect{
 			Key:           spec.Key,
 			Label:         spec.Label,
 			Unit:          spec.Unit,
 			EvidenceClass: evidenceClassFor(spec.Key),
-			FirstOrder:    medianValues(fv),
+			FirstOrder:    medianFirst,
 			TotalEffect:   medianTotal,
 			AbsoluteTotal: math.Abs(medianTotal),
 			FirstOrderMin: fmin,
 			FirstOrderMax: fmax,
 			TotalMin:      tmin,
 			TotalMax:      tmax,
+			Unconverged:   medianFirst < -0.05 || medianTotal < -0.05,
 		})
 	}
 	sort.Slice(out.Effects, func(i, j int) bool {
