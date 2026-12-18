@@ -208,6 +208,7 @@ export async function applyParams(values, statusId, okMsg) {
       state.threshold = Number(state.values.nmj_survival_threshold);
     }
     if (res.status) hooks.applyStatus(res.status);
+    syncQuickControls();
     hooks.updateThresholdLabels();
     hooks.renderCalibration();
     setStatus(statusId, okMsg || 'Applied.', 'ok');

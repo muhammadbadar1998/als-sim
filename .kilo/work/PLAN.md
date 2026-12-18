@@ -645,3 +645,35 @@ Verification ledger:
 - `Golden` `bash scripts/golden_check.sh` -> PASS (unchanged `5db0e064...`).
 - `Purity` `go list -deps ./internal/engine ./internal/bio | grep -E 'net/http|internal/dashboard'` -> empty (`purity: ok`).
 - `Gates` `bash scripts/verify.sh` -> `verify: ok` (1m16s); `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.
+
+## v7 Next-Generation Overhaul Roadmap (2026-12-17)
+
+Full 4-phase overhaul approved to deliver clean, merged vertical slices:
+- **v7 Phase 1 (`feat/v7-phase1-foundations-60fps`):** Fold PR #41 v6 findings, fix `float32` `MotorATP` saturation (`4096.0`), raise playback speed to `0.1x-64x` with server SSE kymograph coalescing and client `requestAnimationFrame` + `ImageData` rendering, overhaul Live Lab above-the-fold layout, charts, scrubber sync, causal state breakdown, and playtest bug fixes.
+- **v7 Phase 2:** Next-gen ALS biophysics (`Ca2+`/Miro1 arrest vs damaged-mito `ROS` split, deterministic disease/drug intervention timeline, ATP-coupled track repair, Michaelis-Menten motors, NMJ retraction, FF vs S motor neuron profiles, 9/9 calibration + auto-calibrator).
+- **v7 Phase 3:** Zoomable `200 um` microscope viewport, click-to-inspect/follow cargo, direct perturbation brushes (laser sever, tetanic burst, live drug dosing with chart markers), synchronized split-screen twin axons.
+- **v7 Phase 4:** Universal arbitrary-axis `1D`/`2D` sweeps (lifting 20-replicate cap, click-cell-to-Live-Lab), longitudinal checkpoints + Kaplan-Meier NMJ survival curves, Bliss independence synergy surface + regime detector.
+
+## v7 Phase 1: Foundations, 60 FPS Engine/UI, & Live Lab Overhaul (2026-12-17)
+
+- **Tier:** `T2` (escalate to `T3` if golden gate, race detector, or Playwright UAT fails twice on the same issue); antislop mode: `during` (`session override`).
+- **Branch:** `feat/v7-phase1-foundations-60fps` (with `e2ed14b` from PR #41 folded in).
+- **Deliverables:**
+  1. `1.1` `float64` `Observables.MotorATP` + `State.Signature()` bit-width update, `SetSpeed` up to `64x`, read-only cargo causal breakdown (`MotileFraction`, `DetachedFraction`, `DemandFraction`), and golden regeneration (`golden.json`).
+  2. `1.2` Bounded SSE kymograph burst coalescing (`<= 2` frames per 100 ms tick) in `internal/dashboard/server.go`.
+  3. `1.3` `requestAnimationFrame` + `ImageData` canvas rendering (`live.js`), `64x` playback controls, unified `setSurvival` verdict, full-width scrubber synced to KPIs & chart cursors, chart Y/X ticks + survival threshold lines, spatial profile color swatches + log/distal toggle + inline hover readouts, cargo state breakdown bar, above-the-fold Live Lab layout, and `demo.js`/`params.js` slider sync & `Stationary` column fix.
+- **Verification Ledger:**
+  - `1.1` `go test -v ./internal/bio -run TestMotorATPNoFloat32Clamp && go test -v ./internal/engine -run 'TestSetSpeedUpTo64x|TestTelemetryCargoBreakdownSums'` + mutation proof -> `TODO`
+  - `1.2` `go test -v ./internal/dashboard -run TestPublishCoalescesKymoBurst` + mutation proof -> `TODO`
+  - `1.3` `node` ESM syntax check + `emdash` check + `bash scripts/dashboard_uat.sh` -> `TODO`
+  - `Golden` `bash scripts/golden_check.sh` -> `TODO`
+  - `Purity` `go list -deps ./internal/engine ./internal/bio | grep -E 'net/http|internal/dashboard'` -> `TODO`
+  - `Gates` `bash scripts/verify.sh && bash scripts/dashboard_smoke.sh` -> `TODO`
+
+### Done (2026-12-17)
+- `1.1` `go test -v ./internal/bio -run TestMotorATPNoFloat32Clamp` (`0.032s` total package, `0.00s` test) & `go test -v ./internal/engine -run 'TestSetSpeedUpTo64x|TestTelemetryCargoBreakdownSums'` (`0.005s`) -> PASS; mutation proof on `TestMotorATPNoFloat32Clamp` (`float32` accumulation) -> FAIL (`saturated at 4096`), restored -> PASS; `TestStepZeroAllocs` -> PASS (`0` allocs/tick).
+- `1.2` `go test -v ./internal/dashboard -run TestPublishCoalescesKymoBurst` (`0.011s`) -> PASS; mutation proof (unbounded kymo publish) -> FAIL (`got 11`), restored -> PASS; `go test -race -v ./internal/dashboard -run TestDemoSavedBeforeDoneStatus` -> PASS (`0.10s`).
+- `1.3` `esm: ok` (12 modules), `emdash: ok`, `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok` / `dashboard uat: ok` (0 console errors across 1440x1000, 1280x720, 390x844, dark/light themes); 64x Playwright check (`speedLabel: 64.0x`, `t 141.30 s` in 2.2s, immediate pause/reset, profile/kymo hover, frame scrub, 0 errors, `logs: ok`).
+- `Golden` `bash scripts/golden_check.sh` -> PASS (`3.304s`; `golden.json` updated for `float64` `MotorATP`, `0` drift on biological metrics).
+- `Purity` `go list -deps ./internal/engine ./internal/bio | grep -E 'net/http|internal/dashboard'` -> empty (`purity: ok`).
+- `Gates` `bash scripts/verify.sh` -> `verify: ok` (including `-race`); `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.

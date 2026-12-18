@@ -37,23 +37,159 @@
         <button id="btn-step" class="btn" type="button">Step</button>
         <button id="btn-reset" class="btn" type="button">Reset</button>
         <label class="field inline" for="speed">Speed <span id="speed-label" class="mono">1.0x</span>
-          <input id="speed" type="range" min="0.1" max="16" step="0.1" value="1">
+          <input id="speed" type="range" min="0.1" max="64" step="0.5" value="1">
         </label>
+        <div class="speed-chips" role="group" aria-label="Speed presets">
+          <button class="chip chip-compact" type="button" data-speed="1">1x</button>
+          <button class="chip chip-compact" type="button" data-speed="4">4x</button>
+          <button class="chip chip-compact" type="button" data-speed="16">16x</button>
+          <button class="chip chip-compact" type="button" data-speed="64">64x</button>
+        </div>
         <label class="field inline" for="seed">Seed
           <input id="seed" type="number" min="1" step="1" value="1">
         </label>
         <button id="btn-seed" class="btn" type="button">Apply seed</button>
+        <button id="btn-jump-demo" class="btn btn-compact" type="button">Presenter demo</button>
         <span class="clock mono" id="clock">t 0.00 s - step 0</span>
       </div>
 
       <p class="status-line" id="live-state" aria-live="polite">Loading simulation</p>
 
-      <section class="panel demo" aria-labelledby="demo-title">
+      <div class="stat-row kpi-primary">
+        <article class="stat survival" id="survival"><span class="stat-label" id="survival-label">NMJ status</span><span class="stat-value mono" id="survival-text">Checking</span></article>
+        <article class="stat"><span class="stat-label">Distal NMJ ATP</span><span class="stat-value mono" id="stat-atp">0.000</span></article>
+        <article class="stat"><span class="stat-label">NMJ health</span><span class="stat-value mono" id="stat-nmj">0.000</span></article>
+        <article class="stat"><span class="stat-label">True jam fraction</span><span class="stat-value mono" id="stat-truejam">0.000</span></article>
+        <article class="stat"><span class="stat-label">Stationary fraction</span><span class="stat-value mono" id="stat-stationary">0.000</span></article>
+        <article class="stat"><span class="stat-label">Mean track integrity</span><span class="stat-value mono" id="stat-int">0.000</span></article>
+      </div>
+
+      <section class="panel cargo-breakdown" id="cargo-breakdown" aria-label="Causal cargo state breakdown">
+        <div class="panel-head compact-head">
+          <span class="breakdown-title">Causal cargo state breakdown</span>
+          <span class="hint mono" id="cargo-breakdown-text">Motile 0% | Anchored 0% | Jammed 0% | Detached 0% | Demand 0%</span>
+        </div>
+        <div class="cargo-bar" role="img" aria-label="Proportion of mitochondria by transport state">
+          <span class="cb-seg s-anterograde" id="cb-motile" title="Motile (attached)"></span>
+          <span class="cb-seg s-anchored" id="cb-anchored" title="Anchored (SNPH)"></span>
+          <span class="cb-seg s-jammed" id="cb-jammed" title="Jammed (track/lane block)"></span>
+          <span class="cb-seg s-detached" id="cb-detached" title="Detached (low ATP or break)"></span>
+          <span class="cb-seg s-demand" id="cb-demand" title="Demand-stopped"></span>
+        </div>
+        <div class="legend breakdown-legend">
+          <span><i class="swatch s-anterograde"></i>Motile</span>
+          <span><i class="swatch s-anchored"></i>Anchored (SNPH)</span>
+          <span><i class="swatch s-jammed"></i>Jammed (block)</span>
+          <span><i class="swatch s-detached"></i>Detached</span>
+          <span><i class="swatch s-demand"></i>Demand</span>
+        </div>
+      </section>
+
+      <details class="panel telemetry-drawer">
+        <summary>Mechanism telemetry <span class="hint">16 causal counters and transport rates</span></summary>
+        <div class="stat-row kpi-secondary">
+          <article class="stat"><span class="stat-label">Dying back</span><span class="stat-value mono" id="stat-db">0.000</span></article>
+          <article class="stat"><span class="stat-label">Jam density</span><span class="stat-value mono" id="stat-jam">0.000</span></article>
+          <article class="stat"><span class="stat-label">Mean mito health</span><span class="stat-value mono" id="stat-mh">0.000</span></article>
+          <article class="stat"><span class="stat-label">Motor attach</span><span class="stat-value mono" id="stat-attach">0%</span></article>
+          <article class="stat"><span class="stat-label">Motor ATP</span><span class="stat-value mono" id="stat-motoratp">0.000</span></article>
+          <article class="stat"><span class="stat-label">Mean stress</span><span class="stat-value mono" id="stat-stress">0.000</span></article>
+          <article class="stat"><span class="stat-label">Mean size</span><span class="stat-value mono" id="stat-size">1.000</span></article>
+          <article class="stat"><span class="stat-label">Demand-stopped</span><span class="stat-value mono" id="stat-demand">0</span></article>
+          <article class="stat"><span class="stat-label">Glycolysis ATP</span><span class="stat-value mono" id="stat-glycolysis">0.000</span></article>
+          <article class="stat"><span class="stat-label">Mean lactate</span><span class="stat-value mono" id="stat-lactate">0.000</span></article>
+          <article class="stat"><span class="stat-label">Fusion events</span><span class="stat-value mono" id="stat-fused">0</span></article>
+          <article class="stat"><span class="stat-label">Fission events</span><span class="stat-value mono" id="stat-fissioned">0</span></article>
+          <article class="stat"><span class="stat-label">Track breaks</span><span class="stat-value mono" id="stat-breaks">0</span></article>
+          <article class="stat"><span class="stat-label">Distal activity</span><span class="stat-value mono" id="stat-activity">0</span></article>
+          <article class="stat"><span class="stat-label">Docked mitochondria</span><span class="stat-value mono" id="stat-docked">0</span></article>
+          <article class="stat"><span class="stat-label">Mitochondria</span><span class="stat-value mono" id="stat-count">0</span></article>
+        </div>
+      </details>
+
+      <section class="panel quick-controls" id="live-quick-controls" aria-label="Live parameter quick controls">
+        <div class="panel-head">
+          <h2>Quick controls</h2>
+          <span class="hint">Adjust live engine parameters during playback (auto-synced with presets and demos).</span>
+        </div>
+        <div class="quick-grid">
+          <label class="quick-item" for="qc-stmn2"><span>STMN2 <strong class="mono" id="qc-stmn2-val">0.35</strong></span><input id="qc-stmn2" data-qc="stmn2" type="range" min="0" max="1" step="0.01" value="0.35"></label>
+          <label class="quick-item" for="qc-snph-anchor"><span>SNPH anchor <strong class="mono" id="qc-snph-anchor-val">0.62</strong></span><input id="qc-snph-anchor" data-qc="snph_anchor" type="range" min="0" max="1" step="0.01" value="0.62"></label>
+          <label class="quick-item" for="qc-snph-release"><span>SNPH release <strong class="mono" id="qc-snph-release-val">0.15</strong></span><input id="qc-snph-release" data-qc="snph_release" type="range" min="0" max="1" step="0.01" value="0.15"></label>
+          <label class="quick-item" for="qc-pcr-shuttle"><span>PCr shuttle <strong class="mono" id="qc-pcr-shuttle-val">0.0</strong></span><input id="qc-pcr-shuttle" data-qc="pcr_shuttle" type="range" min="0" max="10" step="0.1" value="0"></label>
+          <label class="quick-item" for="qc-glycolysis"><span>Glycolysis <strong class="mono" id="qc-glycolysis-val">0.0</strong></span><input id="qc-glycolysis" data-qc="glycolysis_rate" type="range" min="0" max="20" step="0.1" value="0"></label>
+        </div>
+      </section>
+
+      <div class="grid two">
+        <figure class="panel">
+          <figcaption>Axon lanes and cargo <span class="hint">x: axon position (um), y: lane. Track integrity shades, cargo state overlays.</span></figcaption>
+          <canvas id="axon" width="1000" height="190" aria-label="Current axon frame by lane and bin"></canvas>
+          <div class="legend">
+            <span><i class="swatch s-anterograde"></i>Anterograde</span>
+            <span><i class="swatch s-retrograde"></i>Retrograde</span>
+            <span><i class="swatch s-demand"></i>Demand</span>
+            <span><i class="swatch s-anchored"></i>Anchored</span>
+            <span><i class="swatch s-jammed"></i>Jammed</span>
+            <span><i class="swatch s-broken"></i>Broken track</span>
+          </div>
+          <p class="hint mono inspect-line" id="axon-inspect">Hover axon, kymograph, or spatial profile to inspect local fields.</p>
+        </figure>
+        <figure class="panel">
+          <figcaption>Kymograph <span class="hint">x position (um), y time (top oldest, bottom newest)</span></figcaption>
+          <canvas id="kymo" width="1000" height="360" aria-label="Kymograph of cargo position over time"></canvas>
+          <p class="hint mono inspect-line" id="kymo-inspect">Hover kymograph to inspect spatial position and time.</p>
+        </figure>
+      </div>
+
+      <figure class="panel">
+        <figcaption class="panel-head">
+          <span>Spatial profiles along axon <span class="hint">ATP (mM), PCr (mM), stress (a.u.), and broken track share</span></span>
+          <span class="profile-toggles">
+            <label><input id="prof-atp" type="checkbox" checked><i class="swatch s-prof-atp" aria-hidden="true"></i>ATP</label>
+            <label><input id="prof-pcr" type="checkbox" checked><i class="swatch s-prof-pcr" aria-hidden="true"></i>PCr</label>
+            <label><input id="prof-stress" type="checkbox" checked><i class="swatch s-prof-stress" aria-hidden="true"></i>Stress</label>
+            <label><input id="prof-broken" type="checkbox" checked><i class="swatch s-prof-broken" aria-hidden="true"></i>Broken</label>
+            <label><input id="prof-log" type="checkbox">Log/Distal</label>
+          </span>
+        </figcaption>
+        <canvas id="spatial-profile" width="1000" height="160" aria-label="Spatial ATP, PCr, stress, and broken track profiles along axon"></canvas>
+        <p class="hint mono inspect-line" id="profile-inspect">Hover profile to inspect local ATP, PCr, stress, and broken tracks.</p>
+      </figure>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span>Recorded frames</span>
+          <div class="btnrow">
+            <span id="scrub-label" class="hint mono">following live</span>
+            <button id="btn-scrub-live" class="btn btn-compact" type="button" hidden>Follow live</button>
+          </div>
+        </div>
+        <input id="scrub" class="scrub-full" type="range" min="0" max="0" value="0" aria-label="Scrub recorded frames" disabled>
+      </div>
+
+      <div class="panel trace-toolbar">
+        <div class="panel-head">
+          <span>Time-series telemetry</span>
+          <div class="btnrow">
+            <button id="btn-pin-trace" class="btn" type="button">Pin baseline trace</button>
+            <button id="btn-clear-trace" class="btn" type="button" hidden>Clear pinned trace</button>
+          </div>
+        </div>
+        <p class="hint mono inspect-line" id="charts-inspect">Hover charts to inspect exact values over time.</p>
+        <div class="grid three">
+          <figure class="panel"><figcaption>Distal NMJ ATP (mM)</figcaption><canvas id="chart-atp" width="380" height="135" aria-label="Distal NMJ ATP over samples"></canvas></figure>
+          <figure class="panel"><figcaption>Mean track integrity</figcaption><canvas id="chart-int" width="380" height="135" aria-label="Mean track integrity over samples"></canvas></figure>
+          <figure class="panel"><figcaption>Jam density</figcaption><canvas id="chart-jam" width="380" height="135" aria-label="Jam density over samples"></canvas></figure>
+        </div>
+      </div>
+
+      <section class="panel demo" id="demo-section" aria-labelledby="demo-title">
         <div class="panel-head">
           <h2 id="demo-title">Presenter demo: STMN2 x SNPH</h2>
           <span class="hint">Four 120 s runs. The comparison averages 10 seeds.</span>
         </div>
-        <p class="hint demo-copy">Current question: the SNPH parking brake dominates distal ATP in the ALS-like state. Releasing the brake is the dominant rescue. Does dual rescue add over release alone? The comparison answers with a direct paired effect; the held-out v4 block records the combination as unresolved.</p>
+        <p class="hint demo-copy">At 120 s, releasing the SNPH parking brake is the dominant acute rescue for distal ATP. Over chronic 900 s windows or full SNPH dose titration, complete SNPH ablation loses distal retention (vs ~0.22 partial SNPH) while STMN2 loss erodes tracks and builds active jamming. The comparison reports paired distal ATP at 120 s.</p>
 
         <div class="demo-steps" id="demo-steps" aria-label="Guided demo steps">
           <div class="demo-step" data-step="0"><span class="step-num">1</span><span>Healthy</span></div>
@@ -108,107 +244,9 @@
           <button id="btn-compare-csv" class="btn" type="button">Download comparison CSV</button>
         </div>
         <p class="takeaway" id="takeaway" hidden></p>
-        <p class="hint demo-caveat">The live readout below shows the last single run. The table shows seed means.</p>
+        <p class="hint demo-caveat">The live readout above shows the last single run. The table shows seed means.</p>
         <p class="hint model-note">Model observation, not validated biology. Verdict: distal ATP at or above 1.50 and NMJ health at or above 0.50.</p>
       </section>
-
-      <div class="stat-row kpi-primary">
-        <article class="stat survival" id="survival"><span class="stat-label" id="survival-label">NMJ status</span><span class="stat-value mono" id="survival-text">Checking</span></article>
-        <article class="stat"><span class="stat-label">Distal NMJ ATP</span><span class="stat-value mono" id="stat-atp">0.000</span></article>
-        <article class="stat"><span class="stat-label">NMJ health</span><span class="stat-value mono" id="stat-nmj">0.000</span></article>
-        <article class="stat"><span class="stat-label">True jam fraction</span><span class="stat-value mono" id="stat-truejam">0.000</span></article>
-        <article class="stat"><span class="stat-label">Stationary fraction</span><span class="stat-value mono" id="stat-stationary">0.000</span></article>
-        <article class="stat"><span class="stat-label">Mean track integrity</span><span class="stat-value mono" id="stat-int">0.000</span></article>
-      </div>
-
-      <details class="panel telemetry-drawer" open>
-        <summary>Mechanism telemetry</summary>
-        <div class="stat-row kpi-secondary">
-          <article class="stat"><span class="stat-label">Dying back</span><span class="stat-value mono" id="stat-db">0.000</span></article>
-          <article class="stat"><span class="stat-label">Jam density</span><span class="stat-value mono" id="stat-jam">0.000</span></article>
-          <article class="stat"><span class="stat-label">Mean mito health</span><span class="stat-value mono" id="stat-mh">0.000</span></article>
-          <article class="stat"><span class="stat-label">Motor attach</span><span class="stat-value mono" id="stat-attach">0%</span></article>
-          <article class="stat"><span class="stat-label">Motor ATP</span><span class="stat-value mono" id="stat-motoratp">0.000</span></article>
-          <article class="stat"><span class="stat-label">Mean stress</span><span class="stat-value mono" id="stat-stress">0.000</span></article>
-          <article class="stat"><span class="stat-label">Mean size</span><span class="stat-value mono" id="stat-size">1.000</span></article>
-          <article class="stat"><span class="stat-label">Demand-stopped</span><span class="stat-value mono" id="stat-demand">0</span></article>
-          <article class="stat"><span class="stat-label">Glycolysis ATP</span><span class="stat-value mono" id="stat-glycolysis">0.000</span></article>
-          <article class="stat"><span class="stat-label">Mean lactate</span><span class="stat-value mono" id="stat-lactate">0.000</span></article>
-          <article class="stat"><span class="stat-label">Fusion events</span><span class="stat-value mono" id="stat-fused">0</span></article>
-          <article class="stat"><span class="stat-label">Fission events</span><span class="stat-value mono" id="stat-fissioned">0</span></article>
-          <article class="stat"><span class="stat-label">Track breaks</span><span class="stat-value mono" id="stat-breaks">0</span></article>
-          <article class="stat"><span class="stat-label">Distal activity</span><span class="stat-value mono" id="stat-activity">0</span></article>
-          <article class="stat"><span class="stat-label">Docked mitochondria</span><span class="stat-value mono" id="stat-docked">0</span></article>
-          <article class="stat"><span class="stat-label">Mitochondria</span><span class="stat-value mono" id="stat-count">0</span></article>
-        </div>
-      </details>
-
-      <section class="panel quick-controls" id="live-quick-controls" aria-label="Live parameter quick controls">
-        <div class="panel-head">
-          <h2>Quick controls</h2>
-          <span class="hint">Adjust live engine parameters during playback.</span>
-        </div>
-        <div class="quick-grid">
-          <label class="quick-item" for="qc-stmn2"><span>STMN2 <strong class="mono" id="qc-stmn2-val">0.35</strong></span><input id="qc-stmn2" data-qc="stmn2" type="range" min="0" max="1" step="0.01" value="0.35"></label>
-          <label class="quick-item" for="qc-snph-anchor"><span>SNPH anchor <strong class="mono" id="qc-snph-anchor-val">0.62</strong></span><input id="qc-snph-anchor" data-qc="snph_anchor" type="range" min="0" max="1" step="0.01" value="0.62"></label>
-          <label class="quick-item" for="qc-snph-release"><span>SNPH release <strong class="mono" id="qc-snph-release-val">0.15</strong></span><input id="qc-snph-release" data-qc="snph_release" type="range" min="0" max="1" step="0.01" value="0.15"></label>
-          <label class="quick-item" for="qc-pcr-shuttle"><span>PCr shuttle <strong class="mono" id="qc-pcr-shuttle-val">0.0</strong></span><input id="qc-pcr-shuttle" data-qc="pcr_shuttle" type="range" min="0" max="10" step="0.1" value="0"></label>
-          <label class="quick-item" for="qc-glycolysis"><span>Glycolysis <strong class="mono" id="qc-glycolysis-val">0.0</strong></span><input id="qc-glycolysis" data-qc="glycolysis_rate" type="range" min="0" max="20" step="0.1" value="0"></label>
-        </div>
-      </section>
-
-      <div class="grid two">
-        <figure class="panel">
-          <figcaption>Axon lanes and cargo <span class="hint">x: axon position (um), y: lane. Track integrity shades, cargo state overlays.</span></figcaption>
-          <canvas id="axon" width="1000" height="160" aria-label="Current axon frame by lane and bin"></canvas>
-          <div class="legend">
-            <span><i class="swatch s-anterograde"></i>Anterograde</span>
-            <span><i class="swatch s-retrograde"></i>Retrograde</span>
-            <span><i class="swatch s-demand"></i>Demand</span>
-            <span><i class="swatch s-anchored"></i>Anchored</span>
-            <span><i class="swatch s-jammed"></i>Jammed</span>
-            <span><i class="swatch s-broken"></i>Broken track</span>
-          </div>
-          <p class="hint mono inspect-line" id="axon-inspect">Hover axon or spatial profile to inspect local fields.</p>
-        </figure>
-        <figure class="panel">
-          <figcaption>Kymograph <span class="hint">x position, y time, newest at the bottom</span></figcaption>
-          <canvas id="kymo" width="1000" height="360" aria-label="Kymograph of cargo position over time"></canvas>
-        </figure>
-      </div>
-
-      <figure class="panel">
-        <figcaption class="panel-head">
-          <span>Spatial profiles along axon <span class="hint">ATP (mM), PCr (mM), stress (a.u.), and broken track share</span></span>
-          <span class="profile-toggles">
-            <label><input id="prof-atp" type="checkbox" checked> ATP</label>
-            <label><input id="prof-pcr" type="checkbox" checked> PCr</label>
-            <label><input id="prof-stress" type="checkbox" checked> Stress</label>
-            <label><input id="prof-broken" type="checkbox" checked> Broken</label>
-          </span>
-        </figcaption>
-        <canvas id="spatial-profile" width="1000" height="140" aria-label="Spatial ATP, PCr, stress, and broken track profiles along axon"></canvas>
-      </figure>
-
-      <div class="panel">
-        <div class="panel-head"><span>Recorded frames</span><span id="scrub-label" class="hint">following live</span></div>
-        <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Scrub recorded frames" disabled>
-      </div>
-
-      <div class="panel trace-toolbar">
-        <div class="panel-head">
-          <span>Time-series telemetry</span>
-          <div class="btnrow">
-            <button id="btn-pin-trace" class="btn" type="button">Pin baseline trace</button>
-            <button id="btn-clear-trace" class="btn" type="button" hidden>Clear pinned trace</button>
-          </div>
-        </div>
-        <div class="grid three">
-          <figure class="panel"><figcaption>Distal NMJ ATP</figcaption><canvas id="chart-atp" width="360" height="110" aria-label="Distal NMJ ATP over samples"></canvas></figure>
-          <figure class="panel"><figcaption>Mean track integrity</figcaption><canvas id="chart-int" width="360" height="110" aria-label="Mean track integrity over samples"></canvas></figure>
-          <figure class="panel"><figcaption>Jam density</figcaption><canvas id="chart-jam" width="360" height="110" aria-label="Jam density over samples"></canvas></figure>
-        </div>
-      </div>
     </section>
 
     <section class="tabpanel hidden" id="tab-experiments" role="tabpanel" aria-labelledby="tab-experiments-btn">

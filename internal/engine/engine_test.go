@@ -298,3 +298,68 @@ func TestCaptureKymoDirectionalAndProfile(t *testing.T) {
 		t.Fatalf("expected non-zero broken_frac in first bucket, got %v", frame.Profile.BrokenFrac[0])
 	}
 }
+
+type noopModule struct{}
+
+func (noopModule) ID() engine.ModuleID            { return "noop" }
+func (noopModule) Info() engine.ModuleInfo        { return engine.ModuleInfo{ID: "noop"} }
+func (noopModule) ParamSpecs() []engine.ParamSpec { return nil }
+func (noopModule) DefaultParams() engine.Params   { return nil }
+func (noopModule) Params() engine.Params          { return nil }
+func (noopModule) SetParams(engine.Params) error  { return nil }
+func (noopModule) NewState() *engine.State {
+	return engine.NewState(engine.Geometry{LengthUM: 100, Lanes: 2, BinUM: 5}, 16)
+}
+func (noopModule) Init(*engine.State, *engine.RNG)          {}
+func (noopModule) Step(*engine.State, *engine.RNG, float64) {}
+func (noopModule) Observe(s *engine.State) engine.Telemetry { return engine.ObserveState(s) }
+func (noopModule) Snapshot(s *engine.State) engine.Snapshot { return engine.Snapshot{State: s.Clone()} }
+func (noopModule) Restore(s *engine.State, snap engine.Snapshot) error {
+	*s = *snap.State.Clone()
+	return nil
+}
+
+func TestSetSpeedUpTo64x(t *testing.T) {
+	r, err := engine.NewRunner(noopModule{}, engine.DefaultConfig(1))
+	if err != nil {
+		t.Fatalf("NewRunner: %v", err)
+	}
+	r.SetSpeed(64)
+	if got := r.Speed(); got != 64 {
+		t.Fatalf("Speed(64): got %v want 64", got)
+	}
+	r.SetSpeed(200)
+	if got := r.Speed(); got != 64 {
+		t.Fatalf("Speed(200) clamp: got %v want 64", got)
+	}
+}
+
+func TestTelemetryCargoBreakdownSums(t *testing.T) {
+	g := engine.NormalizeGeometry(engine.Geometry{LengthUM: 100, Lanes: 2, BinUM: 5})
+	s := engine.NewState(g, 10)
+	s.AddCargo(engine.Cargo{X: 10, Lane: 0, State: engine.CargoAnterograde, Attached: 1})
+	s.AddCargo(engine.Cargo{X: 20, Lane: 0, State: engine.CargoRetrograde, Attached: 1})
+	s.AddCargo(engine.Cargo{X: 30, Lane: 0, State: engine.CargoAnterograde, Attached: 0})
+	s.AddCargo(engine.Cargo{X: 40, Lane: 0, State: engine.CargoAnchored, Attached: 0})
+	s.AddCargo(engine.Cargo{X: 50, Lane: 0, State: engine.CargoJammed, Attached: 1})
+	s.AddCargo(engine.Cargo{X: 95, Lane: 0, State: engine.CargoDemand, Attached: 0})
+
+	tel := engine.ObserveState(s)
+	if math.Abs(tel.MotileFraction-2.0/6.0) > 1e-6 {
+		t.Fatalf("MotileFraction: got %v want %v", tel.MotileFraction, 2.0/6.0)
+	}
+	if math.Abs(tel.DetachedFraction-1.0/6.0) > 1e-6 {
+		t.Fatalf("DetachedFraction: got %v want %v", tel.DetachedFraction, 1.0/6.0)
+	}
+	if math.Abs(tel.DemandFraction-1.0/6.0) > 1e-6 {
+		t.Fatalf("DemandFraction: got %v want %v", tel.DemandFraction, 1.0/6.0)
+	}
+	if math.Abs(tel.StationaryFraction-1.0/6.0) > 1e-6 {
+		t.Fatalf("StationaryFraction: got %v want %v", tel.StationaryFraction, 1.0/6.0)
+	}
+	activeJammed := 1.0 / 6.0
+	sum := tel.MotileFraction + tel.DetachedFraction + tel.StationaryFraction + tel.DemandFraction + activeJammed
+	if math.Abs(sum-1.0) > 1e-6 {
+		t.Fatalf("breakdown sum: got %v want 1.0", sum)
+	}
+}

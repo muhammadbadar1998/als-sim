@@ -794,3 +794,21 @@ func TestDemandDeterminism(t *testing.T) {
 		t.Fatalf("demand mechanism is not deterministic: %d vs %d", a, b)
 	}
 }
+
+func TestMotorATPNoFloat32Clamp(t *testing.T) {
+	m := newModule(t, map[string]float64{
+		bio.KeyMitoCount:    100,
+		bio.KeyMotorATPCost: 0.02,
+	})
+	rng := engine.NewRNG(11)
+	st := m.NewState()
+	m.Init(st, rng)
+	st.Obs.MotorATP = 4096.0
+	for i := 0; i < 100; i++ {
+		m.Step(st, rng, 0.01)
+		st.Step++
+	}
+	if st.Obs.MotorATP <= 4096.0 {
+		t.Fatalf("MotorATP saturated at %v (float32 ULP clamp); want > 4096.0", st.Obs.MotorATP)
+	}
+}

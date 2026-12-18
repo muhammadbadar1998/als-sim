@@ -86,7 +86,7 @@ type Observables struct {
 	JamDensity         float32 `json:"jam_density"`
 	TrueJamFraction    float32 `json:"true_jam_fraction"`
 	MeanMitoHealth     float32 `json:"mean_mito_health"`
-	MotorATP           float32 `json:"motor_atp"`
+	MotorATP           float64 `json:"motor_atp"`
 	AttachedFraction   float32 `json:"attached_fraction"`
 	MeanStress         float32 `json:"mean_stress"`
 	MeanSize           float32 `json:"mean_size"`
@@ -153,6 +153,9 @@ type Telemetry struct {
 	JamDensity         float64  `json:"jam_density"`
 	TrueJamFraction    float64  `json:"true_jam_fraction"`
 	StationaryFraction float64  `json:"stationary_fraction"`
+	MotileFraction     float64  `json:"motile_fraction"`
+	DetachedFraction   float64  `json:"detached_fraction"`
+	DemandFraction     float64  `json:"demand_fraction"`
 	MeanMitoHealth     float64  `json:"mean_mito_health"`
 	MotorATP           float64  `json:"motor_atp"`
 	AttachedFraction   float64  `json:"attached_fraction"`

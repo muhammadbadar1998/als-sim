@@ -155,7 +155,6 @@ func (m *SweepManager) Start(cfg sim.SweepConfig) *SweepJob {
 			)
 			return
 		}
-		job.finish(result)
 		if m.store != nil {
 			if _, err := m.store.SaveSweep(id, result.Config, result); err != nil {
 				m.log.Warn("run save failed",
@@ -166,6 +165,7 @@ func (m *SweepManager) Start(cfg sim.SweepConfig) *SweepJob {
 				)
 			}
 		}
+		job.finish(result)
 		m.log.Info("sweep done",
 			"component", "sweep",
 			"event", "sweep_done",

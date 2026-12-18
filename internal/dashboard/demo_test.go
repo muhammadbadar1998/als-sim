@@ -391,3 +391,48 @@ func TestDemoActive(t *testing.T) {
 		t.Fatalf("active id: %q want %q", active.ID, id)
 	}
 }
+
+func TestDemoSavedBeforeDoneStatus(t *testing.T) {
+	store, err := dashboard.NewRunStore(t.TempDir(), logging.Discard())
+	if err != nil {
+		t.Fatalf("run store: %v", err)
+	}
+	runner, err := engine.NewRunner(bio.New(), engine.DefaultConfig(1))
+	if err != nil {
+		t.Fatalf("runner: %v", err)
+	}
+	mgr := dashboard.NewDemoManager(store, runner, logging.Discard())
+	t.Cleanup(func() {
+		_ = mgr.Shutdown(context.Background())
+	})
+	job, err := mgr.Start(dashboard.DemoRequest{
+		Label: "comparison",
+		Steps: []dashboard.DemoStep{
+			{Label: "Healthy", Preset: "baseline", Seed: 1, DurationS: 1, Pace: 0},
+			{Label: "ALS-like", Preset: "stmn2-loss-snph-brake", Seed: 1, DurationS: 1, Pace: 0},
+		},
+	})
+	if err != nil {
+		t.Fatalf("start demo: %v", err)
+	}
+	deadline := time.Now().Add(20 * time.Second)
+	for {
+		st := job.Snapshot()
+		if st.Status == "done" {
+			runs, err := store.List()
+			if err != nil {
+				t.Fatalf("list runs: %v", err)
+			}
+			if len(runs) != 1 {
+				t.Fatalf("saved runs immediately at status=done: got %d want 1", len(runs))
+			}
+			return
+		}
+		if st.Status == "error" || st.Status == "cancelled" {
+			t.Fatalf("unexpected demo status %s: %s", st.Status, st.Error)
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("demo timed out: %+v", st)
+		}
+	}
+}
