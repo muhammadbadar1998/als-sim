@@ -627,3 +627,43 @@ Executed against pre-registration `HYPOTHESES.md` (`v7-H1..v7-H5`, held-out seed
 - **Lin et al., *Neuron* 94(3):595-610 (2017):** Demonstrates stress-induced bulk `SNPH` release driving retrograde clearance of stressed mitochondria independent of Parkin mitophagy; explains why **partial / stress-shedding** `SNPH` (`0.22`) preserves healthy anchoring while clearing jammed damaged organelles.
 - **Klim et al., *Nat. Neurosci.* 22:167-179 (2019); Melamed et al., *Nat. Neurosci.* 22:180-190 (2019); Baughn et al., *Science* 379:1140-1149 (2023):** Establish nuclear TDP-43 loss -> cryptic exon splicing -> `STMN2` depletion and ASO rescue (`QRL-201` Phase 1/2 ANQUR), underscoring early intervention before irreversible NMJ denervation/retraction.
 - **Chronotherapy / Pulsed `SNPH` Gap:** No published ALS study demonstrates that slow periodic square-wave `SNPH` toggling outperforms tuned continuous partial anchoring; our `v7-H5` / `Chase-5` finding honestly falsifies the naive pulsed-chronotherapy advantage in favor of continuous partial retention (or high-frequency approximation) due to transient traffic-jam spikes and Jensen's inequality.
+
+
+## v8 Pre-Registered Confirmatory Campaign: Mitophagy, Asymmetric Fission & 10/10 Rigor (2026-12-18)
+
+Executed against pre-registration `HYPOTHESES.md` (`v8-H1..v8-H3`, held-out seed block `8001+`) using rebuilt deterministic binary `./bin/als-sim` (`v0.4.0`, `dt=0.01 s`, ChaCha8 CRN). All pairwise comparisons report Student `t` 95% CIs, Cohen's `d`, and exact Holm-Bonferroni adjusted `p`-values. Model observations, not validated clinical predictions.
+
+### Pre-Registered Verdicts Summary
+
+| ID | Hypothesis | Pre-Registered Verdict | Primary Observed Outcome |
+|---|---|---|---|
+| `v8-H1` | Point of no return & bridging rescue (`v7-coupled-healthy`, `720 s`, `n=20`) | **Bridging (`B - A`) Strongly Supported; sharp late-vs-early decay Not Observed** | `B_dual022` beats `A_stmn2` at every rescue time (`60..540 s`): `+1.87` (`60 s`) to `+3.05 mM` (`300 s`, `d=+1.43`, `p_holm=2.33e-5`), `+2.87 mM` (`540 s`, `p_holm=2.33e-5`). With active mitophagy keeping tracks recoverable (`0.61-0.72`), `540 - 60 s` is not significant (`A: -0.88, p_holm=0.1005`; `B: +0.12, p_holm=1.0`). |
+| `v8-H2` | Selective vulnerability `FF` vs `S` (`STMN2=0.10`, `600 s`, `n=20`) | **Strongly Supported** | `S` survives `20/20` (`0.0 um` retraction) at all doses. `FF` loses `2-8/20`, clears `2.5x` more mitochondria (`3305-3350` vs `1322-1364`), and retracts monotonically `71.0 um` (`0.02`) -> `164.9 um` (`0.82`). `S - FF = +1.68` (`0.02`, `p_holm=0.0044`) to `+3.31 mM` (`0.82`, `p_holm=5.19e-7`, `d=+0.72..+2.02`). |
+| `v8-H3` | `10/10` calibrated `900 s` homeostasis & `burn_in_s=300 s` Goldilocks invariance | **Part 1 Strongly Supported; Part 2 Refines Peak to Plateau** | Part 1 (`n=15`): **15/15 survive to `900 s`** (senescence cliff eliminated), `Dual - Rel = +4.60` (`120 s`), `+32.99` (`300 s`), `+29.35` (`600 s`, `d=+5.65`, `p_holm=1.26e-11`), `+16.57 mM` (`900 s`, `mh=0.287`, `jam=0.480` vs `0.831`, `p_holm=1.74e-7`). Part 2 (`burn_in_s=300 s`, `n=25`): acute `0.22 vs 0.02` edge flattens into a broad `0.02..0.52` plateau (`39.26-42.52 mM`, `0.22-0.02 = -0.92`, `p_holm=1.0`), while crushing high brake `0.82` (`22.91 mM`, `+18.20 mM`, `d=+2.43`, `p_holm=4.77e-11`). |
+
+### Quantitative Tables (Observed Verbatim)
+
+#### v8-H3 Part 1 (`v7-calibrated-9of9`, `10/10` = `4 anchors + 6 emergent`, `n=15`, seeds `8201..8215`)
+- `t=120s`: Dual `30.09` (`15/15`, `mh=0.748`, `jam=0.174`) vs Rel `25.49` (`15/15`, `mh=0.741`, `jam=0.409`) | `Dual-Rel = +4.60 [+1.61,+7.59]`, `d=+0.85`, `p_holm=0.005268`
+- `t=300s`: Dual `81.59` (`15/15`, `mh=0.579`, `jam=0.276`) vs Rel `48.60` (`15/15`, `mh=0.560`, `jam=0.716`) | `Dual-Rel = +32.99 [+26.62,+39.35]`, `d=+2.87`, `p_holm=7.497e-08`
+- `t=600s`: Dual `60.72` (`15/15`, `mh=0.393`, `jam=0.371`) vs Rel `31.37` (`15/15`, `mh=0.370`, `jam=0.832`) | `Dual-Rel = +29.35 [+26.47,+32.23]`, `d=+5.65`, `p_holm=1.262e-11`
+- `t=900s`: Dual `29.51` (`15/15`, `mh=0.287`, `jam=0.480`) vs Rel `12.93` (`15/15`, `mh=0.268`, `jam=0.831`) | `Dual-Rel = +16.57 [+13.04,+20.11]`, `d=+2.60`, `p_holm=1.736e-07`
+
+#### v8-H3 Part 2 (`burn_in_s=300 s`, `STMN2=0.10`, `+120 s`, `n=25`, seeds `8221..8245`)
+- `SNPH=0.02`: `42.02` (`25/25`, `jam=0.792`, `trk=0.544`) | `0.12`: `39.26` | `0.22`: `41.11` | `0.32`: `42.52` | `0.52`: `41.42` | `0.82`: `22.91` (`jam=0.735`, `trk=0.657`)
+- `0.22 - 0.02`: `-0.92 [-5.01,+3.18]`, `t=-0.46`, `d=-0.09`, `p_holm=1`
+- `0.22 - 0.82`: `+18.20 [+15.11,+21.29]`, `t=+12.16`, `d=+2.43`, `p_holm=4.768e-11`
+
+#### v8-H2 (`FF` vs `S`, `STMN2=0.10`, `600 s`, `n=20`, seeds `8101..8120`)
+- `FF`: `0.02: 3.19(17/20, ret=71.0um, cl=3305)`, `0.22: 2.78(17/20, 83.4um)`, `0.42: 2.65(18/20, 101.0um)`, `0.62: 2.21(12/20, 124.6um)`, `0.82: 2.69(14/20, 164.9um)`.
+- `S`: `0.02: 4.86(20/20, 0.0um, cl=1322)`, `0.22: 5.32(20/20)`, `0.42: 5.59(20/20)`, `0.62: 5.25(20/20)`, `0.82: 5.99(20/20, 0.0um, cl=1364)`.
+- KM (`n=10, 600 s`): `FF 0.82` median `50.8 s` (`8/10`); all `S` cells `10/10` (`median > 600 s`).
+
+#### v8-H1 (`v7-coupled-healthy`, `STMN2` ramp `0.80 -> 0.10`, `720 s`, `n=20`, seeds `8001..8020`)
+- `healthy`: `5.92 (19/20, ret=1.9um, trk=0.724)` | `unrescued`: `4.04 (20/20, ret=3.2um, trk=0.129)`.
+- Paired `B (Dual 0.22) - A (STMN2-only)`: `60s +1.87 (p_holm=0.000885)`, `120s +1.99 (0.000105)`, `180s +2.37 (3.11e-5)`, `240s +2.62 (1.80e-5)`, `300s +3.05 (2.33e-5)`, `420s +1.64 (0.000959)`, `540s +2.87 (2.33e-5)`.
+
+### Numerical Verification & Additional Literature Grounding
+- **`TestTimestepConvergence` (`internal/bio/rigor_test.go`):** `dt=0.005`: `ATP=2.439, stat=0.580, vel=0.568` | `dt=0.010`: `ATP=2.689, stat=0.591, vel=0.575` | `dt=0.020`: `ATP=2.696, stat=0.579, vel=0.558`.
+- **Twig et al., *EMBO J.* 27:433-446 (2008):** Asymmetric fission segregates depolarized mitochondrial halves for autophagic elimination while preserving polarized daughters.
+- **Ashrafi et al., *J. Cell Biol.* 206(5):655-670 (2014); Evans & Holzbaur, *J. Cell Biol.* 219:e201909099 (2020):** Local axonal PINK1/Parkin mitophagy clears damaged mitochondria independently of immediate soma return, directly resolving the v7 `480 s` senescence cliff and `ROS` RIRR runaway.

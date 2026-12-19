@@ -150,6 +150,7 @@ function renderTelemetryReadouts(t) {
   setText($('stat-breaks'), String(t.break_events || 0));
   setText($('stat-activity'), (Number(t.activity_state) || 0).toFixed(2));
   setText($('stat-docked'), String(t.docked_count || 0));
+  setText($('stat-mitophagy'), String(t.mitophagy_cleared || 0));
   setText($('stat-count'), String(t.mito_count || 0));
   setSurvival(t);
   updateBreakdown(t);

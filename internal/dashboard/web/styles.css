@@ -1696,3 +1696,109 @@ kbd {
     flex-wrap: wrap;
   }
 }
+
+/* v8 8-chapter Masterclass additions */
+.academy-steps-8 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.academy-svg-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  padding: 6px;
+}
+
+.academy-causal-svg {
+  width: 100%;
+  min-width: 520px;
+  height: auto;
+  display: block;
+}
+
+.academy-node {
+  cursor: pointer;
+}
+
+.academy-node rect {
+  transition: stroke-width 0.15s ease, opacity 0.15s ease;
+}
+
+.academy-timeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.academy-tl-card {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  font-size: 0.84rem;
+}
+
+.academy-mission-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.academy-mission-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  font-size: 0.86rem;
+}
+
+.academy-flash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.academy-flashcard {
+  min-height: 92px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.84rem;
+}
+
+.academy-flashcard.is-flipped {
+  border-color: var(--accent);
+  background: var(--panel-2);
+}
+
+.academy-toggle-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 8px;
+  font-size: 0.84rem;
+}
+
+@media (max-width: 720px) {
+  .academy-steps-8 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

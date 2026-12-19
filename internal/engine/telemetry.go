@@ -203,6 +203,7 @@ func ObserveState(s *State) Telemetry {
 		Fissioned:          int(s.Obs.Fissioned),
 		MitoCount:          len(s.Cargo.X),
 		Recycled:           int(s.Obs.Recycled),
+		MitophagyCleared:   int(s.Obs.MitophagyCleared),
 		Spawned:            int(s.Obs.Spawned),
 		BreakEvents:        int(s.Obs.BreakEvents),
 		ActivityState:      float64(s.Activity),
@@ -236,6 +237,7 @@ func ObserveState(s *State) Telemetry {
 		{Key: "fissioned", Label: "Fission events", Unit: "count", Value: float64(tel.Fissioned)},
 		{Key: "mito_count", Label: "Mitochondria", Unit: "count", Value: float64(tel.MitoCount)},
 		{Key: "recycled", Label: "Recycled at soma", Unit: "count", Value: float64(tel.Recycled)},
+		{Key: "mitophagy_cleared", Label: "Mitophagy cleared", Unit: "count", Value: float64(tel.MitophagyCleared)},
 	}
 	return tel
 }

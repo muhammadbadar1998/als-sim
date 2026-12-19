@@ -121,6 +121,11 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 				s.Cargo.Health[i] = health
 			}
 		}
+		if p.MitophagyRate > 0 && health < float32(p.RecycleThreshold) && rng.Float64() < p.MitophagyRate*dt {
+			s.RemoveCargo(i)
+			s.Obs.MitophagyCleared++
+			continue
+		}
 
 		// Per-cargo SNPH level: damaged mitochondria shed SNPH under healthy
 		// stress-response kinetics, while high SNPHAnchor (ALS lock-in) suppresses shedding.
@@ -530,7 +535,30 @@ func (m *Module) stepFissionFusion(s *engine.State, rng *engine.RNG, dt float64)
 			half := size / 2
 			s.Cargo.Size[i] = half
 			child := health + float32(p.FusionRescue)
-			if child > 1 {
+			if p.FissionAsymmetry > 0 {
+				asym := float32(p.FissionAsymmetry)
+				parentH := health + asym
+				if parentH > 1 {
+					parentH = 1
+				}
+				child = health - asym
+				if child < 0 {
+					child = 0
+				}
+				// Conserve mean health across parent and daughter when clamped.
+				if parentH+child > 2*health {
+					child = 2*health - parentH
+					if child < 0 {
+						child = 0
+					}
+				} else if parentH+child < 2*health {
+					parentH = 2*health - child
+					if parentH > 1 {
+						parentH = 1
+					}
+				}
+				s.Cargo.Health[i] = parentH
+			} else if child > 1 {
 				child = 1
 			}
 			s.AddCargo(engine.Cargo{

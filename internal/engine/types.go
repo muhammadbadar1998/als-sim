@@ -105,6 +105,7 @@ type Observables struct {
 	Fused              int32   `json:"fused"`
 	Fissioned          int32   `json:"fissioned"`
 	Recycled           int32   `json:"recycled"`
+	MitophagyCleared   int32   `json:"mitophagy_cleared"`
 	Spawned            int32   `json:"spawned"`
 	BreakEvents        int32   `json:"break_events"`
 	ActivityState      float32 `json:"activity_state"`
@@ -188,6 +189,7 @@ type Telemetry struct {
 	Fissioned          int      `json:"fissioned"`
 	MitoCount          int      `json:"mito_count"`
 	Recycled           int      `json:"recycled"`
+	MitophagyCleared   int      `json:"mitophagy_cleared"`
 	Spawned            int      `json:"spawned"`
 	BreakEvents        int      `json:"break_events"`
 	ActivityState      float64  `json:"activity_state"`

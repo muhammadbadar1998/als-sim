@@ -21,12 +21,16 @@ type ScorecardRow struct {
 // CalibrationScorecard summarizes how the active parameters perform against
 // every target in bio.ValidationTargets().
 type CalibrationScorecard struct {
-	Seeds      int            `json:"seeds"`
-	DurationS  float64        `json:"duration_s"`
-	Passed     int            `json:"passed"`
-	Deviations int            `json:"deviations"`
-	Total      int            `json:"total"`
-	Rows       []ScorecardRow `json:"rows"`
+	Seeds          int            `json:"seeds"`
+	DurationS      float64        `json:"duration_s"`
+	Passed         int            `json:"passed"`
+	Deviations     int            `json:"deviations"`
+	Total          int            `json:"total"`
+	AnchorsPassed  int            `json:"anchors_passed"`
+	AnchorsTotal   int            `json:"anchors_total"`
+	EmergentPassed int            `json:"emergent_passed"`
+	EmergentTotal  int            `json:"emergent_total"`
+	Rows           []ScorecardRow `json:"rows"`
 }
 
 // EvaluateValidationTargets runs deterministic benchmarks for the supplied
@@ -62,6 +66,11 @@ func EvaluateValidationTargets(params engine.Params, seeds int, durationS float6
 	snphLowParams[bio.KeySNPHAnchor] = 0.05
 	motileSnphLow, _, _ := measureTransportPhenotypes(snphLowParams, seeds, durationS)
 	recovRatio := measureSTMN2RecoveryRatio(merged, math.Max(durationS, 60))
+	homeoDur := 300.0
+	if durationS < 20 {
+		homeoDur = math.Max(durationS, 120)
+	}
+	homeoHealth := measureHealthyHomeostasis(merged, homeoDur)
 
 	card := CalibrationScorecard{
 		Seeds:     seeds,
@@ -100,6 +109,15 @@ func EvaluateValidationTargets(params engine.Params, seeds int, durationS float6
 				row.Status = "deviation"
 				row.Note = fmt.Sprintf("recovery ratio %.2fx below 1.20 directional margin", recovRatio)
 			}
+		case "healthy_homeostasis_300s":
+			row.Observed = homeoHealth
+			if homeoHealth >= t.Min && homeoHealth <= t.Max {
+				row.Status = "pass"
+				row.Note = fmt.Sprintf("surviving %.0f s homeostasis mean mito health %.3f", homeoDur, homeoHealth)
+			} else {
+				row.Status = "deviation"
+				row.Note = fmt.Sprintf("failed %.0f s homeostasis (value %.3f < %.2f)", homeoDur, homeoHealth, t.Min)
+			}
 		default:
 			row.HasObserved = false
 			row.Status = "info"
@@ -119,6 +137,17 @@ func EvaluateValidationTargets(params engine.Params, seeds int, durationS float6
 				}
 			} else {
 				row.Status = "info"
+			}
+		}
+		if t.TargetKind == "anchor" {
+			card.AnchorsTotal++
+			if row.Status == "pass" {
+				card.AnchorsPassed++
+			}
+		} else {
+			card.EmergentTotal++
+			if row.Status == "pass" {
+				card.EmergentPassed++
 			}
 		}
 		if row.Status == "pass" {
@@ -206,4 +235,29 @@ func measureSTMN2RecoveryRatio(base engine.Params, durationS float64) float64 {
 	remLow := runArm(0.10)
 	remHigh := runArm(0.80)
 	return remLow / math.Max(0.01, remHigh)
+}
+
+func measureHealthyHomeostasis(base engine.Params, durationS float64) float64 {
+	m := bio.New()
+	if err := m.SetParams(base); err != nil {
+		return 0
+	}
+	rng := engine.NewRNG(91)
+	st := m.NewState()
+	st.Seed = 91
+	m.Init(st, rng)
+	ticks := int(math.Round(durationS / 0.01))
+	if ticks < 1 {
+		ticks = 1
+	}
+	for i := 0; i < ticks; i++ {
+		m.Step(st, rng, 0.01)
+		st.Time += 0.01
+		st.Step++
+	}
+	tel := m.Observe(st)
+	if tel.DistalATP < base[bio.KeyNMJThreshold] || tel.NMJHealth < 0.50 {
+		return 0
+	}
+	return tel.MeanMitoHealth
 }

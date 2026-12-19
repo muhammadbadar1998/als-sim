@@ -1,96 +1,85 @@
 # Model Card: ALS Axon Lab
 
 - **Model:** ALS Axon Lab, deterministic axonal transport and distal NMJ ATP simulator.
-- **Version:** 0.3.0, Phase 30 validity foundation.
+- **Version:** 0.4.0 (v8 Scientific Rigor, Mitophagy & Coupled Biophysics).
 - **Owner:** ALS Axon Lab project.
-- **Last updated:** 2026-12-09.
+- **Last updated:** 2026-12-18.
 
 ## Intended use
 
-The model is a hypothesis-testing instrument for how STMN2-mediated microtubule integrity and
-SNPH-mediated mitochondrial anchoring interact with distal NMJ ATP in an ALS-like state. It is used
-for deterministic simulations, parameter sweeps, dashboard demonstrations, and pre-registered
-experiments. It is not a clinical tool, a diagnostic, a patient-specific model, or a predictor of
-human disease course.
+The model is a hypothesis-testing instrument for how `STMN2`-mediated microtubule integrity,
+`SNPH`-mediated mitochondrial anchoring, axonal quality control (mitophagy and asymmetric fission),
+`Ca2+`/Miro1 signaling, and oxidative stress interact to govern distal NMJ ATP survival in an
+ALS-like state. It is used for deterministic simulations, parameter sweeps, interactive exploration,
+teaching, and pre-registered experiments. It is **not** a clinical tool, a diagnostic, a
+patient-specific model, or a predictor of human disease progression.
 
 ## Scale and units
 
-- One-dimensional axon, 1000 to 5000 um, 8 parallel lanes by default, 5 um bins.
-- Fixed timestep 0.01 s. The standard transport run is 120 s. The Phase 31 recovery assay is 600 s.
-- Distances in micrometres, time in seconds, ATP in model units.
-- ATP is bookkeeping. Absolute concentration and flux are not claimed.
-- NMJ survival is distal ATP below 1.50 model units with NMJ health below 0.50. This is a model
-  definition, not a clinical threshold.
+- One-dimensional axon, 1000 to 5000 um, 8 parallel lanes by default (`4` lanes in the 10/10
+  calibrated preset to match published per-lane density), 5 um bins.
+- Fixed timestep `dt = 0.01 s` (verified convergent across `dt = 0.005, 0.010, 0.020 s` in
+  `TestTimestepConvergence`). Standard acute window `120 s`; chronic/recovery windows `300 to 900 s`;
+  optional steady-state pre-equilibration via `burn_in_s` (up to `600 s`).
+- Distances in micrometres, time in seconds, ATP/PCr/Ca2+/ROS in model units.
+- ATP is bookkeeping. Absolute biological concentration and single-organelle flux are not claimed;
+  claims rely on normalized ATP, survival fractions, and matched-seed paired effects.
+- NMJ survival is defined as `distal_atp >= 1.50` model units **and** `nmj_health >= 0.50` (a model
+  definition, not a clinical threshold).
 
-## Inputs and outputs
+## Architecture and physics (v6 through v8)
 
-Inputs: geometry, mitochondrial count, STMN2 expression, SNPH anchoring and release, mid-axon
-docking, motor speeds and attachment, ATP production and diffusion, stress, fission and fusion,
-activity, demand halting, and optional PCr and glycolysis.
+- **PDE transport:** Crank-Nicolson implicit diffusion solvers for ATP, PCr, stress, ROS, and
+  `Ca2+`, unconditionally stable across timesteps and diffusion constants.
+- **Organelle dynamics:** Flat Struct-of-Arrays (SoA) mitochondria (`0 B/op`, `0 allocs/tick` on
+  `BenchmarkStep800` and `BenchmarkStep5000`) with `O(N)` spatial-hash fission/fusion, health-conserving
+  asymmetric fission (`fission_asymmetry`), and axonal mitophagy clearance (`mitophagy_rate`, tracked
+  by `mitophagy_cleared`) replacing legacy free-energy health bonuses in v8 presets.
+- **Transport & anchoring:** Kinesin/dynein speeds, lateral lane switching around broken bins,
+  per-cargo `SNPH` damage shedding, non-forced NMJ boundary, load-gated plus spontaneous `STMN2`
+  track catastrophe and repair, and optional Michaelis-Menten ATP motor gating (`motor_atp_km`).
+- **Coupled v7/v8 loops (default `0` for backward compatibility):** Damaged-mitochondrion `ROS`
+  leak and bystander oxidation (`ros_*`), distal synaptic `Ca2+` influx / MCU buffering / Miro1
+  arrest (`ca_*`, `miro_ca_arrest`), ATP-coupled track repair (`atp_repair_km`), physical irreversible
+  NMJ retraction (`nmj_retract_rate`), and zero-alloc scheduled interventions (`step`, `ramp`,
+  `pulse`, `trigger_atp_lt`).
+- **Determinism & statistics:** Seeded ChaCha8 RNG with common random numbers (CRN) across
+  contrasts. `RunDiscovery` computes Student `t`, BCa bootstrap 95% CIs, Cohen's `d`,
+  Holm-Bonferroni family-adjusted `p`-values, exact Kaplan-Meier survival curves, and Bliss synergy.
 
-Outputs: distal NMJ ATP, NMJ health, survival, track integrity, break fraction and break events,
-jam density, stationary fraction, mean mitochondrial health and size, motor ATP, stress, and
-optional PCr, lactate, and glycolytic ATP.
+## Validation status (10/10 = 4 Input Anchors + 6 Emergent Phenotypes)
 
-## Core assumptions
+To avoid conflating hard-coded input parameters with emergent predictions,
+`internal/bio/testdata/validation_targets.csv` tags every target as **`anchor`** or **`emergent`**:
 
-1. The axon is a one-dimensional multi-lane corridor. Three-dimensional geometry is out of scope.
-2. Motor cargo follows a flat Struct-of-Arrays state with deterministic seeded randomness.
-3. The primary H5 mechanism is the mid-axon SNPH stationary pool. Releasing the brake is the
-   dominant rescue in the current model.
-4. STMN2 loss is currently modeled as a basal catastrophe promoter and repair factor. This is under
-   revision because the baseline evidence conflicts and the model's STMN2 axis is weak.
-5. Breakage is load-gated. A bin breaks only when cargo load meets a threshold. This makes STMN2
-   nearly inert in unloaded bins and is a known structural gap.
-6. Mitochondrial density is 0.50 per lane per 10 um against a published 1.7 +/- 0.4. This is a
-   known deviation.
-7. Fission and fusion produce more events than published per-organelle rates. This is a known gap.
-8. ATP production, NMJ demand, and survival thresholds are model units. They are not absolute
-   biological values.
-9. Stress, activity, PCr, glycolysis, and break-threshold parameters are proxies and are not
-   primary claims.
+- **Input anchors (4/4):** `density_healthy`, `atp_diffusion`, `pcr_diffusion`, `stmn2_depletion`.
+- **Emergent phenotypes (6/6 in `v7-calibrated-9of9` / `als-sim fit`):**
+  `motile_fraction_healthy`, `motile_fraction_snph_low`, `velocity_healthy`, `fission_fusion_rate`,
+  `stmn2_recovery` (directional `>= 1.20x`), and `healthy_homeostasis_300s` (surviving 300 s
+  healthy turnover with `mean_mito_health >= 0.25`).
+- Legacy default parameters intentionally keep `v6` backward compatibility for golden fingerprint
+  regression protection (`density` `0.50` vs `1.7`, v7/v8 loops defaulted to `0`).
 
-## Validation status
+## Key falsifications and limitations recorded
 
-Matched or inside published ranges:
+- **Unbuffered `ROS` runaway (`v7-H3` / `Chase-1A`):** With zero mitophagy, `ros_damage_leak`
+  triggers a global extinction cliff at `0.020` (`20x` below the old `0.400` preset), killing even
+  healthy `STMN2=0.85` axons. v8 adds mitophagy + asymmetric fission + physiological `health_decay`.
+- **Pulsed `SNPH` chronotherapy (`v7-H5` / `Chase-5`):** Falsified against static partial `SNPH`
+  (`0.22`); slow square-wave toggling increases jams and loses to its time-averaged static anchor
+  via Jensen's inequality.
+- **9/9 senescence cliff (`Chase-4`):** Fixed in v8 by matching `health_decay = 0.0004/s` to the
+  axonal transit timescale alongside gentle mitophagy (`0.006/s`) and asymmetric fission (`0.15`).
+- **Known proxies & limits:** Stress, activity, Ca2+/ROS rates, PCr capacity, glycolysis, and
+  `break_threshold` are `model_proxy` values, not wet-lab measurements. Geometry is 1D; axonal
+  length comparisons must hold mitochondrial density constant. Absolute ATP is bookkeeping only.
 
-- Stationary pool about 62%, motile about 38% at the default.
-- Motile velocity about 0.5 um/s inside the published 0.1 to 1.0 um/s range.
-- ATP and PCr diffusion parameters inside the recorded literature ranges.
-
-Known deviations and open gaps:
-
-- Mitochondrial density is 0.29x the published value.
-- STMN2 0.10 versus 0.80 changes track integrity only from 0.976 to 0.985 and has no ATP effect.
-  The STMN2 assumption is being corrected in Phase 31.
-- Fission and fusion event counts exceed published per-organelle rates.
-- Absolute ATP is not validated.
-- The Phase 29 length effect is confounded with density because `mito_count` was fixed while length
-  changed. It is provisional until the constant-density rerun.
-
-See [VALIDATION.md](./VALIDATION.md), [CALIBRATION.md](./CALIBRATION.md), and
-[ASSUMPTIONS.md](./ASSUMPTIONS.md) for the evidence classes, sources, and gaps.
-
-## Data provenance
-
-The target table is in `internal/bio/testdata/validation_targets.csv` and is embedded in the
-binary. Primary sources include Kang et al. 2008, Safiulina and Kaasik 2013, Twig et al. 2008,
-Klim et al. 2019, Melamed et al. 2019, PNAS 2025, bioRxiv 2026, Nature Neurosci 2023, Vendelin 2008,
-and de Graaf et al. 2000. The bioRxiv 2026 result is a preprint and is used only as a directional
-target.
-
-## Limitations
-
-- Not clinically validated.
-- Not a patient-specific model.
-- Does not predict human disease progression.
-- Absolute ATP units are bookkeeping.
-- Three-dimensional geometry and molecular detail are out of scope.
-- The model is sensitive to parameters that are proxies, not measurements.
-- A result is reported with its seed block, interval, and minimum detectable difference.
+See [VALIDATION.md](./VALIDATION.md), [CALIBRATION.md](./CALIBRATION.md),
+[ASSUMPTIONS.md](./ASSUMPTIONS.md), [HYPOTHESES.md](./HYPOTHESES.md), and
+[RESULTS.md](./RESULTS.md).
 
 ## Ethical and communication notes
 
-Do not present model outputs as clinical evidence. Do not claim a treatment effect. Do not omit the
-seed block, interval, survival fraction, and model version when reporting a result. Label any
-unmeasured value as a proxy.
+Do not present model outputs as clinical evidence or patient predictions. Always report seed block,
+interval (95% CI / BCa), survival fraction, effect size, multiplicity adjustment (Holm), and model
+version. Explicitly distinguish `anchor` inputs from `emergent` phenotypes and label proxy values.

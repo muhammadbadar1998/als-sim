@@ -688,3 +688,14 @@ Branch: `feat/v7-complete-biophysics-microscope-discovery` (branched from merged
 - [x] Stage 3 (Phase 4): Discovery Workbench (`internal/sim/discovery.go`, `internal/dashboard/discovery.go`, `discovery.js`) with 1D/2D sweeps, Kaplan-Meier survival, Bliss synergy, longitudinal checkpoints, regime detection, CSV/Markdown export, plus headless CLI (`als-sim fit`, `als-sim discover`, `als-sim run -override -schedule-json`).
 - [x] Stage 4: Pre-registered `v7-H1..v7-H5` in `HYPOTHESES.md`, executed full deterministic campaign + `Chase-1..Chase-5` mechanistic follow-ups (~3,400+ trajectories), validated against primary peer-reviewed literature, appended verbatim to `RESULTS.md`.
 - [x] Stage 5: Live-connected **Zero-to-Hero Academy** (`academy.js`, `Learn` button, 5 modules, animated mini-axon + kymograph sandbox, 5 one-click Live Lab launches, 10-question quiz, 18-term searchable glossary, `academy.js` registered in `TestEmbeddedStaticModules`) plus standalone interactive HTML learning artifact.
+
+
+## v8 Scientific Rigor, Mitophagy & 8-Chapter Masterclass (2026-12-18)
+
+Branch: `feat/v8-scientific-rigor-mitophagy-masterclass` (from merged PR #43 `origin/main` `f49df74`).
+
+- [x] Track A1: Added `mitophagy_rate` + `fission_asymmetry` (default `0`, `EvidenceReferenceInformed`) + `MitophagyCleared` telemetry (`0 allocs/tick` preserved in `TestStepZeroAllocsV8`), Tier 1 mutation proof confirmed (`expected mitophagy_cleared > 0, got 0`), `TestTimestepConvergence` passing across `dt = 0.005 / 0.010 / 0.020 s`.
+- [x] Track A2: Split `validation_targets.csv` into **4 Input Anchors + 6 Emergent Phenotypes (10/10)** with new `healthy_homeostasis_300s` target; `v7-calibrated-9of9` and `als-sim fit` pass `10/10` (`4/4 anchors + 6/6 emergent`); Option A turnover alignment (`health_decay=0.0004/s`, `mitophagy_rate=0.006/0.015/s`, `fission_asymmetry=0.15`) eliminates the `480 s` senescence cliff and separates healthy (`5.89 mM, 0 um ret`) from ALS (`1.28 mM, 19.8 um ret`).
+- [x] Track A3: Upgraded `RunDiscovery` with Holm-Bonferroni adjusted pairwise contrasts, Student `t`, BCa bootstrap 95% CIs, and Cohen's `d` (rendered in `discovery.js` and Markdown export).
+- [x] Track A4: Pre-registered and executed `v8-H1..v8-H3` (`8001+`) verbatim in `RESULTS.md`; refreshed `MODEL_CARD.md` (`v0.4.0`) and `ASSUMPTIONS.md`.
+- [x] Track B: Upgraded live dashboard Academy (`academy.js`) to 8 chapters (clickable 8-node causal loop SVG, v1-v8 timeline, mitophagy sandbox toggle, 5 Predict-then-Launch missions, 12 flashcards, 16-question exam, 28-term glossary) and created standalone `als_complete_masterclass.html`.

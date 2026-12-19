@@ -103,7 +103,7 @@ export function renderValidationTargets() {
     setStatus('validation-targets-state', 'Validation targets unavailable: ' + state.validationTargetsError, 'error');
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 7;
+    td.colSpan = 8;
     td.className = 'hint';
     td.textContent = 'Validation targets unavailable.';
     tr.appendChild(td);
@@ -114,7 +114,7 @@ export function renderValidationTargets() {
     setStatus('validation-targets-state', 'Loading validation targets', null);
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 7;
+    td.colSpan = 8;
     td.className = 'hint';
     td.textContent = 'No validation targets loaded.';
     tr.appendChild(td);
@@ -125,10 +125,12 @@ export function renderValidationTargets() {
   const byID = state.scorecardByID || {};
   for (const t of state.validationTargets) {
     const tr = document.createElement('tr');
-    for (const value of [t.phenotype, t.condition, validationTargetText(t), t.unit, t.evidence_class, t.source]) {
+    const kind = t.target_kind || 'emergent';
+    for (const value of [t.phenotype, kind, t.condition, validationTargetText(t), t.unit, t.evidence_class, t.source]) {
       const td = document.createElement('td');
       td.textContent = value || '-';
       if (value === t.source) td.className = 'hint';
+      if (value === kind) td.className = kind === 'anchor' ? 'mono hint' : 'mono verdict-ok';
       tr.appendChild(td);
     }
     const sc = byID[t.id];
@@ -174,14 +176,14 @@ export async function runScorecard() {
     }
     state.scorecardByID = byID;
     renderValidationTargets();
-    setStatus('validation-targets-state', 'Scorecard: ' + card.passed + '/' + card.total + ' passed, ' + card.deviations + ' deviations (' + card.seeds + ' seeds, ' + card.duration_s + ' s).', card.deviations === 0 ? 'ok' : null);
+    setStatus('validation-targets-state', 'Scorecard: ' + card.passed + '/' + card.total + ' passed (' + (card.anchors_passed || 0) + '/' + (card.anchors_total || 0) + ' anchors, ' + (card.emergent_passed || 0) + '/' + (card.emergent_total || 0) + ' emergent), ' + card.deviations + ' deviations (' + card.seeds + ' seeds, ' + card.duration_s + ' s).', card.deviations === 0 ? 'ok' : null);
   } catch (err) {
     setStatus('validation-targets-state', 'Scorecard failed: ' + (err.message || err), 'error');
   }
 }
 
 export async function runAutoCalibrate(apply) {
-  setStatus('validation-targets-state', apply ? 'Applying auto-calibrated 9/9 parameters...' : 'Fitting parameters to 9/9 published targets...', null);
+  setStatus('validation-targets-state', apply ? 'Applying auto-calibrated 10/10 parameters...' : 'Fitting parameters to 10/10 targets (4 anchors + 6 emergent)...', null);
   try {
     const res = await fetch('/api/validation/fit', {
       method: 'POST',
@@ -202,7 +204,8 @@ export async function runAutoCalibrate(apply) {
     renderValidationTargets();
     setStatus('validation-targets-state',
       'Auto-calibrate: ' + fit.before.passed + '/' + fit.before.total + ' -> ' +
-      fit.after.passed + '/' + fit.after.total + ' passed (loss ' + fix(fit.loss_before, 2) +
+      fit.after.passed + '/' + fit.after.total + ' passed (' + (fit.after.anchors_passed || 0) + '/' + (fit.after.anchors_total || 0) + ' anchors, ' +
+      (fit.after.emergent_passed || 0) + '/' + (fit.after.emergent_total || 0) + ' emergent, loss ' + fix(fit.loss_before, 2) +
       ' -> ' + fix(fit.loss_after, 2) + (apply ? ', applied to live runner' : '') + ').',
       fit.after.deviations === 0 ? 'ok' : null);
   } catch (err) {

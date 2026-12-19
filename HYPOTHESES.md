@@ -400,3 +400,22 @@ Pre-registered BEFORE executing any v7 discovery runs. All tests use determinist
   - *Design:* Under `STMN2=0.10`, `duration=600 s`, `n=30`, seeds `7401..7430`, compare `pulse_duty` `{0.20, 0.35, 0.50, 0.65}` (period `60 s`, `ON: snph_anchor=0.05, snph_release=0.80`, `OFF: snph_anchor=0.62, snph_release=0.15`) against static `SNPH=0.02`, `0.22`, and `0.62` (also testing period `120 s` at duty `0.35`).
   - *Primary readout:* Final `distal_atp`, `true_jam_fraction`, `track_integrity`, `survival_fraction`.
   - *Support rule:* Pulsed chronotherapy beats static `SNPH=0.02` or static `SNPH=0.22` with paired `t >= 2.0` (`p < 0.05`). If static `0.22` matches or outperforms pulsing, report pulsing as null/inferior honestly.
+
+
+## v8 Pre-Registered Confirmatory Campaign (2026-12-18)
+
+Pre-registered BEFORE executing any v8 runs. Tests the upgraded v8 coupled model with axonal mitophagy (`mitophagy_rate=0.05`), health-conserving asymmetric fission (`fission_asymmetry=0.15`), physiological sub-critical ROS leak (`0.025`), and density-matched soma supply (`spawn_rate`). Held-out seed block `8001+`. All pairwise comparisons report paired 95% CIs, BCa bootstrap CIs, Cohen's `d`, and Holm-Bonferroni adjusted `p`-values.
+
+- **v8-H1 (True Point of No Return & Bridging Rescue under Healthy-Surviving Coupled Biophysics):**
+  - *Design:* `v7-coupled-healthy` (`ros_damage_leak=0.025, mitophagy_rate=0.05, fission_asymmetry=0.15, spawn_rate=4.0`), `STMN2` ramp `0.80 -> 0.10` (`0..300 s`), `duration=720 s`, `n=20`, seeds `8001..8020`. Sweep `intervention_time` `{60, 120, 180, 240, 300, 420, 540 s}` for Arm A (`STMN2 -> 0.80` alone) vs Arm B (`STMN2 -> 0.80 + SNPH -> 0.22`), alongside healthy control (`no ramp`) and unrescued control (`ramp only`).
+  - *Support rule:* Late rescue (`>= 300 s`) trails early rescue (`60 s`) on distal ATP/retraction, and/or Arm B outperforms Arm A across matched seeds (`p_adj_holm < 0.05`, 95% CI excludes zero).
+
+- **v8-H2 (Selective Vulnerability: `FF` vs `S` with Mitophagy & Physiological ROS):**
+  - *Design:* `v7-ff-motor-neuron` vs `v7-slow-motor-neuron` (`mitophagy_rate=0.05, fission_asymmetry=0.15, ros_damage_leak=0.025`, density-matched `spawn_rate`), `STMN2=0.10`, sweep `snph_coupled` `{0.02, 0.22, 0.42, 0.62, 0.82}` (`duration=600 s`, `n=20`, seeds `8101..8120`) plus `als-sim discover` KM median survival.
+  - *Support rule:* `S` outperforms `FF` on survival/ATP/retraction across matched `SNPH` (`p_adj_holm < 0.05`), and test whether optimal `SNPH` differs by subtype.
+
+- **v8-H3 (10/10 Calibrated `900 s` Homeostasis & Post-Burn-In Goldilocks Invariance):**
+  - *Design:* Under `v7-calibrated-9of9` (`10/10`: `4/4 anchors + 6/6 emergent` with `mitophagy_rate=0.05, fission_asymmetry=0.15, spawn_rate=6.0`):
+    1. Chronic `900 s` checkpoints `{120, 300, 600, 900 s}` (`n=15`, seeds `8201..8215`): `Dual rescue` vs `SNPH release` (verifying elimination of the v7 senescence cliff!).
+    2. Equilibrated `burn_in_s=300 s` Goldilocks curve (`STMN2=0.10`, `snph_coupled` `{0.02, 0.12, 0.22, 0.32, 0.52, 0.82}`, `120 s` post-burn-in, `n=25`, seeds `8221..8245`).
+  - *Support rule:* `Dual rescue` stays alive (`>= 12/15`, `mean_mito_health >= 0.25`) through `900 s`; post-burn-in `0.22` exceeds `0.82` and matches or exceeds `0.02`.

@@ -27,18 +27,19 @@ type ValidationTarget struct {
 	Source        string  `json:"source"`
 	DOI           string  `json:"doi,omitempty"`
 	EvidenceClass string  `json:"evidence_class"`
+	TargetKind    string  `json:"target_kind"`
 	Notes         string  `json:"notes,omitempty"`
 }
 
 // ValidationTargets parses the embedded model-versus-published target table.
 func ValidationTargets() ([]ValidationTarget, error) {
 	reader := csv.NewReader(strings.NewReader(validationTargetsCSV))
-	reader.FieldsPerRecord = 12
+	reader.FieldsPerRecord = 13
 	header, err := reader.Read()
 	if err != nil {
 		return nil, fmt.Errorf("validation target header: %w", err)
 	}
-	if len(header) != 12 {
+	if len(header) != 13 {
 		return nil, fmt.Errorf("validation target header has %d columns", len(header))
 	}
 	var out []ValidationTarget
@@ -59,7 +60,8 @@ func ValidationTargets() ([]ValidationTarget, error) {
 			Source:        row[8],
 			DOI:           row[9],
 			EvidenceClass: row[10],
-			Notes:         row[11],
+			TargetKind:    row[11],
+			Notes:         row[12],
 		}
 		if strings.TrimSpace(row[4]) != "" {
 			t.Value, err = strconv.ParseFloat(row[4], 64)
