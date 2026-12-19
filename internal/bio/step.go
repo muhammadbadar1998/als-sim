@@ -218,7 +218,7 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 					continue
 				}
 				s.Fields.ATP[bin] -= cost
-				s.Obs.MotorATP += cost
+				s.Obs.MotorATP += float64(cost)
 			}
 
 			if s.Cargo.Timer[i] > 0 {

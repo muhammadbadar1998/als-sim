@@ -217,8 +217,8 @@ func (r *Runner) SetSpeed(s float64) {
 	if s < 0.1 {
 		s = 0.1
 	}
-	if s > 16 {
-		s = 16
+	if s > 64 {
+		s = 64
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()

@@ -2,7 +2,7 @@
   {
     "config": "baseline",
     "seed": 1,
-    "signature": "5db0e064843fba1c273aa4523ba7d81eb5dd8e00459d8990fd45afab58152f7f",
+    "signature": "429e908f6ba2e154bb6fe51c4dba14d5fa9c2d11fa93588a069e262ef50dc698",
     "telemetry": {
       "time": 120.00000000002449,
       "step": 12000,
@@ -14,8 +14,11 @@
       "jam_density": 0.6000000238418579,
       "true_jam_fraction": 0.28664495114006516,
       "stationary_fraction": 0.5396113602391629,
+      "motile_fraction": 0.3213751868460389,
+      "detached_fraction": 0.005979073243647235,
+      "demand_fraction": 0.0014947683109118087,
       "mean_mito_health": 0.6219307780265808,
-      "motor_atp": 592.8890380859375,
+      "motor_atp": 585.8451852003054,
       "attached_fraction": 0.45440956950187683,
       "mean_stress": 0.09015887975692749,
       "mean_size": 1.4110612869262695,
@@ -107,7 +110,7 @@
           "key": "motor_atp",
           "label": "Motor ATP use",
           "unit": "ATP",
-          "value": 592.8890380859375
+          "value": 585.8451852003054
         },
         {
           "key": "motor_attach",
@@ -175,7 +178,7 @@
   {
     "config": "baseline",
     "seed": 2,
-    "signature": "63744eaec6c544d14fdf0b4e46aa284bd40eb4ca388fb1f5ffcb0c428fb648a9",
+    "signature": "7ab938066864e378c980e9de793d63d99b4ec32dd6c63e6ee29754255d787fcf",
     "telemetry": {
       "time": 120.00000000002449,
       "step": 12000,
@@ -187,8 +190,11 @@
       "jam_density": 0.6150000095367432,
       "true_jam_fraction": 0.3236363636363636,
       "stationary_fraction": 0.5792682926829268,
+      "motile_fraction": 0.2804878048780488,
+      "detached_fraction": 0.003048780487804878,
+      "demand_fraction": 0.001524390243902439,
       "mean_mito_health": 0.6296569108963013,
-      "motor_atp": 601.9075317382812,
+      "motor_atp": 595.6957849514583,
       "attached_fraction": 0.4176829159259796,
       "mean_stress": 0.08982899785041809,
       "mean_size": 1.414634108543396,
@@ -280,7 +286,7 @@
           "key": "motor_atp",
           "label": "Motor ATP use",
           "unit": "ATP",
-          "value": 601.9075317382812
+          "value": 595.6957849514583
         },
         {
           "key": "motor_attach",
@@ -348,7 +354,7 @@
   {
     "config": "als",
     "seed": 1,
-    "signature": "e1b1ae1b7539563eec6d1a7d4db3670cdb238f97a31dc30075caa8f6b599778e",
+    "signature": "a3203754a73646e1a7db3a4b404aa38dcbc96ab5af8f60300d2317b713135be4",
     "telemetry": {
       "time": 120.00000000002449,
       "step": 12000,
@@ -360,8 +366,11 @@
       "jam_density": 0.7875000238418579,
       "true_jam_fraction": 0.6172839506172839,
       "stationary_fraction": 0.8912751677852349,
+      "motile_fraction": 0.038926174496644296,
+      "detached_fraction": 0.0026845637583892616,
+      "demand_fraction": 0,
       "mean_mito_health": 0.6021341681480408,
-      "motor_atp": 110.77290344238281,
+      "motor_atp": 111.39359718596097,
       "attached_fraction": 0.10604026913642883,
       "mean_stress": 0.08872422575950623,
       "mean_size": 1.2872483730316162,
@@ -453,7 +462,7 @@
           "key": "motor_atp",
           "label": "Motor ATP use",
           "unit": "ATP",
-          "value": 110.77290344238281
+          "value": 111.39359718596097
         },
         {
           "key": "motor_attach",
@@ -521,7 +530,7 @@
   {
     "config": "als",
     "seed": 2,
-    "signature": "fa7e002071d675cc1824fd99ea9aa47c30c399c6a24ab3824f4e3bdfc01dd377",
+    "signature": "70f6a73a3fadd5fbe7566a44a8d6ef4076c3f73ac5ce844e4bf1a15e46ab6779",
     "telemetry": {
       "time": 120.00000000002449,
       "step": 12000,
@@ -533,8 +542,11 @@
       "jam_density": 0.762499988079071,
       "true_jam_fraction": 0.6352941176470588,
       "stationary_fraction": 0.8799435028248588,
+      "motile_fraction": 0.03954802259887006,
+      "detached_fraction": 0.00423728813559322,
+      "demand_fraction": 0,
       "mean_mito_health": 0.6039589643478394,
-      "motor_atp": 109.1810302734375,
+      "motor_atp": 109.78859722650668,
       "attached_fraction": 0.11581920832395554,
       "mean_stress": 0.08805547654628754,
       "mean_size": 1.340395450592041,
@@ -626,7 +638,7 @@
           "key": "motor_atp",
           "label": "Motor ATP use",
           "unit": "ATP",
-          "value": 109.1810302734375
+          "value": 109.78859722650668
         },
         {
           "key": "motor_attach",
@@ -694,7 +706,7 @@
   {
     "config": "release",
     "seed": 1,
-    "signature": "66bfc9888716f1fd40257d27b425a2f809e55cd25ef062cc18dd7e8edbfdad69",
+    "signature": "f363e30a6d89d2414720d5a50604317684851f969fd35d008dffda555ff2def8",
     "telemetry": {
       "time": 120.00000000002449,
       "step": 12000,
@@ -706,8 +718,11 @@
       "jam_density": 0.02500000037252903,
       "true_jam_fraction": 0.21578947368421053,
       "stationary_fraction": 0.017123287671232876,
+      "motile_fraction": 0.7602739726027398,
+      "detached_fraction": 0.005136986301369863,
+      "demand_fraction": 0.00684931506849315,
       "mean_mito_health": 0.6569889783859253,
-      "motor_atp": 1362.3839111328125,
+      "motor_atp": 1333.9373663019069,
       "attached_fraction": 0.9777397513389587,
       "mean_stress": 0.08948735147714615,
       "mean_size": 1.511986255645752,
@@ -799,7 +814,7 @@
           "key": "motor_atp",
           "label": "Motor ATP use",
           "unit": "ATP",
-          "value": 1362.3839111328125
+          "value": 1333.9373663019069
         },
         {
           "key": "motor_attach",
@@ -867,7 +882,7 @@
   {
     "config": "release",
     "seed": 2,
-    "signature": "97e72a1a46e8ace0b2e6af87935199a62da6cc53edc5aebb153443520bb00e7d",
+    "signature": "035c711e17f7153614c5086521bdf2be9c3026929e734046bf20752471a5d907",
     "telemetry": {
       "time": 120.00000000002449,
       "step": 12000,
@@ -879,8 +894,11 @@
       "jam_density": 0.02500000037252903,
       "true_jam_fraction": 0.19047619047619047,
       "stationary_fraction": 0.018867924528301886,
+      "motile_fraction": 0.7804459691252144,
+      "detached_fraction": 0.00686106346483705,
+      "demand_fraction": 0.008576329331046312,
       "mean_mito_health": 0.6577416658401489,
-      "motor_atp": 1404.3626708984375,
+      "motor_atp": 1368.3263654331677,
       "attached_fraction": 0.9742709994316101,
       "mean_stress": 0.09022592753171921,
       "mean_size": 1.5283018350601196,
@@ -972,7 +990,7 @@
           "key": "motor_atp",
           "label": "Motor ATP use",
           "unit": "ATP",
-          "value": 1404.3626708984375
+          "value": 1368.3263654331677
         },
         {
           "key": "motor_attach",
@@ -1040,7 +1058,7 @@
   {
     "config": "dual",
     "seed": 1,
-    "signature": "1ff4133a4df63967b73c926462eba52afb089fd2c529b0fccf9ca5630c173a4a",
+    "signature": "2bf9f86e15d2d3ab5fd2be992131ef8a19e6824e26c05d0f2eeab4a2fc76d274",
     "telemetry": {
       "time": 120.00000000002449,
       "step": 12000,
@@ -1052,8 +1070,11 @@
       "jam_density": 0.16249999403953552,
       "true_jam_fraction": 0.017452006980802792,
       "stationary_fraction": 0.10906298003072197,
+      "motile_fraction": 0.8632872503840245,
+      "detached_fraction": 0.0015360983102918587,
+      "demand_fraction": 0.010752688172043012,
       "mean_mito_health": 0.6432985663414001,
-      "motor_atp": 1387.4569091796875,
+      "motor_atp": 1354.4771657830279,
       "attached_fraction": 0.8894008994102478,
       "mean_stress": 0.0936264768242836,
       "mean_size": 1.4408602714538574,
@@ -1145,7 +1166,7 @@
           "key": "motor_atp",
           "label": "Motor ATP use",
           "unit": "ATP",
-          "value": 1387.4569091796875
+          "value": 1354.4771657830279
         },
         {
           "key": "motor_attach",
@@ -1213,7 +1234,7 @@
   {
     "config": "dual",
     "seed": 2,
-    "signature": "263b2f78adf1424b28c0cdc978d5069967080ef3c04eec5b3ae5e95bd01031d7",
+    "signature": "d31cffd7c17f0dd991cf9f79fccef3c2a815896529bf5caabe21692e879d369c",
     "telemetry": {
       "time": 120.00000000002449,
       "step": 12000,
@@ -1225,8 +1246,11 @@
       "jam_density": 0.17000000178813934,
       "true_jam_fraction": 0.03716814159292035,
       "stationary_fraction": 0.12079510703363915,
+      "motile_fraction": 0.8318042813455657,
+      "detached_fraction": 0,
+      "demand_fraction": 0.01529051987767584,
       "mean_mito_health": 0.6512171030044556,
-      "motor_atp": 1372.3861083984375,
+      "motor_atp": 1342.131166094914,
       "attached_fraction": 0.8792048692703247,
       "mean_stress": 0.09548520296812057,
       "mean_size": 1.4426605701446533,
@@ -1318,7 +1342,7 @@
           "key": "motor_atp",
           "label": "Motor ATP use",
           "unit": "ATP",
-          "value": 1372.3861083984375
+          "value": 1342.131166094914
         },
         {
           "key": "motor_attach",
@@ -1386,7 +1410,7 @@
   {
     "config": "sweep:stmn2=0.5,snph=0.5",
     "seed": 1,
-    "signature": "3af19c9098575db5a25ff670cf3f18cea7a06d291962f8fbcb0b3191e16b759f",
+    "signature": "a3007aca877c1b3aded19ef80544a77a7e1eded96bc40a6688804921b8987f7d",
     "telemetry": {
       "time": 120.00000000002449,
       "step": 12000,
@@ -1398,8 +1422,11 @@
       "jam_density": 0.35749998688697815,
       "true_jam_fraction": 0.07127882599580712,
       "stationary_fraction": 0.27022900763358776,
+      "motile_fraction": 0.6763358778625954,
+      "detached_fraction": 0,
+      "demand_fraction": 0.0015267175572519084,
       "mean_mito_health": 0.6304908990859985,
-      "motor_atp": 1052.2200927734375,
+      "motor_atp": 1079.8511727206642,
       "attached_fraction": 0.7297710180282593,
       "mean_stress": 0.08977839350700378,
       "mean_size": 1.4061068296432495,
@@ -1491,7 +1518,7 @@
           "key": "motor_atp",
           "label": "Motor ATP use",
           "unit": "ATP",
-          "value": 1052.2200927734375
+          "value": 1079.8511727206642
         },
         {
           "key": "motor_attach",
@@ -1559,7 +1586,7 @@
   {
     "config": "sweep:stmn2=0.2,snph=0.8",
     "seed": 1,
-    "signature": "b87eb82aaf996403923511bb401223a6a7f02af4875f7e5efaa4194f8c9577d4",
+    "signature": "233b9ffdceb5c801df8057f01cb67a4d310ef54ac7e3d92cf89e49e6000b9e47",
     "telemetry": {
       "time": 120.00000000002449,
       "step": 12000,
@@ -1571,8 +1598,11 @@
       "jam_density": 0.6274999976158142,
       "true_jam_fraction": 0.29931972789115646,
       "stationary_fraction": 0.5708029197080292,
+      "motile_fraction": 0.2905109489051095,
+      "detached_fraction": 0.010218978102189781,
+      "demand_fraction": 0,
       "mean_mito_health": 0.6134980320930481,
-      "motor_atp": 530.2213745117188,
+      "motor_atp": 517.3953869294928,
       "attached_fraction": 0.41897809505462646,
       "mean_stress": 0.0900617390871048,
       "mean_size": 1.3868613243103027,
@@ -1664,7 +1694,7 @@
           "key": "motor_atp",
           "label": "Motor ATP use",
           "unit": "ATP",
-          "value": 530.2213745117188
+          "value": 517.3953869294928
         },
         {
           "key": "motor_attach",

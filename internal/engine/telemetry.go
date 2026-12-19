@@ -76,7 +76,9 @@ func ObserveState(s *State) Telemetry {
 	anchored := 0
 	jammed := 0
 	active := 0
-	for _, st := range s.Cargo.State {
+	motile := 0
+	detached := 0
+	for i, st := range s.Cargo.State {
 		cs := CargoState(st)
 		switch cs {
 		case CargoAnchored:
@@ -86,11 +88,23 @@ func ObserveState(s *State) Telemetry {
 			active++
 		case CargoAnterograde, CargoRetrograde:
 			active++
+			if i < len(s.Cargo.Attached) && s.Cargo.Attached[i] != 0 {
+				motile++
+			} else {
+				detached++
+			}
 		}
 	}
 	stationaryFraction := 0.0
-	if len(s.Cargo.State) > 0 {
-		stationaryFraction = float64(anchored) / float64(len(s.Cargo.State))
+	motileFraction := 0.0
+	detachedFraction := 0.0
+	demandFraction := 0.0
+	if total := len(s.Cargo.State); total > 0 {
+		ft := float64(total)
+		stationaryFraction = float64(anchored) / ft
+		motileFraction = float64(motile) / ft
+		detachedFraction = float64(detached) / ft
+		demandFraction = float64(demand) / ft
 	}
 	trueJamFraction := 0.0
 	if active > 0 {
@@ -136,8 +150,11 @@ func ObserveState(s *State) Telemetry {
 		JamDensity:         float64(jamDensity),
 		TrueJamFraction:    trueJamFraction,
 		StationaryFraction: stationaryFraction,
+		MotileFraction:     motileFraction,
+		DetachedFraction:   detachedFraction,
+		DemandFraction:     demandFraction,
 		MeanMitoHealth:     float64(meanHealth),
-		MotorATP:           float64(s.Obs.MotorATP),
+		MotorATP:           s.Obs.MotorATP,
 		AttachedFraction:   float64(attachFraction),
 		MeanStress:         float64(meanStress),
 		MeanSize:           float64(meanSize),

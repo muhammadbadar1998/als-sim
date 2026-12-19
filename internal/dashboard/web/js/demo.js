@@ -247,6 +247,10 @@ function buildTakeaway(rows) {
   const ns = rows.map((r) => Number(r.n) || 1);
   const sameN = ns.every((n) => n === ns[0]);
   const nLabel = sameN ? (ns[0] > 1 ? ns[0] + '-seed mean' : 'single seed') : 'mixed seeds';
+  if (rows.length === 1) {
+    return 'Observed (' + nLabel + '): ' + top.label + ' ends at ' + fix(top.distal_atp, 2) +
+      ' ATP (NMJ ' + fix(top.nmj_health, 2) + ', track ' + fix(top.mean_track_integrity, 2) + ', ' + top.verdict + ').';
+  }
   let text = 'Observed (' + nLabel + '): ' + survives + ' of ' + rows.length + ' scenarios survive. ' +
     top.label + ' is highest at ' + fix(top.distal_atp, 2) + ' ATP; ' +
     low.label + ' is lowest at ' + fix(low.distal_atp, 2) + ' ATP.';
@@ -400,10 +404,16 @@ export function applyDemoResults(st) {
       attached_fraction: r.attached_fraction,
       mean_stress: r.mean_stress,
       mean_size: r.mean_size,
+      fused: r.fused,
+      fissioned: r.fissioned,
       nmj_health: r.nmj_health,
       dying_back: r.dying_back,
       mean_track_integrity: r.mean_track_integrity,
+      break_fraction: r.break_fraction,
+      activity_state: r.activity_state,
+      docked_count: r.docked_count,
       jam_density: r.jam_density,
+      stationary_fraction: r.stationary_fraction,
       mito_count: r.mito_count,
       verdict: verdict,
     });
@@ -444,6 +454,7 @@ async function pollDemo(id) {
     state.demo.running = false;
     setDemoBusy(false);
     applyDemoResults(st);
+    await hooks.loadParams();
     await hooks.refreshHistory();
     hooks.renderAll();
     if (state.tab === 'runs') setTimeout(hooks.loadRuns, 300);
@@ -574,6 +585,7 @@ export async function resetDemo() {
   try {
     await postJSON('/api/presets/baseline', {});
     const st = await postJSON('/api/control', { action: 'reset' });
+    await hooks.loadParams();
     if (st && st.status) hooks.applyStatus(st.status);
     if (st && st.telemetry) hooks.applyTelemetry(st.telemetry);
     hooks.resetView();

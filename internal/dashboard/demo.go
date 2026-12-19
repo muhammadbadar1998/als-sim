@@ -321,36 +321,38 @@ func (m *DemoManager) Start(req DemoRequest) (*DemoJob, error) {
 
 	go func() {
 		defer m.wg.Done()
-		job.run(ctx, m.runner, m.log)
-		if m.store != nil {
-			st := job.Snapshot()
-			if st.Status == "done" && len(st.Results) > 0 {
-				var err error
-				switch st.Label {
-				case "ablation":
-					_, err = m.store.SaveAblation(id, st)
-				case pcrGridLabel:
-					_, err = m.store.SavePCrGrid(id, st)
-				case horizonLabel:
-					_, err = m.store.SaveHorizon(id, st)
-				case confirmationLabel:
-					_, err = m.store.SaveConfirmation(id, st)
-				case glycolysisLabel:
-					_, err = m.store.SaveGlycolysis(id, st)
-				case scopeGridLabel:
-					_, err = m.store.SaveScopeGrid(id, st)
-				case "comparison", "validation":
-					_, err = m.store.SaveDemo(id, st)
-				}
-				if err != nil {
-					m.log.Warn("run save failed",
-						"component", "demo",
-						"event", "run_save_error",
-						"demo_id", id,
-						"err", err,
-					)
+		if ok := job.run(ctx, m.runner, m.log); ok {
+			if m.store != nil {
+				st := job.Snapshot()
+				if len(st.Results) > 0 {
+					var err error
+					switch st.Label {
+					case "ablation":
+						_, err = m.store.SaveAblation(id, st)
+					case pcrGridLabel:
+						_, err = m.store.SavePCrGrid(id, st)
+					case horizonLabel:
+						_, err = m.store.SaveHorizon(id, st)
+					case confirmationLabel:
+						_, err = m.store.SaveConfirmation(id, st)
+					case glycolysisLabel:
+						_, err = m.store.SaveGlycolysis(id, st)
+					case scopeGridLabel:
+						_, err = m.store.SaveScopeGrid(id, st)
+					case "comparison", "validation":
+						_, err = m.store.SaveDemo(id, st)
+					}
+					if err != nil {
+						m.log.Warn("run save failed",
+							"component", "demo",
+							"event", "run_save_error",
+							"demo_id", id,
+							"err", err,
+						)
+					}
 				}
 			}
+			job.markDone(m.log)
 		}
 		m.mu.Lock()
 		if m.active == job {
@@ -412,18 +414,18 @@ func (m *DemoManager) Shutdown(ctx context.Context) error {
 	}
 }
 
-func (j *DemoJob) run(ctx context.Context, runner *engine.Runner, log *slog.Logger) {
+func (j *DemoJob) run(ctx context.Context, runner *engine.Runner, log *slog.Logger) bool {
 	runner.Pause()
 	for i := range j.steps {
 		step := j.steps[i]
 		if ctx.Err() != nil {
 			j.cancelled(log)
-			return
+			return false
 		}
 		preset, ok := sim.PresetByName(step.Preset)
 		if !ok {
 			j.fail(fmt.Errorf("unknown preset %q", step.Preset), log)
-			return
+			return false
 		}
 		j.stepStart(i, step, log)
 		runner.Pause()
@@ -433,7 +435,7 @@ func (j *DemoJob) run(ctx context.Context, runner *engine.Runner, log *slog.Logg
 		}
 		if err := runner.SetParams(params); err != nil {
 			j.fail(fmt.Errorf("apply preset %q: %w", step.Preset, err), log)
-			return
+			return false
 		}
 		runner.SetSeed(step.Seed)
 		runner.Pause()
@@ -456,7 +458,7 @@ func (j *DemoJob) run(ctx context.Context, runner *engine.Runner, log *slog.Logg
 		for doneTicks < totalTicks {
 			if ctx.Err() != nil {
 				j.cancelled(log)
-				return
+				return false
 			}
 			n := demoChunkTicks
 			if remaining := totalTicks - doneTicks; remaining < n {
@@ -487,7 +489,7 @@ func (j *DemoJob) run(ctx context.Context, runner *engine.Runner, log *slog.Logg
 					case <-ctx.Done():
 						timer.Stop()
 						j.cancelled(log)
-						return
+						return false
 					case <-timer.C:
 					}
 				}
@@ -534,7 +536,8 @@ func (j *DemoJob) run(ctx context.Context, runner *engine.Runner, log *slog.Logg
 		}
 		j.stepDone(i, step, result, log)
 	}
-	j.finish(log)
+	j.summarize()
+	return true
 }
 
 func timeToThreshold(runner *engine.Runner, threshold, duration float64) (float64, bool) {
@@ -758,8 +761,9 @@ func (j *DemoJob) stepDone(i int, step DemoStep, result DemoResult, log *slog.Lo
 	)
 }
 
-func (j *DemoJob) finish(log *slog.Logger) {
+func (j *DemoJob) summarize() {
 	j.mu.Lock()
+	defer j.mu.Unlock()
 	j.summaries, j.paired = summarizeDemo(j.results)
 	j.eda = nil
 	j.sensitivity = nil
@@ -803,6 +807,10 @@ func (j *DemoJob) finish(log *slog.Logger) {
 			}
 		}
 	}
+}
+
+func (j *DemoJob) markDone(log *slog.Logger) {
+	j.mu.Lock()
 	j.status = "done"
 	j.done = j.total
 	ev := j.progressLocked("done", -1, 0)

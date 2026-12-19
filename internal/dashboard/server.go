@@ -322,10 +322,17 @@ func (s *Server) publish() {
 		s.hub.Publish("telemetry", tel)
 		s.lastTelemetryStep = tel.Step
 	}
-	for _, f := range s.runner.KymoSince(s.lastKymoStep) {
-		s.hub.Publish("kymo", f)
-		if f.Step > s.lastKymoStep {
-			s.lastKymoStep = f.Step
+	frames := s.runner.KymoSince(s.lastKymoStep)
+	if len(frames) > 0 {
+		s.lastKymoStep = frames[len(frames)-1].Step
+		if len(frames) <= 2 {
+			for _, f := range frames {
+				s.hub.Publish("kymo", f)
+			}
+		} else {
+			// Cap burst kymograph SSE delivery at 2 frames per tick while full history stays in KymoRing.
+			s.hub.Publish("kymo", frames[len(frames)/2])
+			s.hub.Publish("kymo", frames[len(frames)-1])
 		}
 	}
 }

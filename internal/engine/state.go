@@ -243,7 +243,7 @@ func (s *State) Signature() [32]byte {
 	f32(s.Obs.JamDensity)
 	f32(s.Obs.TrueJamFraction)
 	f32(s.Obs.MeanMitoHealth)
-	f32(s.Obs.MotorATP)
+	u64(math.Float64bits(s.Obs.MotorATP))
 	f32(s.Obs.AttachedFraction)
 	f32(s.Obs.MeanStress)
 	f32(s.Obs.MeanSize)

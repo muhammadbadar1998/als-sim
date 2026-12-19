@@ -322,6 +322,13 @@ export function useRunInValidation(rec) {
 
 export async function replayRun(rec) {
   if (!rec) return;
+  if (rec.kind === RUN_KIND_SWEEP) {
+    setStatus('sweep-state', 'Starting sweep replay...', null);
+  } else if (rec.kind === RUN_KIND_ABLATION) {
+    setStatus('eda-state', 'Starting ablation replay...', null);
+  } else {
+    setStatus('demo-state', 'Starting comparison replay...', null);
+  }
   try {
     const res = await postJSON('/api/runs/' + encodeURIComponent(rec.id) + '/replay', {});
     if (res.kind === RUN_KIND_SWEEP) {
