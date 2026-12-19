@@ -816,3 +816,27 @@ Observed verification outputs:
 - Known non-CI historical probe: `internal/sim` `-tags probe` `TestV4PowerCheck` fails on `no candidate block reaches MDE 1.0 ATP; max paired SD 6.846` (pre-existing v4 power sizing probe, not part of `.github/workflows/ci.yml`).
 - Full `v7-H1..v7-H5` campaign + `Chase-1..Chase-5` mechanistic follow-ups executed on held-out seeds `7001+` and appended verbatim to `RESULTS.md`.
 - Final `bash scripts/dashboard_uat.sh` (post-Academy UI edits) -> `als dashboard UAT: ok` / `dashboard uat: ok` (5 tabs verified, `390x844` mobile zero overflow, 0 console errors).
+
+
+## v8 Scientific Rigor, Mitophagy & 8-Chapter Masterclass Ledger (2026-12-18)
+
+Branch: `feat/v8-scientific-rigor-mitophagy-masterclass` (from merged PR #43 `origin/main` `f49df74`).
+
+Observed verification outputs:
+- `gofmt -l .` -> empty (`gofmt: ok`).
+- `purity` (`go list -deps ./internal/engine ./internal/bio | grep -E 'net/http|internal/dashboard'`) -> empty (`purity: ok`).
+- `node --check internal/dashboard/web/js/*.js` + em-dash scan -> `js_syntax: ok, modules: 15 emdashes: 0`.
+- Mutation proof on `TestMitophagyAndAsymmetricFission` -> FAIL (`rigor_test.go:84: expected mitophagy_cleared > 0, got 0`), restored -> PASS (`0.01s`).
+- `TestStepZeroAllocsV8` -> PASS (`0 allocs/tick`).
+- `TestTimestepConvergence` -> PASS (`dt=0.005: ATP=2.439 stat=0.580 vel=0.568 | dt=0.010: ATP=2.689 stat=0.591 vel=0.575 | dt=0.020: ATP=2.696 stat=0.579 vel=0.558`).
+- `TestFitCalibrationReaches10Of10` -> PASS (`14.27s`, `4/4 anchors + 6/6 emergent`); `TestCalibratedPreset10Of10` -> PASS (`2.21s`).
+- `TestV8CoupledHealthySurvivesAndALSCollapses` -> PASS (`healthy 600s: ATP=5.89 NMJ=1.000 ret=0.0 mitoH=0.312 mitoClear=1675 ros=0.083`; `als 600s: ATP=1.28 NMJ=0.921 ret=19.8 mitoH=0.329 mitoClear=1627 ros=0.081`).
+- `TestDiscoveryComputesHolmContrasts` -> PASS (`0.02s`).
+- `bash scripts/verify.sh` -> `verify: ok` (all 8 packages PASS + `-race` PASS + `golden` `3.498s`).
+- `go test -tags probe -v ./internal/bio -run TestBehavior` -> PASS (`velocity 0.568`, `motile 0.333`, `stationary 0.552`, `deletion 0.333 -> 0.823`, `density deviation recorded`).
+- `BenchmarkStep800-12` -> `28563 ns/op, 0 B/op, 0 allocs/op`; `BenchmarkStep5000-12` -> `114937 ns/op, 0 B/op, 0 allocs/op`; `BenchmarkObserve800-12` -> `11255 ns/op, 1792 B/op, 1 allocs/op`.
+- `bash scripts/golden_check.sh` -> PASS (`3.478s`).
+- `CGO_ENABLED=0 go build -o bin/als-sim ./cmd/als-sim` -> `build: ok`.
+- Targeted v8 Playwright check (`18185`) -> `v8 masterclass & rigor UI UAT: ok` (`causalOK: true`, `missionUnlocked: 1`, `flashOK: true`, `examScore: '1/16 exam'`, `glossCount: 1`, `mobileOK: true`, `Auto-calibrate: 6/10 -> 10/10 passed (4/4 anchors, 6/6 emergent, loss 53.55 -> 0.02)`, `ctRows: 1`, `errs: []`).
+- `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok` / `dashboard uat: ok`.
+- Pre-registered `v8-H1..v8-H3` executed on seeds `8001+` and appended verbatim to `RESULTS.md`.

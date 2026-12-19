@@ -209,14 +209,36 @@ type RegimeFinding struct {
 	Detail  string `json:"detail"`
 }
 
+// PairwiseContrast summarizes one cell compared against the reference cell (index 0)
+// on matched common random numbers, with Student t, BCa bootstrap CI, Cohen's d,
+// and Holm-Bonferroni family-adjusted p-values.
+type PairwiseContrast struct {
+	CellIndex   int     `json:"cell_index"`
+	XVal        float64 `json:"x_val"`
+	YVal        float64 `json:"y_val"`
+	RefXVal     float64 `json:"ref_x_val"`
+	RefYVal     float64 `json:"ref_y_val"`
+	N           int     `json:"n"`
+	MeanDiff    float64 `json:"mean_diff"`
+	CI95Low     float64 `json:"ci95_low"`
+	CI95High    float64 `json:"ci95_high"`
+	BCaLow      float64 `json:"bca_low"`
+	BCaHigh     float64 `json:"bca_high"`
+	CohensD     float64 `json:"cohens_d"`
+	PValue      float64 `json:"p_value"`
+	PAdjHolm    float64 `json:"p_adj_holm"`
+	Significant bool    `json:"significant"`
+}
+
 // DiscoveryResult is the full output of a generalized discovery sweep.
 type DiscoveryResult struct {
-	Config  DiscoveryConfig `json:"config"`
-	Cells   []DiscoveryCell `json:"cells"`
-	Bliss   []BlissCell     `json:"bliss,omitempty"`
-	Regimes []RegimeFinding `json:"regimes,omitempty"`
-	WallMS  float64         `json:"wall_ms"`
-	Runs    []DiscoveryRun  `json:"-"`
+	Config    DiscoveryConfig    `json:"config"`
+	Cells     []DiscoveryCell    `json:"cells"`
+	Bliss     []BlissCell        `json:"bliss,omitempty"`
+	Contrasts []PairwiseContrast `json:"contrasts,omitempty"`
+	Regimes   []RegimeFinding    `json:"regimes,omitempty"`
+	WallMS    float64            `json:"wall_ms"`
+	Runs      []DiscoveryRun     `json:"-"`
 }
 
 // ApplyDiscoveryAxis writes one virtual or standard parameter value onto params/schedule.
@@ -407,11 +429,16 @@ func DetectRegimes(cfg DiscoveryConfig, cells []DiscoveryCell, runs []DiscoveryR
 				dLo := pairedATPStats(runs, bestXI*ny+yi, 0*ny+yi, reps)
 				dHi := pairedATPStats(runs, bestXI*ny+yi, (nx-1)*ny+yi, reps)
 				if dLo.mean > 0 && dHi.mean > 0 && dLo.t >= 2.0 && dHi.t >= 2.0 {
+					psLo := cellSamples(runs, bestXI*ny+yi, reps)
+					psMin := cellSamples(runs, 0*ny+yi, reps)
+					psMax := cellSamples(runs, (nx-1)*ny+yi, reps)
+					sLo := PairedDiff(psLo, psMin)
+					sHi := PairedDiff(psLo, psMax)
 					out = append(out, RegimeFinding{
 						Kind:    "non_monotonic_peak",
 						Metric:  "distal_atp",
 						Summary: fmt.Sprintf("Interior optimum at %s=%.3f (Y=%.3f): %.2f mM exceeds both endpoints (%.2f, %.2f)", cfg.AxisXParam, cBest.XVal, cBest.YVal, cBest.ATPMean, cLo.ATPMean, cHi.ATPMean),
-						Detail:  fmt.Sprintf("Paired vs min: +%.2f mM (t=%.2f); vs max: +%.2f mM (t=%.2f), n=%d", dLo.mean, dLo.t, dHi.mean, dHi.t, reps),
+						Detail:  fmt.Sprintf("Paired vs min: +%.2f mM (d=%.2f, p=%.4g); vs max: +%.2f mM (d=%.2f, p=%.4g), n=%d", sLo.MeanDiff, sLo.CohensD, sLo.PValue, sHi.MeanDiff, sHi.CohensD, sHi.PValue, reps),
 					})
 				}
 			}
@@ -590,9 +617,57 @@ producer:
 	res.Cells = cells
 	res.Runs = runs
 	res.Bliss = ComputeBlissSynergy(cells, nx, ny)
+	res.Contrasts = computeDiscoveryContrasts(cells, runs, cfg.Replicates)
 	res.Regimes = DetectRegimes(cfg, cells, runs)
 	res.WallMS = float64(time.Since(start).Microseconds()) / 1000.0
 	return res, nil
+}
+
+func cellSamples(runs []DiscoveryRun, cellIdx, reps int) []Sample {
+	out := make([]Sample, 0, reps)
+	base := cellIdx * reps
+	for r := 0; r < reps && base+r < len(runs); r++ {
+		out = append(out, Sample{
+			DistalATP: runs[base+r].DistalATP,
+			NMJHealth: runs[base+r].NMJHealth,
+		})
+	}
+	return out
+}
+
+func computeDiscoveryContrasts(cells []DiscoveryCell, runs []DiscoveryRun, reps int) []PairwiseContrast {
+	if len(cells) < 2 || reps < 2 {
+		return nil
+	}
+	ref := cellSamples(runs, 0, reps)
+	out := make([]PairwiseContrast, 0, len(cells)-1)
+	rawP := make([]float64, 0, len(cells)-1)
+	for c := 1; c < len(cells); c++ {
+		cur := cellSamples(runs, c, reps)
+		st := PairedDiff(cur, ref)
+		rawP = append(rawP, st.PValue)
+		out = append(out, PairwiseContrast{
+			CellIndex: c,
+			XVal:      cells[c].XVal,
+			YVal:      cells[c].YVal,
+			RefXVal:   cells[0].XVal,
+			RefYVal:   cells[0].YVal,
+			N:         st.N,
+			MeanDiff:  st.MeanDiff,
+			CI95Low:   st.CIDiffLow,
+			CI95High:  st.CIDiffHigh,
+			BCaLow:    st.BCaCILow,
+			BCaHigh:   st.BCaCIHigh,
+			CohensD:   st.CohensD,
+			PValue:    st.PValue,
+		})
+	}
+	adj := HolmAdjust(rawP)
+	for i := range out {
+		out[i].PAdjHolm = adj[i]
+		out[i].Significant = adj[i] < 0.05 && (out[i].CI95Low > 0 || out[i].CI95High < 0)
+	}
+	return out
 }
 
 func runDiscoveryPoint(ctx context.Context, cfg DiscoveryConfig, cell, xi, yi int, xVal, yVal float64, rep int) DiscoveryRun {
@@ -849,6 +924,23 @@ func WriteDiscoveryMarkdown(w io.Writer, res DiscoveryResult) error {
 		b.WriteString("## Detected Regimes\n\n")
 		for _, r := range res.Regimes {
 			fmt.Fprintf(&b, "- **%s:** %s (%s)\n", r.Kind, r.Summary, r.Detail)
+		}
+		b.WriteString("\n")
+	}
+
+	if len(res.Contrasts) > 0 {
+		b.WriteString("## Paired Contrasts vs Reference Cell (Holm-Bonferroni Adjusted)\n\n")
+		b.WriteString("| X | Y | Ref (X,Y) | n | Mean Diff | 95% CI | BCa 95% CI | Cohen d | p | p (Holm) | Sig |\n")
+		b.WriteString("|---:|---:|---|---:|---:|---|---|---:|---:|---:|---|\n")
+		for _, ct := range res.Contrasts {
+			sig := "no"
+			if ct.Significant {
+				sig = "yes"
+			}
+			fmt.Fprintf(&b, "| %.3f | %.3f | (%.2f, %.2f) | %d | %+.3f | [%+.2f, %+.2f] | [%+.2f, %+.2f] | %+.2f | %.4g | %.4g | %s |\n",
+				ct.XVal, ct.YVal, ct.RefXVal, ct.RefYVal, ct.N,
+				ct.MeanDiff, ct.CI95Low, ct.CI95High, ct.BCaLow, ct.BCaHigh,
+				ct.CohensD, ct.PValue, ct.PAdjHolm, sig)
 		}
 		b.WriteString("\n")
 	}

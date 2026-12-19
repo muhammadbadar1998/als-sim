@@ -313,6 +313,44 @@ function renderDiscovery(snap) {
     }
   }
 
+  const ctBody = $('disc-contrasts-body');
+  if (ctBody) {
+    ctBody.textContent = '';
+    const cts = res.contrasts || [];
+    if (cts.length === 0) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 9;
+      td.className = 'hint';
+      td.textContent = 'Need at least 2 cells and 2 replicates for Holm-adjusted paired contrasts.';
+      tr.appendChild(td);
+      ctBody.appendChild(tr);
+    } else {
+      for (const ct of cts) {
+        const tr = document.createElement('tr');
+        const vals = [
+          fix(ct.x_val, 3),
+          fix(ct.y_val, 3),
+          String(ct.n),
+          (ct.mean_diff >= 0 ? '+' : '') + fix(ct.mean_diff, 3),
+          '[' + fix(ct.ci95_low, 2) + ', ' + fix(ct.ci95_high, 2) + ']',
+          '[' + fix(ct.bca_low, 2) + ', ' + fix(ct.bca_high, 2) + ']',
+          fix(ct.cohens_d, 2),
+          Number(ct.p_adj_holm).toExponential(2),
+          ct.significant ? 'yes' : 'no',
+        ];
+        vals.forEach((v, idx) => {
+          const td = document.createElement('td');
+          td.textContent = v;
+          if (idx === 8) td.className = ct.significant ? 'verdict-ok' : 'hint';
+          else td.className = 'mono';
+          tr.appendChild(td);
+        });
+        ctBody.appendChild(tr);
+      }
+    }
+  }
+
   const csvLink = $('disc-csv');
   const mdLink = $('disc-md');
   if (csvLink && snap.id) {

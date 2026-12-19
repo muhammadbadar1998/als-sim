@@ -176,8 +176,8 @@ func TestCLIRunOverrideScheduleFitAndDiscover(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &fitResp); err != nil {
 		t.Fatalf("decode fit JSON: %v\nraw=%s", err, out.String())
 	}
-	if fitResp.After.Total != 9 || fitResp.After.Passed != 9 {
-		t.Fatalf("expected fit 9/9, got %d/%d", fitResp.After.Passed, fitResp.After.Total)
+	if fitResp.After.Total != 10 || fitResp.After.Passed != 10 {
+		t.Fatalf("expected fit 10/10, got %d/%d", fitResp.After.Passed, fitResp.After.Total)
 	}
 
 	runDisc := func() string {

@@ -38,6 +38,8 @@ const (
 	KeyFusionDistance      = "fusion_distance"
 	KeyMitoSizeMax         = "mito_size_max"
 	KeyFusionRescue        = "fusion_rescue"
+	KeyFissionAsymmetry    = "fission_asymmetry"
+	KeyMitophagyRate       = "mitophagy_rate"
 	KeyHealthDecay         = "health_decay"
 	KeyATPProduction       = "atp_production"
 	KeyATPDecay            = "atp_decay"
@@ -109,6 +111,8 @@ type BioParams struct {
 	FusionDistance      float64
 	MitoSizeMax         float64
 	FusionRescue        float64
+	FissionAsymmetry    float64
+	MitophagyRate       float64
 	HealthDecay         float64
 	ATPProduction       float64
 	ATPDecay            float64
@@ -205,6 +209,8 @@ func (m *Module) ParamSpecs() []engine.ParamSpec {
 		floatSpec(KeyFusionDistance, "Fusion distance", "Fission and fusion", "Mitochondria", "um", 5, 0, 50, 0.5, engine.ApplyLive),
 		floatSpec(KeyMitoSizeMax, "Maximum mitochondrial size", "Fission and fusion", "Mitochondria", "relative", 2.0, 1, 4, 0.1, engine.ApplyLive),
 		floatSpec(KeyFusionRescue, "Fusion rescue bonus", "Fission and fusion", "Mitochondria", "fraction", 0.1, 0, 0.5, 0.01, engine.ApplyLive),
+		floatSpec(KeyFissionAsymmetry, "Asymmetric fission segregation", "Fission and fusion", "Mitochondria", "fraction", 0, 0, 0.5, 0.01, engine.ApplyLive),
+		floatSpec(KeyMitophagyRate, "Axonal mitophagy clearance rate", "Fission and fusion", "Mitochondria", "1/s", 0, 0, 0.2, 0.005, engine.ApplyLive),
 		floatSpec(KeyHealthDecay, "Mitochondrial health decay", "Metabolism", "Mitochondria", "1/s", 0.002, 0, 0.05, 0.0005, engine.ApplyLive),
 		floatSpec(KeyATPProduction, "ATP production per healthy mitochondrion", "Metabolism", "ATP", "mM/s", 6.0, 0, 10, 0.1, engine.ApplyLive),
 		floatSpec(KeyATPDecay, "ATP decay", "Metabolism", "ATP", "1/s", 0.50, 0, 5, 0.01, engine.ApplyLive),
@@ -278,6 +284,8 @@ func (m *Module) SetParams(p engine.Params) error {
 		FusionDistance:      p[KeyFusionDistance],
 		MitoSizeMax:         p[KeyMitoSizeMax],
 		FusionRescue:        p[KeyFusionRescue],
+		FissionAsymmetry:    p[KeyFissionAsymmetry],
+		MitophagyRate:       p[KeyMitophagyRate],
 		HealthDecay:         p[KeyHealthDecay],
 		ATPProduction:       p[KeyATPProduction],
 		ATPDecay:            p[KeyATPDecay],

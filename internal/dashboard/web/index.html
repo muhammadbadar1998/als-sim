@@ -105,6 +105,7 @@
           <article class="stat"><span class="stat-label">Track breaks</span><span class="stat-value mono" id="stat-breaks">0</span></article>
           <article class="stat"><span class="stat-label">Distal activity</span><span class="stat-value mono" id="stat-activity">0</span></article>
           <article class="stat"><span class="stat-label">Docked mitochondria</span><span class="stat-value mono" id="stat-docked">0</span></article>
+          <article class="stat"><span class="stat-label">Mitophagy cleared</span><span class="stat-value mono" id="stat-mitophagy">0</span></article>
           <article class="stat"><span class="stat-label">Mitochondria</span><span class="stat-value mono" id="stat-count">0</span></article>
         </div>
       </details>
@@ -804,7 +805,7 @@
                 <option value="stmn2-loss">STMN2 loss</option>
                 <option value="v7-coupled-healthy">v7 Coupled Healthy</option>
                 <option value="v7-coupled-als">v7 Coupled ALS</option>
-                <option value="v7-calibrated-9of9">v7 Calibrated (9/9)</option>
+                <option value="v7-calibrated-9of9">v8 Calibrated (10/10)</option>
                 <option value="v7-ff-motor-neuron">v7 Fast-Fatigable MN</option>
                 <option value="v7-slow-motor-neuron">v7 Slow/Oculomotor MN</option>
               </select>
@@ -860,6 +861,15 @@
             </table>
           </div>
         </div>
+        <div class="panel">
+          <h2>Paired Contrasts vs Reference (Holm-Bonferroni Adjusted)</h2>
+          <div class="tablewrap">
+            <table class="compare-table">
+              <thead><tr><th scope="col">X</th><th scope="col">Y</th><th scope="col">n</th><th scope="col">Mean Diff</th><th scope="col">95% CI</th><th scope="col">BCa 95% CI</th><th scope="col">Cohen d</th><th scope="col">p (Holm)</th><th scope="col">Sig</th></tr></thead>
+              <tbody id="disc-contrasts-body"><tr><td colspan="9" class="hint">Run a sweep with at least 2 replicates to compute Holm-adjusted pairwise contrasts.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -905,17 +915,17 @@
         <div class="panel-head">
           <h2>Model vs published targets</h2>
           <div class="btnrow">
-            <span class="hint">External phenotypes, not parameter ranges.</span>
+            <span class="hint">Input anchors vs emergent phenotypes.</span>
             <button id="btn-scorecard-run" class="btn" type="button">Run scorecard</button>
-            <button id="btn-auto-calibrate" class="btn" type="button">Auto-calibrate (9/9)</button>
+            <button id="btn-auto-calibrate" class="btn" type="button">Auto-calibrate (10/10)</button>
             <button id="btn-auto-calibrate-apply" class="btn primary" type="button">Fit &amp; Apply</button>
           </div>
         </div>
-        <p class="hint">Published or directional targets from the evidence package. Observed values come from a saved validation panel and show <strong>not measured</strong> until that run exists.</p>
+        <p class="hint">Published or directional targets separating <strong>anchor</strong> inputs from <strong>emergent</strong> outcomes. Observed values show <strong>not measured</strong> until Run scorecard executes.</p>
         <p class="status-line" id="validation-targets-state" aria-live="polite">Loading validation targets</p>
         <div class="tablewrap">
           <table class="compare-table">
-            <thead><tr><th scope="col">Phenotype</th><th scope="col">Condition</th><th scope="col">Target</th><th scope="col">Unit</th><th scope="col">Evidence</th><th scope="col">Source</th><th scope="col">Observed</th></tr></thead>
+            <thead><tr><th scope="col">Phenotype</th><th scope="col">Kind</th><th scope="col">Condition</th><th scope="col">Target</th><th scope="col">Unit</th><th scope="col">Evidence</th><th scope="col">Source</th><th scope="col">Observed</th></tr></thead>
             <tbody id="validation-targets-body"></tbody>
           </table>
         </div>

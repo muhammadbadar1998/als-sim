@@ -97,6 +97,26 @@ func FitCalibrationTargets(base engine.Params, seeds int, durationS float64) (Fi
 	if dep < 0.5 || dep > 0.85 {
 		fitted[bio.KeySTMN2] = 0.35
 	}
+	// Enable organelle quality control and density-matched soma supply for 300 s homeostasis.
+	if fitted[bio.KeyMitophagyRate] <= 0 {
+		fitted[bio.KeyMitophagyRate] = 0.006
+	}
+	if fitted[bio.KeyFissionAsymmetry] <= 0 {
+		fitted[bio.KeyFissionAsymmetry] = 0.15
+	}
+	if fitted[bio.KeyHealthDecay] > 0.0004 {
+		fitted[bio.KeyHealthDecay] = 0.0004
+	}
+	wantSpawn := math.Round((fitted[bio.KeyMitoCount]/225.0)*10.0) / 10.0
+	if wantSpawn < 4.0 {
+		wantSpawn = 4.0
+	}
+	if wantSpawn > 10.0 {
+		wantSpawn = 10.0
+	}
+	if fitted[bio.KeySpawnRate] < wantSpawn {
+		fitted[bio.KeySpawnRate] = wantSpawn
+	}
 
 	// Step 2: deterministic coordinate search over fission/fusion rates to hit [0.02, 0.10] /min.
 	bestCard, err := EvaluateValidationTargets(fitted, seeds, durationS)
@@ -156,6 +176,10 @@ func FitCalibrationTargets(base engine.Params, seeds int, durationS float64) (Fi
 		bio.KeyMitoCount,
 		bio.KeyFissionRate,
 		bio.KeyFusionRate,
+		bio.KeyFissionAsymmetry,
+		bio.KeyMitophagyRate,
+		bio.KeyHealthDecay,
+		bio.KeySpawnRate,
 		bio.KeyATPDiffusion,
 		bio.KeyPCrDiffusion,
 		bio.KeySTMN2,

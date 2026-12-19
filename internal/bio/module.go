@@ -117,6 +117,7 @@ func (m *Module) Init(s *engine.State, rng *engine.RNG) {
 	s.Obs.ActiveSNPHAnchor = float32(m.p.SNPHAnchor)
 	s.Obs.ActiveSNPHRelease = float32(m.p.SNPHRelease)
 	s.Obs.Recycled = 0
+	s.Obs.MitophagyCleared = 0
 	s.Obs.Spawned = int32(m.p.MitoCount)
 	s.Obs.DockedCount = 0
 	s.Activity = 0
@@ -175,6 +176,7 @@ func (m *Module) Init(s *engine.State, rng *engine.RNG) {
 		s.Obs.Fused = 0
 		s.Obs.Fissioned = 0
 		s.Obs.Recycled = 0
+		s.Obs.MitophagyCleared = 0
 		s.Obs.BreakEvents = 0
 		s.Obs.MotorATP = 0
 		s.Obs.Spawned = int32(len(s.Cargo.X))
