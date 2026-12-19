@@ -10,6 +10,7 @@ let lastDiscResult = null;
 function metricValue(cell, metric, blissMap) {
   switch (metric) {
     case 'survival': return Number(cell.survival_fraction) || 0;
+    case 'retracted': return Number(cell.retracted_mean) || 0;
     case 'track': return Number(cell.track_mean) || 0;
     case 'jam': return Number(cell.true_jam_mean) || 0;
     case 'ros': return Number(cell.ros_mean) || 0;
@@ -394,9 +395,55 @@ async function pollDiscovery(id) {
   }
 }
 
+const DISC_TEMPLATES = {
+  'v9-biogenesis-mitophagy': {
+    label: 'Biogenesis x Mitophagy (v9-H1)',
+    preset: 'v7-coupled-als',
+    x: 'mitophagy_rate', xMin: '0', xMax: '0.15', xSteps: '4',
+    y: 'spawn_rate', yMin: '0.5', yMax: '8.0', ySteps: '3',
+    metric: 'retracted', duration: '300', replicates: '4', seed: '9001', checkpoints: '120,240,300',
+  },
+  'v9-fission-mitophagy': {
+    label: 'Asym Fission x Mitophagy (v9-H2)',
+    preset: 'v7-ff-motor-neuron',
+    x: 'fission_asymmetry', xMin: '0', xMax: '0.30', xSteps: '3',
+    y: 'mitophagy_rate', yMin: '0', yMax: '0.05', ySteps: '3',
+    metric: 'retracted', duration: '300', replicates: '4', seed: '9101', checkpoints: '120,240,300',
+  },
+  'v9-glycolysis-mct1': {
+    label: 'Glycolysis x MCT1 (v9-H3)',
+    preset: 'v7-ff-motor-neuron',
+    x: 'glycolysis_rate', xMin: '0', xMax: '4.0', xSteps: '3',
+    y: 'lactate_clearance', yMin: '0.01', yMax: '1.0', ySteps: '3',
+    metric: 'retracted', duration: '300', replicates: '4', seed: '9201', checkpoints: '120,240,300',
+  },
+};
+
 export function initDiscovery() {
   const form = $('disc-form');
   if (!form) return;
+  document.querySelectorAll('[data-disc-template]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tpl = DISC_TEMPLATES[btn.getAttribute('data-disc-template')];
+      if (!tpl) return;
+      $('disc-preset').value = tpl.preset;
+      $('disc-x').value = tpl.x;
+      $('disc-x-min').value = tpl.xMin;
+      $('disc-x-max').value = tpl.xMax;
+      $('disc-x-steps').value = tpl.xSteps;
+      $('disc-y').value = tpl.y;
+      $('disc-y-min').value = tpl.yMin;
+      $('disc-y-max').value = tpl.yMax;
+      $('disc-y-steps').value = tpl.ySteps;
+      $('disc-metric').value = tpl.metric;
+      $('disc-duration').value = tpl.duration;
+      $('disc-replicates').value = tpl.replicates;
+      $('disc-seed').value = tpl.seed;
+      $('disc-checkpoints').value = tpl.checkpoints;
+      if (lastDiscResult) drawDiscoveryMain(lastDiscResult);
+      setStatus('disc-state', 'Loaded v9 template: ' + tpl.label + '. Press Run discovery sweep to execute.', 'ok');
+    });
+  });
   const metricSel = $('disc-metric');
   if (metricSel) {
     metricSel.addEventListener('change', () => {

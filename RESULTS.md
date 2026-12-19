@@ -667,3 +667,71 @@ Executed against pre-registration `HYPOTHESES.md` (`v8-H1..v8-H3`, held-out seed
 - **`TestTimestepConvergence` (`internal/bio/rigor_test.go`):** `dt=0.005`: `ATP=2.439, stat=0.580, vel=0.568` | `dt=0.010`: `ATP=2.689, stat=0.591, vel=0.575` | `dt=0.020`: `ATP=2.696, stat=0.579, vel=0.558`.
 - **Twig et al., *EMBO J.* 27:433-446 (2008):** Asymmetric fission segregates depolarized mitochondrial halves for autophagic elimination while preserving polarized daughters.
 - **Ashrafi et al., *J. Cell Biol.* 206(5):655-670 (2014); Evans & Holzbaur, *J. Cell Biol.* 219:e201909099 (2020):** Local axonal PINK1/Parkin mitophagy clears damaged mitochondria independently of immediate soma return, directly resolving the v7 `480 s` senescence cliff and `ROS` RIRR runaway.
+
+
+## v9 Pre-Registered Frontier Discovery Campaign ("Operation Wall Maria", 2026-12-18)
+
+Executed against pre-registration `HYPOTHESES.md` (`v9-H1..v9-H5`, held-out seeds `9001..9425`, `1,440` runs in `915.3 s`) plus clearly labeled post-hoc mechanistic follow-up (`v9-Chase`, seeds `9501..9535`, `345` runs in `251.9 s`) on the **frozen v8 engine** (`./bin/als-sim`, `dt = 0.01 s`, ChaCha8 CRN; zero edits to `internal/engine/` or `internal/bio/`). All pairwise contrasts report exact two-sided paired Student `t` 95% CIs, BCa bootstrap 95% CIs (`5,000` resamples, seed `20261218`), Cohen's `d` (`mean_diff / sd_diff`), and Holm-Bonferroni adjusted `p`-values (`alpha = 0.05`). Deterministic mesoscale model predictions, not validated clinical predictions.
+
+### Pre-Registered Verdicts Summary
+
+| ID | Hypothesis | Verdict | Primary Observed Outcome |
+|---|---|---|---|
+| `v9-H1` | Biogenesis-gated mitophagy paradox & "Healthy-but-Starved" illusion (`600 s` 3x3, `n=25`; `900 s` curve, `n=20`) | **Partially Supported (U-curve on `retracted_um` vs `0.0` significant; `0.20` rebound suggestive/n.s.; `600 s` ATP/ret n.s.)** | Part 2 (`900 s, ros=0.06`): `mr=0.05` cuts retraction `-82.11 um` vs `0.0` (`222.5 -> 140.4 um`, `d=-0.76, p_holm=0.0183`); `mr=0.20` makes mitochondria look pristine (`mh 0.07 -> 0.47`, `d=+16.78, p_holm=3.47e-34`; `ros 0.259 -> 0.028`, `p_holm=3.67e-35`) while liquidating `79.4%` of the fleet (`908 -> 187`, `p_holm=1.90e-31`) and rebounding retraction to `234.3 um` (`mr0.05 - mr0.20 = -93.93 um`, raw `p=0.0417`, `p_holm=0.2087`). Part 1 (`600 s`): strong `spawn x mitophagy` interactions on `cnt` (`+277.24, p_holm=9.81e-22`), `mh` (`-0.159, p_holm=6.90e-27`), and `ros` (`+0.072, p_holm=1.34e-26`); direct `600 s` `ATP`/`ret` contrasts n.s. after Holm. |
+| `v9-H2` | Asymmetric fission entropy pump (Kleele *Nature* 2021 x `OPTN`/`TBK1`-null ALS, `FF 3500 um`, `n=25`) | **Strongly Supported (2x2 sign reversal on `mean_ros` + over-purging ATP trade-off)** | At `mr=0.0` (`OPTN`/`TBK1`-null), `fa=0.30 - 0.0` **raises** `mean_ros` (`+0.004, d=+1.43, p_holm=2.06e-7`) and **lowers** `mh` (`-0.019, p_holm=7.95e-11`). At `mr=0.015 / 0.05`, it **reverses sign**, slashing `mean_ros` (`-0.018 / -0.027`, `p_holm=1.29e-16 / 3.78e-27`; 2x2 interaction **`-0.031, d=-9.53, p_holm=1.11e-24`**) and clearing `+526.8 / +693.6` extra daughters. At `mr=0.05`, aggressive purging (`-81.0` mito, `p_holm=1.95e-14`) creates a significant negative 2x2 interaction on `distal_atp` (`-1.469 mM, d=-0.58, p_holm=0.0492`). |
+| `v9-H3` | Glial `MCT1` lactate choke & axonal glycolytic shield (`FF 3500 um`, `n=25`) | **Strongly Supported (on retraction; honest ATP nuance noted)** | `g=4.0, clr=1.0` slashes retraction **`-94.67 um`** (`129.4 -> 34.7 um`, `d=-2.39, p_holm=9.80e-11`); `MCT1-KO` (`clr=0.01`) forfeits **`+82.01 um`** (`116.7 um`, `d=+2.17, p_holm=5.07e-10`). `Riluzole_like` (`-6.69 um, p_holm=0.492`) and `PCr_shield` (`-22.82 um, p_holm=0.0509`) do not survive Holm. Paired with `Dual022@60`, hits **`0.0 um` retraction, `25/25` survival, `ATP=4.12 mM`** (`-129.36 um` vs base, `p_holm=1.75e-13`). Note: standalone `g4.0_c1.0` holds lower final `ATP` (`1.82` vs `2.57 mM`, `p_holm=0.0169`) because `tracks` remain collapsed (`0.04`) and the axon sits closer to its un-retracted distal length. |
+| `v9-H4` | Length-dependent **Distal Garrison Washout Shock** & Temporary Bridge (`2000 um` & `3500 um FF`, `n=25`) | **Strongly Supported (dramatic sign flip by length + synthetic rescue)** | Part 1 (`2000 um`): `Dual022@60` rescues `ret 37.9 -> 0.0 um` (`p_holm=2.16e-8`), `ATP 3.93 -> 7.94 mM` (`p_holm=1.76e-8`); `Temp_Bridge` beats `STMN2`-only (`ATP +3.04 mM, p_holm=4.70e-5`; `ret -25.25 um, p_holm=9.62e-7`); `Track_First` vs `Flux_First` n.s. on `ATP` (`+0.11 mM, p_holm=0.76`). Part 2 (`3500 um FF`): **exact same `Dual022@60` nearly doubles retraction** (`126.4 -> 226.9 um`, **`+100.50 um, d=+2.22, p_holm=1.55e-10`**), emptying `docked_count` (`4.6 -> 0.1, p_holm=2.04e-6`) and driving retrograde evacuation (`recycled 0.8 -> 12.4, p_holm=7.85e-13`); even physiological `Dual062@60` worsens retraction **`+121.21 um`** (`247.6 um, p_holm=3.68e-12`). Adding the glycolytic + `MCT1` shield (`FF_GlycShield_Dual022@60`) eliminates **100.0% of retraction** (`226.9 -> 0.0 um`, **`-226.94 um, d=-5.62, p_holm=4.23e-19`**; `25/25`, `ATP=3.65 mM`, `p_holm=1.16e-4`). |
+| `v9-H5` | Closed-loop pre-symptomatic biomarker lag (`burn_in=120`, `n=25`) | **Supported on `track_integrity` & `distal_atp` vs Unrescued; `retracted_um` n.s.** | Stepping trigger just `0.5 mM` above clinical failure (`2.0` vs `1.5 mM`) jumps `mean_track_integrity` **`+0.250`** (`0.26 -> 0.51`, `d=+1.07, p_holm=3.37e-5`); `2.5 mM` reaches `0.59` (`+0.323`, `p_holm=1.41e-6`), `25/25` survival, `NMJ=1.00`, `ATP=3.70 mM` (`+1.645` vs `Unrescued`, `p_holm=3.72e-6`; `+0.911` vs `1.5`, raw `p=0.0167`, `p_holm=0.0835`). `2000 um` retraction was low across all arms (`15.8 -> 4.5..11.9 um`, all `p_holm=0.966..1.0`). |
+
+### Quantitative Tables (Observed Verbatim)
+
+#### v9-H1 Part 2 (`v7-coupled-als`, `ros_damage_leak=0.06`, `900 s`, `n=20`, seeds `9031..9050`)
+- `mr=0.000`: `surv=18/20 | ATP=2.08 | ret=222.5 um | NMJ=0.92 | mh=0.07 | cnt=908 | clr=0 | ros=0.259 | trk=0.02`
+- `mr=0.002`: `surv=13/20 | ATP=2.21 | ret=174.8 um | NMJ=0.89 | mh=0.09 | cnt=797 | clr=834 | ros=0.231 | trk=0.02`
+- `mr=0.006`: `surv=14/20 | ATP=2.03 | ret=136.1 um | NMJ=0.93 | mh=0.12 | cnt=605 | clr=2059 | ros=0.176 | trk=0.03`
+- `mr=0.015`: `surv=17/20 | ATP=2.37 | ret=171.3 um | NMJ=0.94 | mh=0.21 | cnt=368 | clr=3059 | ros=0.091 | trk=0.04`
+- `mr=0.050`: `surv=13/20 | ATP=1.98 | ret=140.4 um | NMJ=0.89 | mh=0.35 | cnt=235 | clr=3508 | ros=0.045 | trk=0.05` (`mr0.05 - mr0.0` `ret = -82.108 [-132.76, -31.45]`, `BCa[-128.28, -37.28]`, `d=-0.76, p_holm=0.01833`)
+- `mr=0.120`: `surv=9/20 | ATP=1.93 | ret=227.5 um | NMJ=0.70 | mh=0.44 | cnt=197 | clr=3515 | ros=0.032 | trk=0.05`
+- `mr=0.200`: `surv=17/20 | ATP=2.13 | ret=234.3 um | NMJ=0.85 | mh=0.47 | cnt=187 | clr=3455 | ros=0.028 | trk=0.06` (`mr0.05 - mr0.20` `ret = -93.929 [-183.96, -3.89]`, `BCa[-169.87, -3.15]`, `d=-0.49, p=0.04174, p_holm=0.2087`)
+
+#### v9-H2 (`v7-ff-motor-neuron`, `3500 um`, `fission_rate=0.02`, `ros=0.05`, `600 s`, `n=25`, seeds `9101..9125`)
+- `mr=0.000`: `fa=0.00 -> ATP=2.50, ros=0.185, mh=0.23, cnt=1521, clr=0` | `fa=0.30 -> ATP=3.02, ros=0.189, mh=0.21, cnt=1510, clr=0` (`ros +0.004, p_holm=2.06e-7`)
+- `mr=0.015`: `fa=0.00 -> ATP=3.27, ros=0.136, mh=0.29, cnt=1219, clr=3185` | `fa=0.30 -> ATP=2.54, ros=0.118, mh=0.28, cnt=1132, clr=3711` (`ros -0.018, p_holm=1.29e-16`)
+- `mr=0.050`: `fa=0.00 -> ATP=3.77, ros=0.087, mh=0.40, cnt=910, clr=4183` | `fa=0.30 -> ATP=2.83, ros=0.060, mh=0.41, cnt=829, clr=4876` (`ros -0.027, p_holm=3.78e-27`; `Int ATP = -1.469 [-2.52, -0.42], d=-0.58, p_holm=0.0492`)
+
+#### v9-H3 (`v7-ff-motor-neuron`, `3500 um`, `ros=0.05`, `600 s`, `n=25`, seeds `9201..9225`)
+- `g=0.0 (any clr)`: `ATP=2.57, ret=129.4 um, NMJ=0.92, dock=5.6, surv=20/25`
+- `g=2.0`: `clr=0.01: ret=125.6` | `clr=0.10: ret=106.1` | `clr=1.00: ret=86.2` (`-43.15 um vs base, p_holm=3.66e-4`)
+- `g=4.0`: `clr=0.01: ret=116.7` | `clr=0.10: ret=90.1` | `clr=1.00: ret=34.7, ATP=1.82` (`-94.67 um vs base, p_holm=9.80e-11`; `KO - HI = +82.01 um, p_holm=5.07e-10`)
+- `PCr_shield`: `ret=106.5, ATP=1.94, surv=22/25` (`-22.82 um, p_holm=0.0509`) | `Riluzole_like`: `ret=122.7, ATP=2.34, surv=18/25` (`-6.69 um, p_holm=0.492`)
+- `Glyc4_MCT1_Dual022@60`: **`ret=0.0 um, ATP=4.12, NMJ=1.00, trk=0.58, surv=25/25`** (`-129.36 um vs base, p_holm=1.75e-13`)
+
+#### v9-H4 Part 1 (`2000 um`, `v7-coupled-als`, `600 s`, `n=25`) & Part 2 (`3500 um FF`, `600 s`, `n=25`)
+- `2000 um`: `No_rescue: ATP=3.93, ret=37.9, surv=24/25` | `STMN2_only@60: 3.01, 26.9, 20/25` | `SNPH022_only@60: 5.55, 0.0, 25/25` | `Temp_Bridge: 6.05, 1.6, 25/25` | `Simultaneous_Dual022@60: 7.94, 0.0, 25/25` | `Track_First: 8.47, 0.0, 25/25` | `Flux_First: 8.36, 0.0, 25/25`.
+- `3500 um FF`: `No_rescue: ATP=2.68, ret=126.4, dock=4.6, rec=0.8, 22/25` | `STMN2_only@60: 2.39, 122.5, dock=4.7, 22/25` | `Dual022@60: 2.21, ret=226.9 (+100.50 um, p_holm=1.55e-10), dock=0.1, rec=12.4, 17/25` | `Dual062@60: 2.61, ret=247.6 (+121.21 um, p_holm=3.68e-12), dock=2.1, rec=14.6, 20/25` | `Track_First: 2.26, ret=229.5, 16/25` | `Flux_First: 2.80, ret=203.9, 23/25` (`Flux - Track = -25.60 um, p=0.0575, p_holm=0.0575`) | **`GlycShield_Dual022@60`: `ATP=3.65, ret=0.0 (-226.94 um, d=-5.62, p_holm=4.23e-19), NMJ=1.00, 25/25`**.
+
+### Post-Hoc Mechanistic Follow-Up (`v9-Chase`, seeds `9501..9535`, `345` runs)
+
+#### `v9-Chase-1`: Critical Axon Length `L*` Crossover (Constant Density `mito_count = 0.4 * L`, `n=20`, seeds `9501..9520`)
+- `1500 um`: `None 39.2 um` vs `Dual022 25.7 um` | `diff = -13.53 [-33.58, +6.53]`, `d=-0.32, p_holm=0.1743`
+- `2000 um`: `None 53.4 um` vs `Dual022 24.4 um` | **`diff = -29.04 [-46.45, -11.63]`, `d=-0.78, p_holm=0.00489`** (`RESCUES`)
+- `2500 um`: `None 80.5 um` vs `Dual022 126.7 um` | **`diff = +46.12 [+22.56, +69.68]`, `d=+0.92, p_holm=0.001838`** (`SIGN FLIP!`)
+- `3000 um`: `None 109.8 um` vs `Dual022 204.8 um` | **`diff = +94.99 [+69.68, +120.29]`, `d=+1.76, p_holm=8.76e-07`**
+- `3500 um`: `None 121.5 um` vs `Dual022 238.5 um` | **`diff = +117.05 [+94.64, +139.47]`, `d=+2.44, p_holm=7.405e-09`**
+- `4000 um`: `None 132.6 um` vs `Dual022 236.2 um` | **`diff = +103.66 [+79.53, +127.79]`, `d=+2.01, p_holm=1.418e-07`**
+- Interpolated sign-inversion length **`L* ~ 2,193 um`** at model motor transit rates (`0.36-0.77 um/s`). At every length, `docked_count` collapses (`3.8..4.8 -> 0.1..0.2`, all `p_holm <= 4.43e-5`).
+
+#### `v9-Chase-2`: `burn_in_s=120` Verification & Mitigation Dose Curve (`3500 um FF`, `n=15`, seeds `9521..9535`)
+- `burn120_none`: `ret=140.2 um, ATP=2.15, dock=4.5, 13/15`
+- `burn120_dual022`: `ret=254.5 um (+114.27 um, d=+1.60, p_holm=7.21e-5), ATP=2.23, dock=0.2, 11/15` (confirms washout shock is NOT a startup transient!)
+- `burn120_taper` (`SNPH` ramp `60..360 s`): `ret=209.0 um (-45.46 vs dual022, p_holm=0.03038), ATP=2.31, 13/15` (partial softening only)
+- `burn120_glyc1_dual`: `ret=187.6 um (-66.87, p_holm=0.007854), ATP=1.88, 13/15`
+- `burn120_glyc2_dual`: `ret=92.8 um (-161.71, p_holm=4.366e-5), ATP=2.04, 14/15`
+- **`burn120_glyc4_dual`**: **`ret=0.0 um (-254.46, d=-4.14, p_holm=1.269e-9), ATP=4.15 (+1.92 mM, p_holm=1.447e-5), NMJ=1.00, trk=0.66, surv=15/15`**!
+
+### Primary Peer-Reviewed Literature Grounding (v9)
+- **Kleele et al., *Nature* 593:435-439 (2021):** Mechanistically distinguishes midzone (`MFF`) symmetric proliferation fission from peripheral (`FIS1`/lysosome-primed) asymmetric fission that segregates damaged mitochondrial domains specifically for mitophagy — directly grounding `v9-H2`'s `OPTN`/`TBK1`-null ROS sign reversal.
+- **Zala et al., *Cell* 152(3):479-491 (2013):** Established vesicle-bound `GAPDH` "on-board" axonal glycolysis supplying local ATP for fast axonal transport independently of mitochondria — grounding `v9-H3` and the `v9-H4` synthetic-rescue glycolytic bridge.
+- **Lee et al., *Nature* 487:443-448 (2012):** Demonstrated oligodendroglial `MCT1` lactate export nourishes axons and that `MCT1` is depleted in ALS spinal cord/motor cortex — directly grounding `v9-H3`'s `82.01 um` lactate-choke reversal when `lactate_clearance` drops `1.00 -> 0.01`.
+- **Benatar et al., *Ann. Neurol.* 84(1):130-139 (2018):** Demonstrated in `Pre-fALS` mutation carriers that serum/CSF `NfL` rises roughly `~12 months` before clinical phenoconversion, defining a presymptomatic interception window — directly grounding `v9-H5`'s `2.0 vs 1.5 mM` microtubule-preservation cliff.
+- **Twig et al., *EMBO J.* 27:433-446 (2008); Zhu & Sheng, *J. Biol. Chem.* 286(26):23432-23440 (2011); Kang et al., *Cell* 132:137-148 (2008); Klim et al., *Nature Neuroscience* 22:167-179 (2019).**
