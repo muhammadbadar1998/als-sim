@@ -419,3 +419,40 @@ Pre-registered BEFORE executing any v8 runs. Tests the upgraded v8 coupled model
     1. Chronic `900 s` checkpoints `{120, 300, 600, 900 s}` (`n=15`, seeds `8201..8215`): `Dual rescue` vs `SNPH release` (verifying elimination of the v7 senescence cliff!).
     2. Equilibrated `burn_in_s=300 s` Goldilocks curve (`STMN2=0.10`, `snph_coupled` `{0.02, 0.12, 0.22, 0.32, 0.52, 0.82}`, `120 s` post-burn-in, `n=25`, seeds `8221..8245`).
   - *Support rule:* `Dual rescue` stays alive (`>= 12/15`, `mean_mito_health >= 0.25`) through `900 s`; post-burn-in `0.22` exceeds `0.82` and matches or exceeds `0.02`.
+
+
+## v9 Pre-Registered Frontier Discovery Campaign ("Operation Wall Maria", 2026-12-18)
+
+Pre-registered BEFORE executing any held-out v9 runs (`seeds 9001..9425`; zero overlap with pilot seeds `1..3` or prior v7/v8 blocks). Frozen v8 engine (`./bin/als-sim`, `dt = 0.01 s`, ChaCha8 CRN; zero edits to `internal/engine/` or `internal/bio/`). All declared families apply two-sided paired Student `t` tests with Holm-Bonferroni adjustment (`alpha = 0.05`), 95% Student `t` CIs, BCa bootstrap 95% CIs (`5000` resamples, fixed RNG seed `20261218`), and Cohen's `d` (`mean_diff / sd_diff`). All endpoints are deterministic mesoscale model outputs, not clinical predictions. Null, refined, or reversed outcomes are reported verbatim.
+
+- **v9-H1 (Biogenesis-Gated Mitophagy Paradox & "Healthy-but-Starved" Illusion):**
+  - *Part 1 (3x3 Crossover Grid):* `v7-coupled-als`, `ros_damage_leak=0.05`, `duration=600 s`, `n=25` (seeds `9001..9025`), `spawn_rate` in `{0.5, 2.0, 8.0}` x `mitophagy_rate` in `{0.0, 0.015, 0.15}`.
+    - Endpoints: `retracted_um`, `distal_atp`, `nmj_health`, `mean_mito_health`, `mean_ros`, `mito_count`, `mitophagy_cleared`, `track_integrity`, `survival`.
+    - Primary family (Holm): crossover interaction `Delta(spawn=8.0: 0.15 - 0.0) - Delta(spawn=0.5: 0.15 - 0.0)`, within-level contrasts (`0.015 - 0.0`, `0.15 - 0.0`, `0.15 - 0.015`) at each `spawn_rate`, and "Zombie Overcrowding" (`spawn=8.0 - 0.5` at `mitophagy=0.0`).
+    - Support rule: significant biogenesis x mitophagy interaction or non-monotonic drop/starvation at `mitophagy=0.15` vs `0.015` (with `mean_mito_health` rising while `mito_count` and `distal_atp` fall or `retracted_um` worsens, `p_holm < 0.05`).
+  - *Part 2 (Chronic 900 s Mitophagy Curve):* `v7-coupled-als`, `ros_damage_leak=0.06`, `duration=900 s`, `n=20` (seeds `9031..9050`), `mitophagy_rate` in `{0.0, 0.002, 0.006, 0.015, 0.05, 0.12, 0.20}`.
+    - Primary family (Holm): interior moderate mitophagy (`0.015` and `0.05`) vs `0.0` (ROS collapse) and vs `0.20` (empty-axon starvation) on `retracted_um`, `distal_atp`, and `nmj_health`.
+
+- **v9-H2 (Asymmetric Fission Entropy Pump: Kleele *Nature* 2021 x `OPTN`/`TBK1`-Null ALS):**
+  - *Design:* `v7-ff-motor-neuron` (`3500 um`), overrides `stmn2=0.10, snph_anchor=0.95, snph_release=0.02, ros_damage_leak=0.05, fission_rate=0.02`, `duration=600 s`, `n=25` (seeds `9101..9125`). 3x3 grid: `fission_asymmetry` in `{0.0, 0.15, 0.30}` x `mitophagy_rate` in `{0.0, 0.015, 0.05}`.
+  - *Primary family (Holm):* formal 2x2 interactions `(asym=0.30, mito) - (asym=0.0, mito) - (asym=0.30, 0.0) + (asym=0.0, 0.0)` for `mito` in `{0.015, 0.05}`, plus simple effects of `asym=0.30 - 0.0` within each `mitophagy_rate` on `retracted_um`, `mean_ros`, `mitophagy_cleared`, and `distal_atp`.
+  - *Support rule:* significant interaction or sign reversal confirming asymmetric fission requires active mitophagy to clear depolarized daughters without elevating ROS/stress or worsening energy collapse (`p_holm < 0.05`).
+
+- **v9-H3 (Glial `MCT1` Lactate Choke & Axonal Glycolytic Shield: Zala *Cell* 2013 & Lee *Nature* 2012):**
+  - *Design:* `v7-ff-motor-neuron` (`3500 um`), overrides `stmn2=0.10, snph_anchor=0.95, snph_release=0.02, ros_damage_leak=0.05`, `duration=600 s`, `n=25` (seeds `9201..9225`).
+    - 3x3 grid: `glycolysis_rate` in `{0.0, 2.0, 4.0}` x `lactate_clearance` in `{0.01, 0.10, 1.00}` (`MCT1-KO`, baseline, `MCT1-high`).
+    - 3 comparator arms on identical CRN seeds: `PCr_shield` (`pcr_shuttle=2.0, pcr_capacity=60, pcr_diffusion=640`), `Riluzole_like` (`activity_rate=1.0, nmj_demand=0.9, ca_influx_rate=0.5`), and `Glyc4_MCT1_plus_Dual022@60` (`glycolysis_rate=4.0, lactate_clearance=1.0` + `STMN2=0.80, SNPH=0.22/0.63` at `t=60 s`).
+  - *Primary family (Holm):* `(glyc=4.0, clr=1.0) - (glyc=0.0, clr=0.10)`, `(glyc=4.0, clr=0.01) - (glyc=4.0, clr=1.0)`, `PCr_shield - (0.0, 0.10)`, `Riluzole_like - (0.0, 0.10)`, and `Glyc4_MCT1_plus_Dual022@60 - (glyc=4.0, clr=1.0)` on `retracted_um` and `distal_atp`.
+  - *Support rule:* axonal glycolysis coupled with high glial lactate clearance significantly reduces `retracted_um` relative to baseline and `MCT1-KO` (`p_holm < 0.05`).
+
+- **v9-H4 (Length-Dependent "Distal Garrison Washout Shock" & Temporary-Bridge Therapy):**
+  - *Part 1 (`2000 um`, `v7-coupled-als`, `duration=600 s`, `n=25`, seeds `9301..9325`):* 7 arms: `No_rescue`, `Simultaneous_Dual022@60` (`stmn2=0.80, snph=0.22/0.63 @60`), `Track_First` (`stmn2=0.80 @60 -> snph=0.22/0.63 @240`), `Flux_First` (`snph=0.22/0.63 @60 -> stmn2=0.80 @240`), `Temp_Bridge` (`stmn2=0.80 @60 + snph=0.22/0.63 @60 -> physiological snph=0.62/0.15 @240`), `STMN2_only@60`, `SNPH022_only@60`.
+    - Primary contrasts (Holm): `Temp_Bridge - STMN2_only@60`, `Track_First - Flux_First`, `Simultaneous_Dual022@60 - No_rescue`, `Temp_Bridge - Simultaneous_Dual022@60` on `distal_atp` and `retracted_um`.
+  - *Part 2 (`3500 um FF`, `v7-ff-motor-neuron`, `stmn2=0.10, snph_anchor=0.95, snph_release=0.02, ros_damage_leak=0.05`, `duration=600 s`, `n=25`, seeds `9331..9355`):* 7 arms: `FF_No_rescue`, `FF_STMN2_only@60`, `FF_Dual022@60`, `FF_Track_First` (`stmn2@60 -> snph022@240`), `FF_Flux_First` (`snph022@60 -> stmn2@240`), `FF_Dual062@60` (`snph=0.62/0.15`), `FF_GlycShield_Dual022@60` (`glycolysis_rate=4.0, lactate_clearance=1.0` + `Dual022@60`).
+    - Primary contrasts (Holm): `FF_Dual022@60 - FF_No_rescue` (testing the Distal Garrison Washout Shock on `retracted_um` and `docked_count`), `FF_Flux_First - FF_Track_First`, `FF_Dual062@60 - FF_No_rescue`, and `FF_GlycShield_Dual022@60 - FF_Dual022@60` (testing whether the glycolytic shield prevents washout shock).
+
+- **v9-H5 (Closed-Loop Pre-Symptomatic Biomarker Transport-Lag Window: Benatar *Ann. Neurol.* 2018):**
+  - *Design:* `v7-coupled-healthy`, `burn_in_s=120`, `stmn2=0.80`, `ros_damage_leak=0.05`, progressive disease schedule (`stmn2` ramp `0.80 -> 0.10`, `snph_anchor` ramp `0.62 -> 0.95`, `snph_release` ramp `0.15 -> 0.02` over `0..300 s`), `duration=600 s`, `n=25` (seeds `9401..9425`).
+  - *Arms (8):* `Unrescued` + closed-loop Dual Rescue (`stmn2=0.80, snph=0.22/0.63`, active from `time_s=30` when `trigger_atp_lt = ATP_trig`) for `ATP_trig` in `{1.0, 1.5, 2.0, 2.5, 3.5, 5.0, 7.0}` mM.
+  - *Primary family (Holm):* each pre-symptomatic threshold (`2.0..7.0`) minus clinical failure threshold (`1.5`) and minus `Unrescued` on `retracted_um` and `mean_track_integrity` (plus `distal_atp`).
+  - *Support rule:* triggering above the `1.5 mM` clinical threshold preserves significantly more `mean_track_integrity` and reduces `retracted_um` compared with `1.5 mM` and `Unrescued` (`p_holm < 0.05`).
