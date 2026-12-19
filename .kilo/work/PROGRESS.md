@@ -840,3 +840,20 @@ Observed verification outputs:
 - Targeted v8 Playwright check (`18185`) -> `v8 masterclass & rigor UI UAT: ok` (`causalOK: true`, `missionUnlocked: 1`, `flashOK: true`, `examScore: '1/16 exam'`, `glossCount: 1`, `mobileOK: true`, `Auto-calibrate: 6/10 -> 10/10 passed (4/4 anchors, 6/6 emergent, loss 53.55 -> 0.02)`, `ctRows: 1`, `errs: []`).
 - `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok` / `dashboard uat: ok`.
 - Pre-registered `v8-H1..v8-H3` executed on seeds `8001+` and appended verbatim to `RESULTS.md`.
+
+
+## v9 Frontier Discovery Campaign Ledger (2026-12-18)
+
+Branch: `exp/v9-frontier-discoveries` (from `feat/v8-scientific-rigor-mitophagy-masterclass` `20074af`, PR #44 open). Frozen v8 engine (`internal/engine/` and `internal/bio/` untouched).
+
+Observed verification outputs:
+- `v9-H1..v9-H5` pre-registered campaign (`HYPOTHESES.md`, seeds `9001..9425`): `1,440` deterministic runs in `915.3 s` (exact Student `t`, Lentz incomplete beta, `5,000`-rep BCa bootstrap CIs, Holm-Bonferroni).
+- `v9-Chase` post-hoc mechanistic follow-up (seeds `9501..9535`): `345` runs in `251.9 s` (`L* ~ 2,193 um` crossover + `burn_in_s=120 s` verification + taper/glycolysis mitigation curve).
+- `gofmt -l .` -> empty (`gofmt: ok`).
+- `go list -deps ./internal/engine ./internal/bio | grep -E 'net/http|internal/dashboard'` -> empty (`purity: ok`).
+- `node --check internal/dashboard/web/js/*.js` + em-dash/tab scan -> `emdashes: 0 top_tabs: 5 js_syntax: ok`.
+- `als_v9_frontier_discoveries.html` -> `286,231` bytes, `monograph js syntax: ok`, zero external CDNs.
+- `bash scripts/verify.sh` -> `verify: ok` (all 8 packages PASS + `-race` PASS + `internal/golden` `3.467s`).
+- `CGO_ENABLED=0 go build -o bin/als-sim ./cmd/als-sim` -> `build: ok`.
+- Targeted Playwright check (`18186`) -> `v9 discovery & monograph UAT: ok` (`hasRet: 1`, `t1..t3` verified, `Discovery complete (8 runs).`, `ctRows: 3`, `svgCount: 10`, `minSvgChildren: 27`, `lightActive: true`, `mobileOK: true`, `errs: []`).
+- `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok` / `dashboard uat: ok` (`1m43s`).
