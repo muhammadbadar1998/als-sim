@@ -180,6 +180,36 @@ export async function runScorecard() {
   }
 }
 
+export async function runAutoCalibrate(apply) {
+  setStatus('validation-targets-state', apply ? 'Applying auto-calibrated 9/9 parameters...' : 'Fitting parameters to 9/9 published targets...', null);
+  try {
+    const res = await fetch('/api/validation/fit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ seeds: 2, duration_s: 20, apply: !!apply }),
+    });
+    const fit = await res.json();
+    if (!res.ok) throw new Error(fit.error || 'auto-calibrate failed');
+    const byID = {};
+    for (const r of ((fit.after && fit.after.rows) || [])) {
+      if (r.target && r.target.id) byID[r.target.id] = r;
+    }
+    state.scorecardByID = byID;
+    if (apply) {
+      await hooks.loadParams();
+      hooks.syncQuickControls();
+    }
+    renderValidationTargets();
+    setStatus('validation-targets-state',
+      'Auto-calibrate: ' + fit.before.passed + '/' + fit.before.total + ' -> ' +
+      fit.after.passed + '/' + fit.after.total + ' passed (loss ' + fix(fit.loss_before, 2) +
+      ' -> ' + fix(fit.loss_after, 2) + (apply ? ', applied to live runner' : '') + ').',
+      fit.after.deviations === 0 ? 'ok' : null);
+  } catch (err) {
+    setStatus('validation-targets-state', 'Auto-calibrate failed: ' + (err.message || err), 'error');
+  }
+}
+
 export function renderPairedBody(bodyId, effects) {
   const body = $(bodyId);
   if (!body) return;

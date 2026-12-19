@@ -143,3 +143,81 @@ func TestCLISweepExportAndConfirm(t *testing.T) {
 		t.Fatalf("unexpected confirm response: %+v", confResp)
 	}
 }
+
+func TestCLIRunOverrideScheduleFitAndDiscover(t *testing.T) {
+	var out, errBuf bytes.Buffer
+
+	sched := `[{"target_key":"stmn2","mode":"step","time_s":0.5,"value":0.8,"label":"rescue"}]`
+	if code := runCLI([]string{
+		"run", "-preset", "v7-coupled-healthy", "-seed", "7001", "-duration", "2",
+		"-override", "stmn2=0.1", "-override", "snph_anchor=0.22",
+		"-schedule-json", sched, "-json",
+	}, &out, &errBuf); code != 0 {
+		t.Fatalf("run override/schedule exit=%d stderr=%s", code, errBuf.String())
+	}
+	var runResp struct {
+		Preset    string           `json:"preset"`
+		Seed      int64            `json:"seed"`
+		Telemetry engine.Telemetry `json:"telemetry"`
+	}
+	if err := json.Unmarshal(out.Bytes(), &runResp); err != nil {
+		t.Fatalf("decode run JSON: %v\nraw=%s", err, out.String())
+	}
+	if runResp.Preset != "v7-coupled-healthy" || runResp.Seed != 7001 || runResp.Telemetry.ActiveSTMN2 < 0.79 {
+		t.Fatalf("unexpected scheduled run response: active_stmn2=%.3f preset=%s", runResp.Telemetry.ActiveSTMN2, runResp.Preset)
+	}
+
+	out.Reset()
+	errBuf.Reset()
+	if code := runCLI([]string{"fit", "-seeds", "2", "-duration", "20", "-json"}, &out, &errBuf); code != 0 {
+		t.Fatalf("fit exit=%d stderr=%s", code, errBuf.String())
+	}
+	var fitResp sim.FitResult
+	if err := json.Unmarshal(out.Bytes(), &fitResp); err != nil {
+		t.Fatalf("decode fit JSON: %v\nraw=%s", err, out.String())
+	}
+	if fitResp.After.Total != 9 || fitResp.After.Passed != 9 {
+		t.Fatalf("expected fit 9/9, got %d/%d", fitResp.After.Passed, fitResp.After.Total)
+	}
+
+	runDisc := func() string {
+		var dOut, dErr bytes.Buffer
+		if code := runCLI([]string{
+			"discover", "-preset", "v7-coupled-healthy",
+			"-x", "snph_coupled", "-x-min", "0.1", "-x-max", "0.5", "-x-steps", "2",
+			"-duration", "2", "-replicates", "2", "-seed", "7001", "-json",
+		}, &dOut, &dErr); code != 0 {
+			t.Fatalf("discover exit=%d stderr=%s", code, dErr.String())
+		}
+		return dOut.String()
+	}
+	raw1 := runDisc()
+	raw2 := runDisc()
+	var d1, d2 sim.DiscoveryResult
+	if err := json.Unmarshal([]byte(raw1), &d1); err != nil {
+		t.Fatalf("decode discover JSON 1: %v", err)
+	}
+	if err := json.Unmarshal([]byte(raw2), &d2); err != nil {
+		t.Fatalf("decode discover JSON 2: %v", err)
+	}
+	if len(d1.Cells) != 2 || len(d2.Cells) != 2 {
+		t.Fatalf("unexpected discover cells: %d, %d", len(d1.Cells), len(d2.Cells))
+	}
+	for i := range d1.Cells {
+		if d1.Cells[i].ATPMean != d2.Cells[i].ATPMean || d1.Cells[i].SurvivalFrac != d2.Cells[i].SurvivalFrac {
+			t.Fatalf("discover not deterministic at cell %d: %+v vs %+v", i, d1.Cells[i], d2.Cells[i])
+		}
+	}
+
+	var mdOut, mdErr bytes.Buffer
+	if code := runCLI([]string{
+		"discover", "-preset", "baseline",
+		"-x", "snph_coupled", "-x-min", "0.1", "-x-max", "0.5", "-x-steps", "2",
+		"-duration", "1", "-replicates", "1", "-seed", "7001",
+	}, &mdOut, &mdErr); code != 0 {
+		t.Fatalf("discover markdown exit=%d stderr=%s", code, mdErr.String())
+	}
+	if !strings.Contains(mdOut.String(), "snph_coupled") && !strings.Contains(mdOut.String(), "ATP") {
+		t.Fatalf("unexpected discover markdown: %s", mdOut.String())
+	}
+}

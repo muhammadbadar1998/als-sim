@@ -16,6 +16,7 @@
       <p class="tagline">Deterministic axonal transport and NMJ energy model</p>
     </div>
     <div class="topbar-actions">
+      <button id="btn-open-academy" class="btn btn-compact" type="button">Learn</button>
       <button id="btn-shortcuts" class="btn btn-compact" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
       <button id="btn-theme" class="btn btn-compact" type="button" aria-pressed="false">Light mode</button>
       <div class="conn" id="conn" role="status" aria-live="polite">Connecting</div>
@@ -49,6 +50,7 @@
           <input id="seed" type="number" min="1" step="1" value="1">
         </label>
         <button id="btn-seed" class="btn" type="button">Apply seed</button>
+        <button id="btn-twin-toggle" class="btn btn-compact" type="button">Twin compare</button>
         <button id="btn-jump-demo" class="btn btn-compact" type="button">Presenter demo</button>
         <span class="clock mono" id="clock">t 0.00 s - step 0</span>
       </div>
@@ -121,6 +123,74 @@
         </div>
       </section>
 
+      <section class="panel twin-panel" id="twin-panel" hidden aria-label="Split-screen twin axons comparison">
+        <div class="panel-head">
+          <h2>Synchronized Twin Axons (Same Seed A/B)</h2>
+          <div class="btnrow">
+            <select id="twin-preset-a" aria-label="Universe A preset"></select>
+            <select id="twin-preset-b" aria-label="Universe B preset"></select>
+            <input id="twin-seed" type="number" min="1" value="7" aria-label="Twin seed" class="twin-num">
+            <input id="twin-speed" type="number" min="1" max="64" value="8" aria-label="Twin speed" class="twin-num">
+            <button id="btn-twin-start" class="btn primary btn-compact" type="button">Start twin</button>
+            <button id="btn-twin-stop" class="btn btn-compact" type="button">Stop</button>
+          </div>
+        </div>
+        <p class="status-line" id="twin-state" aria-live="polite">Twin comparison idle.</p>
+        <p class="hint mono" id="twin-delta">Delta (B - A): start twin to compare live trajectories.</p>
+        <figure class="twin-fig">
+          <figcaption class="mono hint" id="twin-label-a">Universe A</figcaption>
+          <canvas id="twin-axon-a" width="1000" height="112" aria-label="Universe A axon"></canvas>
+        </figure>
+        <figure class="twin-fig">
+          <figcaption class="mono hint" id="twin-label-b">Universe B</figcaption>
+          <canvas id="twin-axon-b" width="1000" height="112" aria-label="Universe B axon"></canvas>
+        </figure>
+      </section>
+
+      <section class="panel perturb-bar" id="perturb-bar" aria-label="Live lab perturbation tools">
+        <div class="panel-head compact-head">
+          <span class="breakdown-title">Lab tools &amp; live dosing</span>
+          <div class="btnrow">
+            <button class="chip chip-compact" type="button" data-tool="inspect" aria-pressed="true">Inspect</button>
+            <button class="chip chip-compact" type="button" data-tool="laser" aria-pressed="false">Laser sever</button>
+            <button id="btn-tetanic" class="btn btn-compact" type="button">Tetanic burst</button>
+            <button id="btn-dose-stmn2" class="btn btn-compact" type="button">Dose STMN2 ASO</button>
+            <button id="btn-dose-goldilocks" class="btn btn-compact" type="button">SNPH 0.22</button>
+            <button id="btn-dose-snph-ko" class="btn btn-compact" type="button">SNPH KO 0.02</button>
+          </div>
+        </div>
+        <p class="status-line" id="perturb-state" aria-live="polite">Inspect mode active. Switch to Laser sever and click any axon segment to cut microtubules.</p>
+        <details class="timeline-drawer">
+          <summary>Intervention timeline templates <span class="hint">Time-varying ramps, delayed rescue, and pulsed chronotherapy</span></summary>
+          <div class="btnrow">
+            <button id="btn-sched-ramp" class="btn btn-compact" type="button">TDP-43 decline ramp (0-300s)</button>
+            <button id="btn-sched-delayed" class="btn btn-compact" type="button">Delayed STMN2 ASO @ 180s</button>
+            <button id="btn-sched-pulse" class="btn btn-compact" type="button">Pulsed SNPH (60s / 35%)</button>
+            <button id="btn-sched-clear" class="btn btn-compact" type="button">Clear schedule</button>
+          </div>
+          <p class="status-line" id="schedule-state" aria-live="polite">No scheduled events active.</p>
+        </details>
+      </section>
+
+      <details class="panel telemetry-drawer" id="microscope-panel">
+        <summary>Zoomable microscope &amp; single-organelle inspector <span class="hint">100 to 400 um rod-shaped mitochondria, ROS/Ca2+ halos, click to inspect</span></summary>
+        <div class="micro-toolbar">
+          <label class="field inline" for="micro-pos">Window <span id="micro-window-label" class="mono">0 to 200 um</span>
+            <input id="micro-pos" type="range" min="0" max="1800" step="10" value="0">
+          </label>
+          <label class="field inline" for="micro-span">Zoom
+            <select id="micro-span" aria-label="Microscope window width">
+              <option value="100">100 um</option>
+              <option value="200" selected>200 um</option>
+              <option value="400">400 um</option>
+            </select>
+          </label>
+        </div>
+        <canvas id="microscope" width="1000" height="240" aria-label="Zoomed microscope viewport of individual mitochondria"></canvas>
+        <p class="hint mono inspect-line" id="cargo-detail">Click any mitochondrion in the microscope view to inspect and track it live.</p>
+        <p class="status-line" id="cargo-state" aria-live="polite"></p>
+      </details>
+
       <div class="grid two">
         <figure class="panel">
           <figcaption>Axon lanes and cargo <span class="hint">x: axon position (um), y: lane. Track integrity shades, cargo state overlays.</span></figcaption>
@@ -150,6 +220,8 @@
             <label><input id="prof-pcr" type="checkbox" checked><i class="swatch s-prof-pcr" aria-hidden="true"></i>PCr</label>
             <label><input id="prof-stress" type="checkbox" checked><i class="swatch s-prof-stress" aria-hidden="true"></i>Stress</label>
             <label><input id="prof-broken" type="checkbox" checked><i class="swatch s-prof-broken" aria-hidden="true"></i>Broken</label>
+            <label><input id="prof-ca" type="checkbox" checked><i class="swatch s-prof-ca" aria-hidden="true"></i>Ca2+</label>
+            <label><input id="prof-ros" type="checkbox" checked><i class="swatch s-prof-ros" aria-hidden="true"></i>ROS</label>
             <label><input id="prof-log" type="checkbox">Log/Distal</label>
           </span>
         </figcaption>
@@ -257,6 +329,7 @@
         <button class="chip" type="button" aria-pressed="false" data-explore="energy">Energy</button>
         <button class="chip" type="button" aria-pressed="false" data-explore="scope">Scope</button>
         <button class="chip" type="button" aria-pressed="false" data-explore="confirmation">Confirmation</button>
+        <button class="chip" type="button" aria-pressed="false" data-explore="discovery">Discovery</button>
       </div>
 
       <div class="explore-group" data-explore-group="sweep">
@@ -688,6 +761,106 @@
           </div>
         </div>
       </div>
+
+      <div class="explore-group" data-explore-group="discovery" hidden>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Generalized Discovery Workbench</h2>
+            <span class="hint">1D/2D sweeps over any parameter or virtual timeline axis, Kaplan-Meier survival, Bliss synergy, and regime detection.</span>
+          </div>
+          <form id="disc-form" class="formgrid">
+            <label for="disc-x">X axis parameter
+              <select id="disc-x">
+                <option value="snph_coupled" selected>SNPH coupled (anchor+release)</option>
+                <option value="snph_anchor">snph_anchor</option>
+                <option value="stmn2">stmn2</option>
+                <option value="intervention_time">intervention_time (s)</option>
+                <option value="pulse_duty">pulse_duty (fraction)</option>
+                <option value="axon_length">axon_length (um)</option>
+                <option value="nmj_demand">nmj_demand</option>
+                <option value="ros_damage_leak">ros_damage_leak</option>
+                <option value="ca_influx_rate">ca_influx_rate</option>
+                <option value="atp_repair_km">atp_repair_km</option>
+              </select>
+            </label>
+            <label for="disc-y">Y axis (optional 2D)
+              <select id="disc-y">
+                <option value="" selected>None (1D curve)</option>
+                <option value="stmn2">stmn2</option>
+                <option value="snph_coupled">SNPH coupled</option>
+                <option value="ros_damage_leak">ros_damage_leak</option>
+                <option value="nmj_demand">nmj_demand</option>
+              </select>
+            </label>
+            <label for="disc-x-min">X min<input id="disc-x-min" type="number" step="0.01" value="0.02"></label>
+            <label for="disc-x-max">X max<input id="disc-x-max" type="number" step="0.01" value="0.92"></label>
+            <label for="disc-x-steps">X steps<input id="disc-x-steps" type="number" min="1" max="25" value="6"></label>
+            <label for="disc-y-min">Y min<input id="disc-y-min" type="number" step="0.01" value="0.1"></label>
+            <label for="disc-y-max">Y max<input id="disc-y-max" type="number" step="0.01" value="0.8"></label>
+            <label for="disc-y-steps">Y steps<input id="disc-y-steps" type="number" min="1" max="25" value="4"></label>
+            <label for="disc-preset">Base preset
+              <select id="disc-preset">
+                <option value="baseline">Baseline</option>
+                <option value="stmn2-loss">STMN2 loss</option>
+                <option value="v7-coupled-healthy">v7 Coupled Healthy</option>
+                <option value="v7-coupled-als">v7 Coupled ALS</option>
+                <option value="v7-calibrated-9of9">v7 Calibrated (9/9)</option>
+                <option value="v7-ff-motor-neuron">v7 Fast-Fatigable MN</option>
+                <option value="v7-slow-motor-neuron">v7 Slow/Oculomotor MN</option>
+              </select>
+            </label>
+            <label for="disc-metric">Readout metric
+              <select id="disc-metric">
+                <option value="atp" selected>Distal ATP (mM)</option>
+                <option value="survival">Survival fraction</option>
+                <option value="track">Track integrity</option>
+                <option value="jam">True jam fraction</option>
+                <option value="median_surv">Median survival (s)</option>
+                <option value="ros">Mean ROS</option>
+                <option value="ca">Distal Ca2+</option>
+                <option value="bliss">Bliss synergy</option>
+              </select>
+            </label>
+            <label for="disc-duration">Duration (s)<input id="disc-duration" type="number" min="1" max="1200" value="120"></label>
+            <label for="disc-replicates">Replicates (1-100)<input id="disc-replicates" type="number" min="1" max="100" value="10"></label>
+            <label for="disc-seed">Base seed<input id="disc-seed" type="number" min="1" value="7001"></label>
+            <label for="disc-checkpoints">Checkpoints (s, csv)<input id="disc-checkpoints" type="text" value="30,60,120"></label>
+            <button id="btn-disc-start" class="btn primary span-all" type="submit">Run discovery sweep</button>
+          </form>
+          <div class="progresswrap">
+            <progress id="disc-progress" value="0" max="1" aria-label="Discovery progress"></progress>
+            <button id="btn-disc-cancel" class="btn danger btn-compact" type="button" hidden>Cancel</button>
+          </div>
+          <p class="status-line" id="disc-state" aria-live="polite">No discovery sweep yet. Click any plotted cell to load it into Live Lab.</p>
+          <div class="btnrow">
+            <a id="disc-csv" class="btn" href="#" hidden>Download CSV</a>
+            <a id="disc-md" class="btn" href="#" hidden>Download report (.md)</a>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Dose-Response / 2D Phase Surface</h2>
+          <canvas id="disc-canvas" width="760" height="340" aria-label="Discovery sweep surface"></canvas>
+        </div>
+        <div class="grid two">
+          <div class="panel">
+            <h2>Kaplan-Meier NMJ Survival</h2>
+            <canvas id="disc-km-canvas" width="500" height="240" aria-label="Kaplan-Meier NMJ survival curves"></canvas>
+          </div>
+          <div class="panel">
+            <h2>Longitudinal Trajectories</h2>
+            <canvas id="disc-traj-canvas" width="500" height="240" aria-label="Longitudinal distal ATP trajectories"></canvas>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Detected Regimes (Peaks &amp; Reversals)</h2>
+          <div class="tablewrap">
+            <table class="compare-table">
+              <thead><tr><th scope="col">Kind</th><th scope="col">Summary</th><th scope="col">Stats</th></tr></thead>
+              <tbody id="disc-regimes-body"><tr><td colspan="3" class="hint">Run a discovery sweep to detect non-monotonic optima and temporal reversals.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="tabpanel hidden" id="tab-params" role="tabpanel" aria-labelledby="tab-params-btn">
@@ -734,6 +907,8 @@
           <div class="btnrow">
             <span class="hint">External phenotypes, not parameter ranges.</span>
             <button id="btn-scorecard-run" class="btn" type="button">Run scorecard</button>
+            <button id="btn-auto-calibrate" class="btn" type="button">Auto-calibrate (9/9)</button>
+            <button id="btn-auto-calibrate-apply" class="btn primary" type="button">Fit &amp; Apply</button>
           </div>
         </div>
         <p class="hint">Published or directional targets from the evidence package. Observed values come from a saved validation panel and show <strong>not measured</strong> until that run exists.</p>
@@ -846,6 +1021,7 @@
     <section class="tabpanel hidden" id="tab-guide" role="tabpanel" aria-labelledby="tab-guide-btn">
       <div class="guide-chips" role="group" aria-label="Guide sections">
         <button class="chip" type="button" aria-pressed="true" data-guide="about">Guide</button>
+        <button class="chip" type="button" aria-pressed="false" data-guide="academy">Zero-to-Hero Academy</button>
         <button class="chip" type="button" aria-pressed="false" data-guide="engineering">Engineering progress</button>
       </div>
 
@@ -920,6 +1096,8 @@
           <p>This is not a validated model of ALS and it does not predict patient outcomes. Parameters are calibration targets, seeds are few, and the geometry is one dimensional. The app is a hypothesis testing instrument whose results are only as good as the recorded intervals and the stated evidence class.</p>
         </div>
       </div>
+
+      <div class="guide-group" data-guide-group="academy" hidden id="academy-root"></div>
 
       <div class="guide-group" data-guide-group="engineering" hidden>
         <div class="panel">

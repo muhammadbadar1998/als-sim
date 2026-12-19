@@ -384,6 +384,14 @@ export function renderAxon(frame) {
     ctx.lineTo(hx, AXON_PAD.t + gh);
     ctx.stroke();
   }
+  const microPanel = $('microscope-panel');
+  if (microPanel && microPanel.open) {
+    const x0 = AXON_PAD.l + ((state.microPos || 0) / lengthUM) * gw;
+    const x1 = AXON_PAD.l + (Math.min(lengthUM, (state.microPos || 0) + (state.microSpan || 200)) / lengthUM) * gw;
+    ctx.strokeStyle = pal.light ? '#0f172a' : '#f8fafc';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x0, AXON_PAD.t + 1, Math.max(4, x1 - x0), gh - 2);
+  }
 }
 
 export function renderKymo() {
@@ -582,6 +590,16 @@ export function renderSpatialProfile(frame) {
   if (state.profileLayers.broken && prof.broken_frac) {
     drawCurve(prof.broken_frac, 1.0, pal.brokenEdge, null);
   }
+  if (state.profileLayers.ca && prof.ca) {
+    let maxCa = 1.0;
+    for (let i = 0; i < prof.ca.length; i++) if (prof.ca[i] > maxCa) maxCa = prof.ca[i];
+    drawCurve(prof.ca, maxCa, '#38bdf8', null);
+  }
+  if (state.profileLayers.ros && prof.ros) {
+    let maxRos = 0.5;
+    for (let i = 0; i < prof.ros.length; i++) if (prof.ros[i] > maxRos) maxRos = prof.ros[i];
+    drawCurve(prof.ros, maxRos, '#f43f5e', null);
+  }
 
   const g = state.geometry || {};
   const bins = Math.max(1, g.bins || 1);
@@ -730,6 +748,29 @@ function drawSeries(id, series, color, pinned, opts) {
     }
   }
 
+  // Event markers from Laser Sever, Tetanic Burst, or live Drug Dosing.
+  if (state.markers && state.markers.length > 0 && state.history.length >= 2) {
+    const t0 = Number(state.history[0].time) || 0;
+    const t1 = Number(state.history[state.history.length - 1].time) || 0;
+    const tSpan = t1 - t0;
+    if (tSpan > 0) {
+      for (const mk of state.markers) {
+        const mt = Number(mk.time);
+        if (mt < t0 || mt > t1) continue;
+        const mx = CHART_PAD.l + ((mt - t0) / tSpan) * gw;
+        ctx.save();
+        ctx.setLineDash([2, 2]);
+        ctx.strokeStyle = mk.kind === 'laser' ? '#ff3b5c' : (mk.kind === 'tetanus' ? '#38bdf8' : '#e69f00');
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(mx, CHART_PAD.t);
+        ctx.lineTo(mx, CHART_PAD.t + gh);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
   // Hover indicator
   if (state.chartHoverIdx >= 0 && state.chartHoverIdx < series.length) {
     const hi = state.chartHoverIdx;
@@ -847,6 +888,7 @@ export async function loadInitial() {
       }
       hooks.syncQuickControls();
     }
+    if (st.markers && Array.isArray(st.markers)) state.markers = st.markers;
     applyStatus(st.status);
     applyTelemetry(st.telemetry);
     if (ky && Array.isArray(ky.frames)) replaceKymo(ky.frames);
@@ -882,6 +924,24 @@ export function connectStream() {
     try {
       applyTelemetry(JSON.parse(ev.data));
       scheduleRender({ charts: true });
+      hooks.refreshMicroscope(false);
+    } catch (e) {
+      /* ignore malformed frame */
+    }
+  });
+  es.addEventListener('marker', (ev) => {
+    try {
+      const m = JSON.parse(ev.data);
+      state.markers.push(m);
+      if (state.markers.length > 64) state.markers.shift();
+      scheduleRender({ charts: true });
+    } catch (e) {
+      /* ignore malformed frame */
+    }
+  });
+  es.addEventListener('twin', (ev) => {
+    try {
+      hooks.applyTwinState(JSON.parse(ev.data));
     } catch (e) {
       /* ignore malformed frame */
     }
@@ -899,6 +959,7 @@ export async function control(action, extra) {
   try {
     const body = Object.assign({ action: action }, extra || {});
     const st = await postJSON('/api/control', body);
+    if (st.markers && Array.isArray(st.markers)) state.markers = st.markers;
     applyStatus(st.status);
     if (st.telemetry && state.follow) renderTelemetryReadouts(st.telemetry);
     setStatus('live-state', '', null);
@@ -1124,7 +1185,7 @@ export function initSpatialInspect() {
     });
   });
 
-  const toggleMap = [['prof-atp', 'atp'], ['prof-pcr', 'pcr'], ['prof-stress', 'stress'], ['prof-broken', 'broken']];
+  const toggleMap = [['prof-atp', 'atp'], ['prof-pcr', 'pcr'], ['prof-stress', 'stress'], ['prof-broken', 'broken'], ['prof-ca', 'ca'], ['prof-ros', 'ros']];
   toggleMap.forEach(([id, key]) => {
     const box = $(id);
     if (!box) return;

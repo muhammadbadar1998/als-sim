@@ -10,14 +10,16 @@ const basalATP = float32(3.0)
 
 // Module implements the ALS axonal transport and energy-starvation model.
 type Module struct {
-	p         BioParams
-	raw       engine.Params
-	load      []int16
-	pdeCPrime []float64
-	pdeDPrime []float64
-	cellHead  []int32
-	cargoNext []int32
-	removed   []uint8
+	p             BioParams
+	raw           engine.Params
+	load          []int16
+	pdeCPrime     []float64
+	pdeDPrime     []float64
+	cellHead      []int32
+	cargoNext     []int32
+	removed       []uint8
+	rawSchedule   []engine.InterventionEvent
+	compiledSched []compiledEvent
 }
 
 // New constructs the module with default parameters.
@@ -94,9 +96,26 @@ func (m *Module) Init(s *engine.State, rng *engine.RNG) {
 		s.Fields.Stress[i] = 0
 		s.Fields.StressTemp[i] = 0
 	}
+	for i := range s.Fields.Ca {
+		s.Fields.Ca[i] = 0
+		s.Fields.CaTemp[i] = 0
+	}
+	for i := range s.Fields.ROS {
+		s.Fields.ROS[i] = 0
+		s.Fields.ROSTemp[i] = 0
+	}
+	m.resetScheduleTriggers()
 
 	s.Obs.NMJHealth = 1
 	s.Obs.DyingBack = 0
+	s.Obs.RetractedUM = 0
+	s.Obs.EffectiveLengthUM = s.Geometry.LengthUM
+	s.Obs.MeanCa = 0
+	s.Obs.DistalCa = 0
+	s.Obs.MeanROS = 0
+	s.Obs.ActiveSTMN2 = float32(m.p.STMN2)
+	s.Obs.ActiveSNPHAnchor = float32(m.p.SNPHAnchor)
+	s.Obs.ActiveSNPHRelease = float32(m.p.SNPHRelease)
 	s.Obs.Recycled = 0
 	s.Obs.Spawned = int32(m.p.MitoCount)
 	s.Obs.DockedCount = 0
@@ -152,6 +171,7 @@ func (m *Module) Init(s *engine.State, rng *engine.RNG) {
 		}
 		s.Time = 0
 		s.Step = 0
+		m.resetScheduleTriggers()
 		s.Obs.Fused = 0
 		s.Obs.Fissioned = 0
 		s.Obs.Recycled = 0

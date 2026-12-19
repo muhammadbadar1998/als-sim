@@ -10,6 +10,8 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -37,6 +39,10 @@ func runCLI(args []string, stdout, stderr io.Writer) int {
 		return runConfirmCLI(args[1:], stdout, stderr)
 	case "calibrate":
 		return runCalibrateCLI(args[1:], stdout, stderr)
+	case "fit":
+		return runFitCLI(args[1:], stdout, stderr)
+	case "discover":
+		return runDiscoverCLI(args[1:], stdout, stderr)
 	case "export":
 		return runExportCLI(args[1:], stdout, stderr)
 	case "help", "-h", "--help":
@@ -58,6 +64,8 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "  als-sim sweep [flags]        Run a STMN2 x SNPH parameter sweep")
 	fmt.Fprintln(w, "  als-sim confirm [flags]      Run the pre-registered confirmation block")
 	fmt.Fprintln(w, "  als-sim calibrate [flags]    Evaluate published validation scorecard targets")
+	fmt.Fprintln(w, "  als-sim fit [flags]          Auto-calibrate parameters to 9/9 validation targets")
+	fmt.Fprintln(w, "  als-sim discover [flags]     Run a generalized 1D/2D discovery sweep (KM + Bliss)")
 	fmt.Fprintln(w, "  als-sim export [flags]       Export a saved run reproducibility bundle (.zip)")
 	fmt.Fprintln(w, "  als-sim help                 Show this help")
 }
@@ -151,6 +159,9 @@ func runSingle(args []string, stdout, stderr io.Writer) int {
 	durationS := fs.Float64("duration", 120, "simulation duration in seconds")
 	burnInS := fs.Float64("burn-in", 0, "steady-state burn-in seconds")
 	moduleID := fs.String("module", string(engine.ModuleALS), "simulation module identifier")
+	scheduleJSON := fs.String("schedule-json", "", "JSON array of InterventionEvent objects")
+	var overrides multiOverride
+	fs.Var(&overrides, "override", "key=value parameter override (repeatable)")
 	jsonOut := fs.Bool("json", false, "output JSON")
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -177,9 +188,26 @@ func runSingle(args []string, stdout, stderr io.Writer) int {
 	if burnInExplicit {
 		params[bio.KeyBurnInS] = *burnInS
 	}
+	if err := overrides.apply(params); err != nil {
+		fmt.Fprintf(stderr, "invalid override: %v\n", err)
+		return 2
+	}
 	if err := module.SetParams(params); err != nil {
 		fmt.Fprintf(stderr, "invalid params: %v\n", err)
 		return 1
+	}
+	if *scheduleJSON != "" {
+		var events []engine.InterventionEvent
+		if err := json.Unmarshal([]byte(*scheduleJSON), &events); err != nil {
+			fmt.Fprintf(stderr, "invalid schedule-json: %v\n", err)
+			return 2
+		}
+		if p, ok := module.(engine.Perturbable); ok {
+			if err := p.SetSchedule(events); err != nil {
+				fmt.Fprintf(stderr, "invalid schedule: %v\n", err)
+				return 2
+			}
+		}
 	}
 
 	const dt = 0.01
@@ -475,5 +503,129 @@ func writeCLIJSON(stdout, stderr io.Writer, v any) int {
 		fmt.Fprintf(stderr, "encode json: %v\n", err)
 		return 1
 	}
+	return 0
+}
+
+type multiOverride []string
+
+func (m *multiOverride) String() string { return strings.Join(*m, ",") }
+func (m *multiOverride) Set(v string) error {
+	*m = append(*m, v)
+	return nil
+}
+func (m multiOverride) apply(p engine.Params) error {
+	for _, item := range m {
+		k, vStr, ok := strings.Cut(item, "=")
+		if !ok {
+			return fmt.Errorf("expected key=value, got %q", item)
+		}
+		v, err := strconv.ParseFloat(strings.TrimSpace(vStr), 64)
+		if err != nil {
+			return fmt.Errorf("invalid value for %q: %w", k, err)
+		}
+		p[strings.TrimSpace(k)] = v
+	}
+	return nil
+}
+
+func runFitCLI(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("fit", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	seeds := fs.Int("seeds", 2, "seeds per validation condition")
+	durationS := fs.Float64("duration", 20, "duration per condition in seconds")
+	jsonOut := fs.Bool("json", false, "output JSON")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	res, err := sim.FitCalibrationTargets(bio.New().DefaultParams(), *seeds, *durationS)
+	if err != nil {
+		fmt.Fprintf(stderr, "fit failed: %v\n", err)
+		return 1
+	}
+	if *jsonOut {
+		return writeCLIJSON(stdout, stderr, res)
+	}
+	fmt.Fprintf(stdout, "fit complete: %d/%d -> %d/%d passed (loss %.3f -> %.3f, %.1f ms)\n",
+		res.Before.Passed, res.Before.Total, res.After.Passed, res.After.Total, res.LossBefore, res.LossAfter, res.WallMS)
+	for _, k := range res.FittedKeys {
+		fmt.Fprintf(stdout, "  %-18s = %.6g\n", k, res.Params[k])
+	}
+	return 0
+}
+
+func runDiscoverCLI(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("discover", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	axisX := fs.String("x", "snph_coupled", "X axis parameter (or snph_coupled, intervention_time, pulse_duty)")
+	xMin := fs.Float64("x-min", 0.02, "X minimum")
+	xMax := fs.Float64("x-max", 0.92, "X maximum")
+	xSteps := fs.Int("x-steps", 5, "X steps")
+	axisY := fs.String("y", "", "optional Y axis parameter")
+	yMin := fs.Float64("y-min", 0.1, "Y minimum")
+	yMax := fs.Float64("y-max", 0.8, "Y maximum")
+	ySteps := fs.Int("y-steps", 1, "Y steps")
+	preset := fs.String("preset", "baseline", "base scenario preset")
+	durationS := fs.Float64("duration", 120, "duration per run in seconds")
+	checkpoints := fs.String("checkpoints", "", "comma-separated checkpoint seconds")
+	replicates := fs.Int("replicates", 10, "replicates per cell")
+	seed := fs.Int64("seed", 7001, "base seed")
+	schedJSON := fs.String("schedule-json", "", "JSON array of InterventionEvent objects")
+	var overrides multiOverride
+	fs.Var(&overrides, "override", "key=value parameter override (repeatable)")
+	jsonOut := fs.Bool("json", false, "output JSON")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+
+	ov := engine.Params{}
+	if err := overrides.apply(ov); err != nil {
+		fmt.Fprintf(stderr, "invalid override: %v\n", err)
+		return 2
+	}
+	var sched []engine.InterventionEvent
+	if *schedJSON != "" {
+		if err := json.Unmarshal([]byte(*schedJSON), &sched); err != nil {
+			fmt.Fprintf(stderr, "invalid schedule-json: %v\n", err)
+			return 2
+		}
+	}
+	var cps []float64
+	if strings.TrimSpace(*checkpoints) != "" {
+		for _, tok := range strings.Split(*checkpoints, ",") {
+			v, err := strconv.ParseFloat(strings.TrimSpace(tok), 64)
+			if err != nil {
+				fmt.Fprintf(stderr, "invalid checkpoint %q: %v\n", tok, err)
+				return 2
+			}
+			cps = append(cps, v)
+		}
+	}
+
+	cfg := sim.DiscoveryConfig{
+		AxisXParam:    *axisX,
+		XMin:          *xMin,
+		XMax:          *xMax,
+		XSteps:        *xSteps,
+		AxisYParam:    *axisY,
+		YMin:          *yMin,
+		YMax:          *yMax,
+		YSteps:        *ySteps,
+		BasePreset:    *preset,
+		BaseOverrides: ov,
+		Schedule:      sched,
+		DurationS:     *durationS,
+		CheckpointsS:  cps,
+		Replicates:    *replicates,
+		Seed:          *seed,
+	}
+	res, err := sim.RunDiscovery(context.Background(), cfg, nil)
+	if err != nil {
+		fmt.Fprintf(stderr, "discover failed: %v\n", err)
+		return 1
+	}
+	if *jsonOut {
+		return writeCLIJSON(stdout, stderr, res)
+	}
+	_ = sim.WriteDiscoveryMarkdown(stdout, res)
 	return 0
 }

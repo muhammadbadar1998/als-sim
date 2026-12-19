@@ -1,6 +1,6 @@
 import { $, getJSON, setStatus, state } from './state.js';
 
-const GUIDE_GROUPS = ['about', 'engineering'];
+const GUIDE_GROUPS = ['about', 'academy', 'engineering'];
 
 export function applyGuideGroup(name) {
   if (!GUIDE_GROUPS.includes(name)) name = 'about';

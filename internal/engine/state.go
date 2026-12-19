@@ -40,6 +40,10 @@ func NewState(g Geometry, capacity int) *State {
 			Lactate:    make([]float32, g.Bins),
 			Stress:     make([]float32, g.Bins),
 			StressTemp: make([]float32, g.Bins),
+			Ca:         make([]float32, g.Bins),
+			CaTemp:     make([]float32, g.Bins),
+			ROS:        make([]float32, g.Bins),
+			ROSTemp:    make([]float32, g.Bins),
 			Occupancy:  make([]int16, cells),
 		},
 	}
@@ -181,6 +185,10 @@ func (s *State) Clone() *State {
 			Lactate:    append([]float32(nil), s.Fields.Lactate...),
 			Stress:     append([]float32(nil), s.Fields.Stress...),
 			StressTemp: append([]float32(nil), s.Fields.StressTemp...),
+			Ca:         append([]float32(nil), s.Fields.Ca...),
+			CaTemp:     append([]float32(nil), s.Fields.CaTemp...),
+			ROS:        append([]float32(nil), s.Fields.ROS...),
+			ROSTemp:    append([]float32(nil), s.Fields.ROSTemp...),
 			Occupancy:  append([]int16(nil), s.Fields.Occupancy...),
 		},
 	}
@@ -235,6 +243,12 @@ func (s *State) Signature() [32]byte {
 	for i := range s.Fields.Stress {
 		f32(s.Fields.Stress[i])
 	}
+	for i := range s.Fields.Ca {
+		f32(s.Fields.Ca[i])
+	}
+	for i := range s.Fields.ROS {
+		f32(s.Fields.ROS[i])
+	}
 	f32(s.Obs.DistalATP)
 	f32(s.Obs.NMJHealth)
 	f32(s.Obs.DyingBack)
@@ -246,6 +260,14 @@ func (s *State) Signature() [32]byte {
 	u64(math.Float64bits(s.Obs.MotorATP))
 	f32(s.Obs.AttachedFraction)
 	f32(s.Obs.MeanStress)
+	f32(s.Obs.MeanCa)
+	f32(s.Obs.DistalCa)
+	f32(s.Obs.MeanROS)
+	f32(s.Obs.RetractedUM)
+	f32(s.Obs.EffectiveLengthUM)
+	f32(s.Obs.ActiveSTMN2)
+	f32(s.Obs.ActiveSNPHAnchor)
+	f32(s.Obs.ActiveSNPHRelease)
 	f32(s.Obs.MeanSize)
 	i64(int64(s.Obs.Fused))
 	i64(int64(s.Obs.Fissioned))

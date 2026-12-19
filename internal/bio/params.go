@@ -22,6 +22,16 @@ const (
 	KeyStressDiffusion     = "stress_diffusion"
 	KeyStressTrackDamage   = "stress_track_damage"
 	KeyStressMitoDamage    = "stress_mito_damage"
+	KeyROSDamageLeak       = "ros_damage_leak"
+	KeyROSTrackDamage      = "ros_track_damage"
+	KeyROSMitoDamage       = "ros_mito_damage"
+	KeyCaInfluxRate        = "ca_influx_rate"
+	KeyCaMitoBuffer        = "ca_mito_buffer"
+	KeyMiroCaArrest        = "miro_ca_arrest"
+	KeyCaExcitotoxDamage   = "ca_excitotox_damage"
+	KeyATPRepairKm         = "atp_repair_km"
+	KeyMotorATPKm          = "motor_atp_km"
+	KeyNMJRetractRate      = "nmj_retract_rate"
 	KeyFissionRate         = "fission_rate"
 	KeyFusionRate          = "fusion_rate"
 	KeyFissionHealth       = "fission_health"
@@ -83,6 +93,16 @@ type BioParams struct {
 	StressDiffusion     float64
 	StressTrackDamage   float64
 	StressMitoDamage    float64
+	ROSDamageLeak       float64
+	ROSTrackDamage      float64
+	ROSMitoDamage       float64
+	CaInfluxRate        float64
+	CaMitoBuffer        float64
+	MiroCaArrest        float64
+	CaExcitotoxDamage   float64
+	ATPRepairKm         float64
+	MotorATPKm          float64
+	NMJRetractRate      float64
 	FissionRate         float64
 	FusionRate          float64
 	FissionHealth       float64
@@ -169,6 +189,16 @@ func (m *Module) ParamSpecs() []engine.ParamSpec {
 		floatSpec(KeyStressDiffusion, "Stress diffusion", "Stress", "Calcium and ROS", "um^2/s", 25.0, 0, 200, 1, engine.ApplyLive),
 		floatSpec(KeyStressTrackDamage, "Stress track damage", "Stress", "Calcium and ROS", "1/s per a.u.", 0.002, 0, 0.1, 0.0005, engine.ApplyLive),
 		floatSpec(KeyStressMitoDamage, "Stress mitochondrial damage", "Stress", "Calcium and ROS", "1/s per a.u.", 0.002, 0, 0.1, 0.0005, engine.ApplyLive),
+		floatSpec(KeyROSDamageLeak, "Damaged-mito ROS leak", "Stress", "Calcium and ROS", "a.u./s", 0, 0, 2, 0.05, engine.ApplyLive),
+		floatSpec(KeyROSTrackDamage, "ROS track damage", "Stress", "Calcium and ROS", "1/s per a.u.", 0, 0, 0.5, 0.01, engine.ApplyLive),
+		floatSpec(KeyROSMitoDamage, "ROS mitochondrial damage", "Stress", "Calcium and ROS", "1/s per a.u.", 0, 0, 0.5, 0.01, engine.ApplyLive),
+		floatSpec(KeyCaInfluxRate, "Synaptic Ca2+ influx", "Stress", "Calcium and ROS", "uM/s", 0, 0, 10, 0.1, engine.ApplyLive),
+		floatSpec(KeyCaMitoBuffer, "Mitochondrial Ca2+ buffering", "Stress", "Calcium and ROS", "1/s", 0, 0, 5, 0.1, engine.ApplyLive),
+		floatSpec(KeyMiroCaArrest, "Miro1 Ca2+ arrest sensitivity", "Stress", "Calcium and ROS", "1/(uM*s)", 0, 0, 2, 0.05, engine.ApplyLive),
+		floatSpec(KeyCaExcitotoxDamage, "Ca2+ excitotoxic damage", "Stress", "Calcium and ROS", "1/s per uM", 0, 0, 0.5, 0.01, engine.ApplyLive),
+		floatSpec(KeyATPRepairKm, "ATP-coupled repair Km", "Track integrity", "Microtubules", "mM", 0, 0, 5, 0.1, engine.ApplyLive),
+		floatSpec(KeyMotorATPKm, "Motor Michaelis-Menten ATP Km", "Motors", "Kinesin and dynein", "mM", 0, 0, 3, 0.05, engine.ApplyLive),
+		floatSpec(KeyNMJRetractRate, "NMJ physical retraction rate", "NMJ", "Distal synapse", "um/s", 0, 0, 50, 0.5, engine.ApplyLive),
 		floatSpec(KeyFissionRate, "Fission rate", "Fission and fusion", "Mitochondria", "1/s", 0.02, 0, 1, 0.001, engine.ApplyLive),
 		floatSpec(KeyFusionRate, "Fusion rate", "Fission and fusion", "Mitochondria", "1/s", 0.02, 0, 1, 0.001, engine.ApplyLive),
 		floatSpec(KeyFissionHealth, "Fission health threshold", "Fission and fusion", "Mitochondria", "fraction", 0.5, 0, 1, 0.01, engine.ApplyLive),
@@ -232,6 +262,16 @@ func (m *Module) SetParams(p engine.Params) error {
 		StressDiffusion:     p[KeyStressDiffusion],
 		StressTrackDamage:   p[KeyStressTrackDamage],
 		StressMitoDamage:    p[KeyStressMitoDamage],
+		ROSDamageLeak:       p[KeyROSDamageLeak],
+		ROSTrackDamage:      p[KeyROSTrackDamage],
+		ROSMitoDamage:       p[KeyROSMitoDamage],
+		CaInfluxRate:        p[KeyCaInfluxRate],
+		CaMitoBuffer:        p[KeyCaMitoBuffer],
+		MiroCaArrest:        p[KeyMiroCaArrest],
+		CaExcitotoxDamage:   p[KeyCaExcitotoxDamage],
+		ATPRepairKm:         p[KeyATPRepairKm],
+		MotorATPKm:          p[KeyMotorATPKm],
+		NMJRetractRate:      p[KeyNMJRetractRate],
 		FissionRate:         p[KeyFissionRate],
 		FusionRate:          p[KeyFusionRate],
 		FissionHealth:       p[KeyFissionHealth],

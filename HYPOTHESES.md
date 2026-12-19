@@ -370,3 +370,33 @@ NMJ boundary, `O(N)` spatial-hash fission/fusion; golden fingerprint `5db0e064..
   `p_adjusted = 0.0000`, above F3 MDE `0.086`); Healthy and Dual rescue are zero-variance (`n/a`).
 - H5 (`supported`): jam density on `0.784` vs off `0.094` (H5a); ATP on minus off = `-8.955` ATP
   (`[-11.244, -6.667]`, `p_adjusted = 0.0000`, above F5 MDE `4.501`).
+
+## v7 Pre-Registered Discovery Campaign (2026-12-18)
+
+Pre-registered BEFORE executing any v7 discovery runs. All tests use deterministic ChaCha8 common random numbers on held-out seed block `7001+` via `./bin/als-sim`. Falsification criteria are fixed in advance; null or falsified hypotheses are recorded verbatim.
+
+- **v7-H1 (Point of No Return & Partial-`SNPH` Bridging):**
+  - *Design:* Under `v7-coupled-healthy` biophysics (`ros_damage_leak=0.4`, `ca_influx_rate=1.5`, `miro_ca_arrest=0.35`, `atp_repair_km=1.0`, `motor_atp_km=0.15`, `nmj_retract_rate=1.5`), `STMN2` ramps from `0.80 -> 0.10` (`0..300 s`). Sweep `intervention_time` across `{60, 120, 180, 240, 300, 420, 540 s}` (`7` steps, `duration=720 s`, `n=25`, seeds `7001..7025`) for: (A) `STMN2 -> 0.80` rescue alone, vs. (B) `STMN2 -> 0.80 + SNPH -> 0.22` bridging.
+  - *Primary readout:* Final `distal_atp`, `retracted_um`, `survival_fraction`, `median_survival_s`.
+  - *Support rule:* Late rescue (`>= 300 s`) shows significantly lower ATP/survival or higher retraction than early rescue (`60 s`, paired 95% CI excludes zero), AND arm (B) shows a distinct critical window or paired difference vs (A).
+
+- **v7-H2 (Selective Vulnerability: `FF` vs. `S` Motor Neurons):**
+  - *Design:* Under `STMN2=0.10` on `v7-ff-motor-neuron` vs. `v7-slow-motor-neuron`, sweep `snph_coupled` across `{0.02, 0.22, 0.42, 0.62, 0.82}` (`5` steps, `duration=600 s`, `n=25`, seeds `7101..7125`).
+  - *Primary readout:* Final `distal_atp`, `survival_fraction`, `median_survival_s`, `mean_ros`, `distal_ca`.
+  - *Support rule:* `S` subtype outperforms `FF` subtype on survival/ATP across the matched `STMN2=0.10` condition (paired/unpaired 95% CI excludes zero), and test whether optimal `SNPH` differs by subtype.
+
+- **v7-H3 ("Zombie Mitochondria" `ROS` Cascade & Bliss Synergy):**
+  - *Design:* `STMN2` (`0.10, 0.35, 0.60, 0.85`) x `snph_coupled` (`0.02, 0.22, 0.42, 0.62, 0.82`) `4 x 5` grid (`duration=480 s`, `n=20`, seeds `7201..7220`) under `v7-coupled-healthy` (`ROS` on) vs. identical overrides with `ros_damage_leak=0, ros_track_damage=0, ros_mito_damage=0` (`ROS` off).
+  - *Primary readout:* Formal Bliss survival synergy and additive excess ATP relative to `(0.10, 0.02)` and `(0.10, 0.82)`.
+  - *Support rule:* Non-zero Bliss excess ATP (`|excess| > 2.0 mM`) or survival synergy (`|synergy| > 0.15`) amplified by the `ROS` zombie cascade.
+
+- **v7-H4 (9/9 Literature Calibration Robustness Audit):**
+  - *Design:* Under `v7-calibrated-9of9` (`lanes=4, mito_count=1360, fission/fusion=0.0006, atp_diffusion=86, pcr_diffusion=640`, passing 9/9 targets in `validation_targets.csv`), run:
+    1. `snph_coupled` curve `{0.02, 0.12, 0.22, 0.32, 0.52, 0.82}` at `STMN2=0.10` (`duration=120 s`, `n=40`, seeds `7301..7340`) testing whether the `~0.22` Goldilocks peak survives 9/9 calibration.
+    2. Chronic `900 s` comparison (`checkpoints=120,300,600,900`, `n=15`, seeds `7351..7365`) of `SNPH release` (`STMN2=0.10, snph=0.05/0.80`) vs `Dual rescue` (`STMN2=0.80, snph=0.20/0.40`).
+  - *Support rule:* Goldilocks peak survives if `0.22` exceeds both `0.02` and `0.82` with paired `t >= 2.0`; chronic erosion survives if `Dual - Release` widens between `120/300 s` and `900 s` (`95% CI > 0`).
+
+- **v7-H5 (Pulsed vs. Static `SNPH` Chronotherapy):**
+  - *Design:* Under `STMN2=0.10`, `duration=600 s`, `n=30`, seeds `7401..7430`, compare `pulse_duty` `{0.20, 0.35, 0.50, 0.65}` (period `60 s`, `ON: snph_anchor=0.05, snph_release=0.80`, `OFF: snph_anchor=0.62, snph_release=0.15`) against static `SNPH=0.02`, `0.22`, and `0.62` (also testing period `120 s` at duty `0.35`).
+  - *Primary readout:* Final `distal_atp`, `true_jam_fraction`, `track_integrity`, `survival_fraction`.
+  - *Support rule:* Pulsed chronotherapy beats static `SNPH=0.02` or static `SNPH=0.22` with paired `t >= 2.0` (`p < 0.05`). If static `0.22` matches or outperforms pulsing, report pulsing as null/inferior honestly.

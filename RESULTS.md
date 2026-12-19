@@ -569,3 +569,61 @@ Post-overhaul (`v6`) experiments using `./bin/als-sim` identified and statistica
   - **Klim et al., *Nature Neuroscience* (2019)**: established that nuclear TDP-43 loss in ALS causes cryptic-exon splicing depletion of `STMN2`, impairing microtubule dynamics, axonal maintenance, and NMJ survival, and that restoring `STMN2` rescues axonal maintenance.
 - **Novel model predictions:** While prior literature discusses `snph-/-` qualitatively and `STMN2 + SNPH` conceptually, it does not quantify either (a) a non-monotonic **inverted-U `SNPH` therapeutic window** (`~0.22` optimal between gridlock and retrograde washout) or (b) **acute-vs-chronic temporal epistasis inversion** where an early `SNPH`-release ATP surge (`300 s`) masks progressive `STMN2`-loss track erosion and `71.6%` active jamming by `900 s`.
 - **Calibration caveat:** On current default parameters, the `Calibration` scorecard passes `5/9` targets (`motile_fraction_healthy`, `motile_fraction_snph_low`, `velocity_healthy`, `stmn2_depletion`, `stmn2_recovery`) with `4` known deviations (`density_healthy`: `0.500` vs `[1.3, 2.1]`; `fission_fusion_rate`: `0.568` vs `[0.02, 0.1]`; `atp_diffusion`: `125` vs `[52, 120]`; `pcr_diffusion`: `250` vs `640`).
+
+
+## v7 Pre-Registered Discovery Campaign & Mechanistic Chase-Down (2026-12-18)
+
+Executed against pre-registration `HYPOTHESES.md` (`v7-H1..v7-H5`, held-out seed block `7001+`) using rebuilt deterministic binary `./bin/als-sim` (`dt = 0.01 s`, ChaCha8 CRN). All primary pre-registered results are reported verbatim alongside clearly labeled post-hoc mechanistic follow-ups (`Chase-1..Chase-5`). Model observations, not validated clinical predictions.
+
+### Pre-Registered Verdicts Summary
+
+| ID | Hypothesis | Pre-Registered Verdict | Primary Observed Outcome |
+|---|---|---|---|
+| `v7-H1` | Point of no return & partial-`SNPH` bridging (`v7-coupled-healthy`, `720 s`, `n=25`) | **Inconclusive (floor-saturated)** under `ROS=0.40`; **Supported** on `ROS=0` follow-up | `ROSon` (`leak=0.40`) drives 0/25 survival & `ATP=0.00` (`ret=1000 um`) across all arms (`60..540 s`). Follow-up (`Chase-2B`, `ROS=0`, `n=15`) confirms `Dual 0.22 - STMN2-only = +10.72` (`60 s`), `+11.70` (`180 s`), `+9.95` (`300 s`), `+5.15 mM` (`540 s`, `t=+4.51`). |
+| `v7-H2` | Selective vulnerability `FF` vs `S` (`STMN2=0.10`, `600 s`, `n=25`) | **Floor-saturated at `600 s` (`ROSon`)**; **Strongly Supported** in KM (`Chase-3A`) & `ROS=0` (`Chase-3B`) | `ROSon` `600 s`: both `0/25`, `ATP=0.00` (`ret=862 um` FF, `750 um` S). Time-resolved KM (`Chase-3A`, `n=15`): **`S` lives 1.88x longer** (`95.4 s` vs `50.8 s` median). `ROS=0` (`Chase-3B`, `n=15`): **`S - FF = +12.70 mM` at `SNPH=0.22`** (`16.47` vs `3.76`, `t=+18.31`, `ret=0` vs `26.8-119.3 um`), subtype optima `S=0.22` vs `FF=0.42` (`3.99 mM`). |
+| `v7-H3` | "Zombie Mitochondria" `ROS` cascade & Bliss synergy (`4x5`, `480 s`, `n=20`) | **Falsified as `ROSon` synergy (complete RIRR extinction)**; **Supported on `ROSoff` coupling** | `ROSon` (`leak=0.40`): 0% survival (`ATP=0.00`, `ros=1.58-1.69`) across all 20 cells (`ROSon - ROSoff = -7.53 to -26.13 mM`, `t=-12.50 to -34.57`). `ROSoff`: 100% survival, **`+5.61 mM` excess ATP** at `(0.60, 0.22)` (`25.99 mM`), **`+4.86 mM`** at `(0.85, 0.22)` (`26.13 mM`), **`-5.72 mM` antagonism** at `(0.35, 0.82)` (`9.01 mM`). |
+| `v7-H4` | 9/9 literature calibration robustness (`v7-calibrated-9of9`) | **Part 1 Supported (Goldilocks survives)**; **Part 2 Partially Supported (`300 s`, then senescence cliff)** | `als-sim fit`: `5/9 -> 9/9` (`loss 53.550 -> 0.016`). Acute `120 s` (`n=40`): `0.22` (`20.29 mM`) beats `0.02` (`18.49 mM`, `+1.79 [+0.13,+3.46]`, `t=+2.18`, `d=+0.35`) and `0.82` (`3.24 mM`, `+17.05`, `t=+23.84`). Chronic (`n=15`): `Dual - Rel = +3.09` (`120 s`, `t=+2.00`) -> **`+8.10` (`300 s`, `[+6.33,+9.87]`, `t=+9.82`)**, then both collapse to `0.00` by `600 s`. |
+| `v7-H5` | Pulsed vs static `SNPH` chronotherapy (`baseline`, `STMN2=0.10`, `600 s`, `n=30`) | **Partially Supported vs KO; Falsified vs static `0.22`** | Pulsed `60 s` (duty `0.35-0.65`) beats static `0.02` (`10.27 mM`) by `+3.34 to +4.82 mM` (`t=+4.32 to +5.76`), **loses to static `0.22` (`16.06 mM`)** (`-0.98` to `-4.50 mM`). `pulse120_0.35` drops to `11.37 mM` (`-4.69` vs `0.22`, `t=-6.08`). |
+
+### Key Quantitative Tables (Observed Verbatim)
+
+#### v7-H4 Part 1 (`v7-calibrated-9of9`, `STMN2=0.10`, `120 s`, `n=40`, seeds `7301..7340`)
+- `SNPH=0.02`: `18.49 mM [17.33, 19.66]`, `40/40`, `jam=0.410`, `trk=0.830`
+- `SNPH=0.12`: `20.39 mM [18.92, 21.87]`, `40/40`, `jam=0.421`, `trk=0.825` (`0.12-0.02 = +1.90 [+0.09,+3.71]`, `t=+2.12`)
+- `SNPH=0.22`: `20.29 mM [18.84, 21.73]`, `40/40`, `jam=0.431`, `trk=0.823` (`0.22-0.02 = +1.79 [+0.13,+3.46]`, `t=+2.18`, `d=+0.35`; `0.22-0.82 = +17.05 [+15.60,+18.50]`, `t=+23.84`, `d=+3.77`)
+- `SNPH=0.32`: `19.47 mM [18.09, 20.85]`, `40/40`, `jam=0.427`, `trk=0.831`
+- `SNPH=0.52`: `13.95 mM [12.98, 14.92]`, `40/40`, `jam=0.424`, `trk=0.849`
+- `SNPH=0.82`: `3.24 mM [2.89, 3.58]`, `28/40`, `jam=0.507`, `trk=0.881`
+
+#### v7-H5 (`baseline`, `STMN2=0.10`, `600 s`, `n=30`, seeds `7401..7430`)
+- `static_0.02`: `10.27 mM [8.80, 11.73]`, `jam=0.651` | `static_0.22`: `16.06 mM [14.69, 17.43]`, `jam=0.633` | `static_0.62`: `11.91 mM [10.77, 13.05]`, `jam=0.643`
+- `pulse60_0.20`: `11.56 mM` (`vs 0.02: +1.30`, `vs 0.22: -4.50`, `jam=0.679`)
+- `pulse60_0.35`: `13.79 mM` (`vs 0.02: +3.52 t=+4.32`, `vs 0.22: -2.28 t=-2.86`, `jam=0.688`)
+- `pulse60_0.50`: `13.60 mM` (`vs 0.02: +3.34 t=+4.42`, `vs 0.22: -2.46 t=-2.70`, `jam=0.706`)
+- `pulse60_0.65`: `15.09 mM` (`vs 0.02: +4.82 t=+5.76`, `vs 0.22: -0.98 t=-1.03`, `jam=0.725`)
+- `pulse120_0.35`: `11.37 mM` (`vs 0.02: +1.11`, `vs 0.22: -4.69 t=-6.08`, `jam=0.678`)
+
+### Post-Hoc Mechanistic Chase-Down (`Chase-1..Chase-5`)
+
+- **Chase-1A (`ROS` RIRR Tipping Point, `480 s`, `n=10`, seeds `7501..7510`):** Sharp extinction cliff at `ros_damage_leak = 0.020` (**20x below** the `0.400` preset default). At `0.010`: `2.97 mM (10/10)` (`STMN2=0.10`) / `3.41 mM (10/10)` (`STMN2=0.85`). At `0.020`: `1.48 mM (4/10, ret=156.7 um)` / `2.07 mM (7/10, ret=192.6 um)`. At `>= 0.050`: `0/10` survival (`0.23 -> 0.00 mM`, `ret=420-680 um`) at both `STMN2` levels. Mechanism: coupled `dR/dt = rho * k_leak * (1 - health) - gamma*R` and `d(1-health)/dt = k_mito * R` without mitophagy/biogenesis creates a strictly positive eigenvalue driving finite-time runaway extinction.
+- **Chase-1B (Pathway Ablation of `ROSoff` Bliss Synergy, `480 s`, `n=12`, seeds `7521..7532`):**
+  - `ROSoff_all`: `exATP(0.60, 0.22) = +3.21`, `exATP(0.35, 0.82) = -6.51`
+  - `no_Ca`: `+6.28` / `-2.04` | `no_ATPrep`: `+6.86` / `-2.18` | `no_MMmotor`: `+5.72` / `-1.08` | `no_retract`: `+3.68` / `-5.09` | `all_off_base`: `+1.83` / `-0.59`
+  - Removing `Ca2+/Miro1`, `ATP-coupled repair`, or `Michaelis-Menten motors` individually doubles positive excess ATP while collapsing high-brake antagonism (`-6.51 -> -1.08..-2.18`), proving those coupled energy loops suppress peak headroom while amplifying the penalty of locked `SNPH=0.82`.
+- **Chase-2A/B (`v7-H1` Extinction Clock & `ROS=0` Rescue Window, `n=10/15`):** Under `ROSon` (`leak=0.40`), unrescued `v7-coupled-healthy` fails by `60 s` (`0.17 mM`, `0/10`, `ret=51.0 um`, advancing at `1.5 um/s`). Under `ROS=0` (`720 s`, `n=15`), `15/15` survive (`none=9.63 mM`), and `B_dual022` beats `A_stmn2` at every rescue time: `60 s` `+10.72` (`t=+8.30`), `120 s` `+11.44` (`t=+8.08`), `180 s` `+11.70` (`t=+9.63`), `240 s` `+9.72` (`t=+9.65`), `300 s` `+9.95` (`t=+10.31`), `420 s` `+7.61` (`t=+9.45`), `540 s` `+5.15` (`t=+4.51`).
+- **Chase-3A/B (`v7-H2` `FF` vs `S`, `n=15`):**
+  - `ROSon` KM (`discover` CLI, `420 s`): `FF` median survival `50.8 s` across all `SNPH`; `S` median survival `95.4 s` at `SNPH=0.22` (`91.5 s` at `0.02`, `79.4 s` at `0.82`) -> **`1.88x` survival advantage**.
+  - `ROS=0` (`600 s`): `S - FF = +5.55` (`0.02`, `t=+5.61`), **`+12.70`** (`0.22`, `[+11.22,+14.19]`, `t=+18.31`), `+10.66` (`0.42`), `+9.77` (`0.62`), `+6.29` (`0.82`, `t=+9.10`). `S` peaks sharply at `SNPH=0.22` (`16.47 mM`, `15/15`, `ret=0 um`); `FF` peaks modestly at `0.42` (`3.99 mM`, `13/15`, `ret=26.4-119.3 um`).
+- **Chase-4 (`v7-calibrated-9of9` `300-600 s` Cliff, `n=10`, seeds `7351..7360`):** `cal_dual` holds tracks intact (`0.932 -> 0.927`) yet `mean_mito_health` collapses (`0.178` at `300 s` -> `0.085` `360 s` -> `0.031` `420 s` -> `0.016` `480 s`, `ATP 19.72 -> 0.00`), matching `cal_rel` (`mh 0.170 -> 0.012`). By contrast `base_dual` (`fission=fusion=0.0018` vs `0.0006`) sustains `mh=0.410`, `sz=1.27`, `ATP=26.21 mM` at `600 s`. Cause: mitochondrial senescence / low turnover (`fission=fusion=0.0006`, `sz=1.10`), not microtubule breakage.
+- **Chase-5 (`v7-H5` Jensen's Inequality Proof, `600 s`, `n=20`, seeds `7401..7420`):** Comparing every pulsed schedule (`P=20, 60, 120 s`, duty `0.20..0.65`) against its exact time-averaged static anchor (`x_eq = duty*0.05 + (1-duty)*0.62`): **10/12 pulsed cells perform at or below static equivalent**, every `P=120 s` cell loses (`-0.92` to `-3.76 mM`; worst at `duty=0.35`: `11.09` vs `14.85 mM`, `[-6.08, -1.44]`, `t=-3.39`), and all 12 pulsed arms elevate true jam fraction (`0.668-0.723` vs `0.634-0.647`).
+
+### Primary Peer-Reviewed Literature Validation
+
+- **Kang et al., *Cell* 132(1):137-148 (2008):** Identifies `SNPH` as the axon-specific mitochondrial docking receptor; deletion elevates mobility while docking creates the stationary pool modeled here.
+- **Wang & Schwarz, *Cell* 136(1):163-174 (2009):** Establishes `Ca2+`/Miro1 EF-hand conformational lock arresting kinesin-1 at active synapses; directly aligns with `Chase-1B` showing `Ca2+/Miro1` interacts with high `SNPH` to amplify distal penalty under excessive braking.
+- **Zhu & Sheng, *J. Biol. Chem.* 286(26):23432-23440 (2011):** `snph-/-` crossed with `SOD1^G93A` doubled axonal mitochondrial mobility yet did **not** slow disease onset or extend lifespan, consistent with our finding that complete `SNPH` KO (`0.02`) underperforms partial retention (`0.22`) across uncalibrated, 9/9-calibrated, and `ROSoff` regimes.
+- **Zorov, Juhaszova & Sollott, *Physiol. Rev.* 94(3):909-950 (2014):** Formalizes mitochondrial ROS-induced ROS release (RIRR) as a regenerative positive-feedback cascade across packed mitochondrial arrays; our `Chase-1A` sharp cliff at `ros_damage_leak = 0.020` confirms that without clearance/mitophagy, RIRR becomes globally fatal independent of `STMN2`.
+- **Kaplan et al., *Neuron* 81(2):333-348 (2014); Nijssen, Comley & Hedlund, *Acta Neuropathol.* (2017):** Establish the `FF` > `FR` > `S` > oculomotor selective vulnerability gradient linked to metabolic load, axonal caliber/length, and `Ca2+` handling; directly matches `Chase-3A/B` (`S` `1.88x` median survival under `ROSon`, `+12.70 mM` under `ROSoff`).
+- **Lin et al., *Neuron* 94(3):595-610 (2017):** Demonstrates stress-induced bulk `SNPH` release driving retrograde clearance of stressed mitochondria independent of Parkin mitophagy; explains why **partial / stress-shedding** `SNPH` (`0.22`) preserves healthy anchoring while clearing jammed damaged organelles.
+- **Klim et al., *Nat. Neurosci.* 22:167-179 (2019); Melamed et al., *Nat. Neurosci.* 22:180-190 (2019); Baughn et al., *Science* 379:1140-1149 (2023):** Establish nuclear TDP-43 loss -> cryptic exon splicing -> `STMN2` depletion and ASO rescue (`QRL-201` Phase 1/2 ANQUR), underscoring early intervention before irreversible NMJ denervation/retraction.
+- **Chronotherapy / Pulsed `SNPH` Gap:** No published ALS study demonstrates that slow periodic square-wave `SNPH` toggling outperforms tuned continuous partial anchoring; our `v7-H5` / `Chase-5` finding honestly falsifies the naive pulsed-chronotherapy advantage in favor of continuous partial retention (or high-frequency approximation) due to transient traffic-jam spikes and Jensen's inequality.

@@ -26,7 +26,12 @@ export const state = {
   hoverLane: -1,
   chartHoverIdx: -1,
   profLog: false,
-  profileLayers: { atp: true, pcr: true, stress: true, broken: true },
+  profileLayers: { atp: true, pcr: true, stress: true, broken: true, ca: true, ros: true },
+  markers: [],
+  microPos: 0,
+  microSpan: 200,
+  selectedCargoId: -1,
+  labTool: 'inspect',
   specs: [],
   values: {},
   presets: [],
@@ -134,6 +139,8 @@ export const hooks = {
   setEDALinks: () => {},
   closeEDAStream: () => {},
   subscribeEDA: () => {},
+  refreshMicroscope: () => {},
+  applyTwinState: () => {},
 };
 
 export function fix(v, d) {

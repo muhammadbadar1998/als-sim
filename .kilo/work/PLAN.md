@@ -677,3 +677,14 @@ Full 4-phase overhaul approved to deliver clean, merged vertical slices:
 - `Golden` `bash scripts/golden_check.sh` -> PASS (`3.304s`; `golden.json` updated for `float64` `MotorATP`, `0` drift on biological metrics).
 - `Purity` `go list -deps ./internal/engine ./internal/bio | grep -E 'net/http|internal/dashboard'` -> empty (`purity: ok`).
 - `Gates` `bash scripts/verify.sh` -> `verify: ok` (including `-race`); `bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.
+
+
+## v7 Rolled-Up Overhaul + Zero-to-Hero Academy + Discovery Campaign (2026-12-18)
+
+Branch: `feat/v7-complete-biophysics-microscope-discovery` (branched from merged PR #42 `origin/main` `47f3989`).
+
+- [x] Stage 1 (Phase 2): Next-gen coupled biophysics (`ROS` leak/damage, synaptic `Ca2+`/Miro1 arrest, ATP-coupled repair, Michaelis-Menten motors, irreversible NMJ retraction), zero-alloc intervention timeline (`step`/`ramp`/`pulse`/`trigger_atp_lt`), `LaserSever`/`TetanicBurst`, `CargoWindow`/`CargoDetail`, 6 new `v7-*` presets, `FitCalibrationTargets` 9/9 optimizer (`v7-calibrated-9of9`), `SweepMaxReplicates=100`, golden fingerprints unchanged on legacy rows.
+- [x] Stage 2 (Phase 3): Zoomable 100-400 um Microscope (`microscope.js`), click-to-inspect `Cargo #ID`, `Laser sever`, `Tetanic burst`, live dosing, timeline templates, split-screen `Twin Axons` (`twin.go`), `Auto-calibrate (9/9)` UI, `v7_api.go` routes + tests.
+- [x] Stage 3 (Phase 4): Discovery Workbench (`internal/sim/discovery.go`, `internal/dashboard/discovery.go`, `discovery.js`) with 1D/2D sweeps, Kaplan-Meier survival, Bliss synergy, longitudinal checkpoints, regime detection, CSV/Markdown export, plus headless CLI (`als-sim fit`, `als-sim discover`, `als-sim run -override -schedule-json`).
+- [x] Stage 4: Pre-registered `v7-H1..v7-H5` in `HYPOTHESES.md`, executed full deterministic campaign + `Chase-1..Chase-5` mechanistic follow-ups (~3,400+ trajectories), validated against primary peer-reviewed literature, appended verbatim to `RESULTS.md`.
+- [x] Stage 5: Live-connected **Zero-to-Hero Academy** (`academy.js`, `Learn` button, 5 modules, animated mini-axon + kymograph sandbox, 5 one-click Live Lab launches, 10-question quiz, 18-term searchable glossary, `academy.js` registered in `TestEmbeddedStaticModules`) plus standalone interactive HTML learning artifact.

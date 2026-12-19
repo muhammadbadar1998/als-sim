@@ -795,3 +795,24 @@ Tier: T2 execution on the existing T3 design.
 - [2026-12-17] [DONE] Test-first confirmation: `TestMotorATPNoFloat32Clamp` failed at `4096` clamp, `TestPublishCoalescesKymoBurst` failed emitting `11` burst frames (`> 2`), and `TestTelemetryCargoBreakdownSums` failed to compile on missing breakdown fields.
 - [2026-12-17] [DONE] Step 2 & Step 3 implemented and mutation-verified: `Observables.MotorATP` upgraded to `float64` (`TestMotorATPNoFloat32Clamp` PASS after mutation FAIL), `SetSpeed` raised to `64x` (`TestSetSpeedUpTo64x` PASS), read-only cargo causal breakdown added (`TestTelemetryCargoBreakdownSums` PASS), `TestStepZeroAllocs` PASS (`0` allocs/tick), `golden.json` updated (`TestGoldenGate` PASS, zero biological drift on `distal_atp`/`nmj_health`/`mean_track_integrity`/`jam_density`), and `Server.publish()` coalesces kymograph bursts to `<= 2` frames (`TestPublishCoalescesKymoBurst` PASS after mutation FAIL).
 - [2026-12-17] [DONE] v7 Phase 1 complete on `feat/v7-phase1-foundations-60fps` (with PR #41 commit `58fa8f6` folded in): `float64` `MotorATP`, `64x` playback + SSE kymograph coalescing (`<= 2` frames/tick), `requestAnimationFrame` + `ImageData` renderer, unified `setSurvival` verdict, synced scrubber/KPIs/chart cursors, spatial profile swatches + `Log/Distal` scale + hover readouts, cargo causal breakdown bar, above-the-fold Live Lab layout, and `replayRun`/save-before-done race fix. Observed: `esm: ok`, `emdash: ok`, `purity: ok`, `verify: ok`, `golden_check.sh` PASS (`3.304s`), `dashboard smoke: ok`, `dashboard uat: ok` (0 console errors), `64x` Playwright smoke PASS (`t 141.30 s` in 2.2s, 0 errors). Next: push branch, open Draft PR, close superseded PR #41, watch CI, then begin v7 Phase 2.
+
+
+## v7 Rolled-Up Overhaul, Zero-to-Hero Academy & Discovery Campaign Ledger (2026-12-18)
+
+Branch: `feat/v7-complete-biophysics-microscope-discovery` (from merged PR #42 `origin/main` `47f3989`).
+
+Observed verification outputs:
+- `gofmt -l .` -> empty (`gofmt: ok`).
+- `go list -deps ./internal/engine ./internal/bio | grep -E 'net/http|internal/dashboard'` -> empty (`purity: ok`).
+- `node --check internal/dashboard/web/js/*.js` + em-dash scan -> `js_syntax: ok, modules: 15 emdashes: 0`.
+- `bash scripts/verify.sh` -> `verify: ok` (all 8 packages PASS + `-race` PASS + `internal/golden` `3.380s`).
+- `go test -tags probe -v ./internal/bio -run TestBehavior` -> PASS (`velocity 0.568`, `motile 0.333`, `stationary 0.552`, `deletion 0.333 -> 0.823`, `density deviation recorded`).
+- `BenchmarkStep800-12` -> `29056 ns/op, 0 B/op, 0 allocs/op`; `BenchmarkStep5000-12` -> `116645 ns/op, 0 B/op, 0 allocs/op`; `BenchmarkObserve800-12` -> `11112 ns/op, 1536 B/op, 1 allocs/op`.
+- `bash scripts/golden_check.sh` -> `ok github.com/muhammadbadar1998/als-sim/internal/golden 3.398s`.
+- `CGO_ENABLED=0 go build -o bin/als-sim ./cmd/als-sim` -> `build: ok`.
+- `BASE_URL=http://127.0.0.1:18182 bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.
+- Targeted v7 Playwright UI check (`18183`) -> `cargo-detail` (`Cargo #7`), laser sever, tetanic burst, `SNPH 0.22` dose, `twin-delta`, `Auto-calibrate: 4/9 -> 9/9 passed (loss 51.17 -> 0.01)`, Discovery sweep (`4 runs`, CSV/MD HTTP 200), `consoleErrors: 0 pageErrors: 0`, `v7 UI UAT: ok`.
+- Targeted Academy Playwright UI check (`18184`) -> `score: '1/10 quiz'`, `filteredTerms: 1`, `liveTxt: 'Academy loaded preset: Goldilocks 0.22.'`, `mobileNoOverflow: true` (`390x844`), `errs: []`, `academy UI UAT: ok`.
+- Known non-CI historical probe: `internal/sim` `-tags probe` `TestV4PowerCheck` fails on `no candidate block reaches MDE 1.0 ATP; max paired SD 6.846` (pre-existing v4 power sizing probe, not part of `.github/workflows/ci.yml`).
+- Full `v7-H1..v7-H5` campaign + `Chase-1..Chase-5` mechanistic follow-ups executed on held-out seeds `7001+` and appended verbatim to `RESULTS.md`.
+- Final `bash scripts/dashboard_uat.sh` (post-Academy UI edits) -> `als dashboard UAT: ok` / `dashboard uat: ok` (5 tabs verified, `390x844` mobile zero overflow, 0 console errors).

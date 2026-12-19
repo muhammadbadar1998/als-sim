@@ -2,7 +2,7 @@ import { $, RUN_KIND_ABLATION, emptyBody, fix, getJSON, hooks, postJSON, setStat
 import { applyDemoResults, subscribeDemo, updateDemoProgressFromStatus } from './demo.js';
 import { canvasPalette } from './theme.js';
 
-const EXPLORE_GROUPS = ['sweep', 'ablation', 'sensitivity', 'energy', 'scope', 'confirmation'];
+const EXPLORE_GROUPS = ['sweep', 'ablation', 'sensitivity', 'energy', 'scope', 'confirmation', 'discovery'];
 
 export function exploreFromHash() {
   const m = /#explore-([a-z]+)/.exec(location.hash || '');
