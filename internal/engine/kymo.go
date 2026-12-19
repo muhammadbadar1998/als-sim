@@ -7,6 +7,8 @@ type SpatialProfile struct {
 	ATP        []float32 `json:"atp"`
 	PCr        []float32 `json:"pcr,omitempty"`
 	Stress     []float32 `json:"stress,omitempty"`
+	Ca         []float32 `json:"ca,omitempty"`
+	ROS        []float32 `json:"ros,omitempty"`
 	Lactate    []float32 `json:"lactate,omitempty"`
 	BrokenFrac []float32 `json:"broken_frac,omitempty"`
 }
@@ -27,6 +29,8 @@ func cloneFrame(f KymoFrame) KymoFrame {
 	f.Profile.ATP = append([]float32(nil), f.Profile.ATP...)
 	f.Profile.PCr = append([]float32(nil), f.Profile.PCr...)
 	f.Profile.Stress = append([]float32(nil), f.Profile.Stress...)
+	f.Profile.Ca = append([]float32(nil), f.Profile.Ca...)
+	f.Profile.ROS = append([]float32(nil), f.Profile.ROS...)
 	f.Profile.Lactate = append([]float32(nil), f.Profile.Lactate...)
 	f.Profile.BrokenFrac = append([]float32(nil), f.Profile.BrokenFrac...)
 	return f
@@ -154,6 +158,8 @@ func captureProfile(s *State) SpatialProfile {
 		ATP:        make([]float32, outBins),
 		PCr:        make([]float32, outBins),
 		Stress:     make([]float32, outBins),
+		Ca:         make([]float32, outBins),
+		ROS:        make([]float32, outBins),
 		Lactate:    make([]float32, outBins),
 		BrokenFrac: make([]float32, outBins),
 	}
@@ -164,7 +170,7 @@ func captureProfile(s *State) SpatialProfile {
 			end = start + 1
 		}
 		count := float32(end - start)
-		var sumATP, sumPCr, sumStress, sumLac float32
+		var sumATP, sumPCr, sumStress, sumCa, sumROS, sumLac float32
 		brokenCount := 0
 		for b := start; b < end; b++ {
 			if b < len(s.Fields.ATP) {
@@ -175,6 +181,12 @@ func captureProfile(s *State) SpatialProfile {
 			}
 			if b < len(s.Fields.Stress) {
 				sumStress += s.Fields.Stress[b]
+			}
+			if b < len(s.Fields.Ca) {
+				sumCa += s.Fields.Ca[b]
+			}
+			if b < len(s.Fields.ROS) {
+				sumROS += s.Fields.ROS[b]
 			}
 			if b < len(s.Fields.Lactate) {
 				sumLac += s.Fields.Lactate[b]
@@ -189,6 +201,8 @@ func captureProfile(s *State) SpatialProfile {
 		prof.ATP[k] = sumATP / count
 		prof.PCr[k] = sumPCr / count
 		prof.Stress[k] = sumStress / count
+		prof.Ca[k] = sumCa / count
+		prof.ROS[k] = sumROS / count
 		prof.Lactate[k] = sumLac / count
 		prof.BrokenFrac[k] = float32(brokenCount) / (count * float32(lanes))
 	}

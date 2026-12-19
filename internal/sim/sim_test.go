@@ -78,7 +78,7 @@ func TestSweepNormalizeClamps(t *testing.T) {
 	if zero.MitoCount != 800 {
 		t.Fatalf("mito default: %v", zero.MitoCount)
 	}
-	high := sim.SweepConfig{Replicates: 99}.Normalize()
+	high := sim.SweepConfig{Replicates: 150}.Normalize()
 	if high.Replicates != sim.SweepMaxReplicates {
 		t.Fatalf("replicates clamp: %v", high.Replicates)
 	}

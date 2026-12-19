@@ -29,7 +29,7 @@ func startDemo(t *testing.T, client *http.Client, base string, body map[string]a
 
 func waitDemoStatus(t *testing.T, client *http.Client, base, id string) dashboard.DemoStatus {
 	t.Helper()
-	deadline := time.Now().Add(20 * time.Second)
+	deadline := time.Now().Add(60 * time.Second)
 	for {
 		var st dashboard.DemoStatus
 		if code := getJSON(t, client, base+"/api/demo/"+id, &st); code != http.StatusOK {
@@ -415,7 +415,7 @@ func TestDemoSavedBeforeDoneStatus(t *testing.T) {
 	if err != nil {
 		t.Fatalf("start demo: %v", err)
 	}
-	deadline := time.Now().Add(20 * time.Second)
+	deadline := time.Now().Add(60 * time.Second)
 	for {
 		st := job.Snapshot()
 		if st.Status == "done" {

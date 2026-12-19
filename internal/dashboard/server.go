@@ -28,16 +28,18 @@ type Config struct {
 
 // Server serves the embedded dashboard and the simulation API.
 type Server struct {
-	cfg     Config
-	log     *slog.Logger
-	runner  *engine.Runner
-	hub     *Hub
-	runs    *RunStore
-	sweeps  *SweepManager
-	demos   *DemoManager
-	mux     *http.ServeMux
-	http    *http.Server
-	started time.Time
+	cfg       Config
+	log       *slog.Logger
+	runner    *engine.Runner
+	hub       *Hub
+	runs      *RunStore
+	sweeps    *SweepManager
+	demos     *DemoManager
+	twin      *TwinManager
+	discovery *DiscoveryManager
+	mux       *http.ServeMux
+	http      *http.Server
+	started   time.Time
 
 	simCancel context.CancelFunc
 	closeOnce sync.Once
@@ -80,6 +82,8 @@ func New(runner *engine.Runner, cfg Config) *Server {
 		runs:              store,
 		sweeps:            NewSweepManager(store, cfg.Logger),
 		demos:             NewDemoManager(store, runner, cfg.Logger),
+		twin:              NewTwinManager(),
+		discovery:         NewDiscoveryManager(cfg.Logger),
 		mux:               http.NewServeMux(),
 		started:           time.Now().UTC(),
 		lastKymoStep:      -1,
@@ -120,6 +124,21 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/calibration", s.handleCalibration)
 	s.mux.HandleFunc("GET /api/validation", s.handleValidationTargets)
 	s.mux.HandleFunc("POST /api/validation/scorecard", s.handleValidationScorecard)
+	s.mux.HandleFunc("POST /api/validation/fit", s.handleValidationFit)
+	s.mux.HandleFunc("GET /api/cargo", s.handleCargoWindow)
+	s.mux.HandleFunc("GET /api/cargo/{id}", s.handleCargoDetail)
+	s.mux.HandleFunc("POST /api/perturb", s.handlePerturb)
+	s.mux.HandleFunc("GET /api/schedule", s.handleScheduleGet)
+	s.mux.HandleFunc("POST /api/schedule", s.handleSchedulePost)
+	s.mux.HandleFunc("POST /api/twin/start", s.handleTwinStart)
+	s.mux.HandleFunc("POST /api/twin/stop", s.handleTwinStop)
+	s.mux.HandleFunc("GET /api/twin/state", s.handleTwinState)
+	s.mux.HandleFunc("POST /api/discovery/sweep", s.handleDiscoveryStart)
+	s.mux.HandleFunc("GET /api/discovery/{id}", s.handleDiscoveryStatus)
+	s.mux.HandleFunc("GET /api/discovery/{id}/events", s.handleDiscoveryEvents)
+	s.mux.HandleFunc("POST /api/discovery/{id}/cancel", s.handleDiscoveryCancel)
+	s.mux.HandleFunc("GET /api/discovery/{id}/export.csv", s.handleDiscoveryCSV)
+	s.mux.HandleFunc("GET /api/discovery/{id}/report.md", s.handleDiscoveryReport)
 	s.mux.HandleFunc("GET /api/runs", s.handleRunsList)
 	s.mux.HandleFunc("GET /api/runs/{id}", s.handleRunGet)
 	s.mux.HandleFunc("GET /api/runs/{id}/runs.csv", s.handleRunCSV)
@@ -306,6 +325,9 @@ func (s *Server) simLoop(ctx context.Context) {
 		case <-ticker.C:
 			s.runner.Advance(0.1)
 			s.publish()
+			if s.twin != nil && s.twin.Advance(0.1) {
+				s.hub.Publish("twin", s.twin.State())
+			}
 		}
 	}
 }

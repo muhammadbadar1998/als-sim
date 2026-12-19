@@ -880,6 +880,7 @@ func TestEmbeddedStaticModules(t *testing.T) {
 		"main.js", "state.js", "theme.js", "shortcuts.js",
 		"live.js", "demo.js", "params.js", "sweep.js",
 		"validation.js", "explore.js", "runs.js", "guide.js",
+		"microscope.js", "discovery.js", "academy.js",
 	}
 	for _, mod := range modules {
 		r, err := client.Get(ts.URL + "/static/js/" + mod)

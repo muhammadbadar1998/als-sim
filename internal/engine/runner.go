@@ -64,6 +64,7 @@ type StateView struct {
 	Codes     []uint8        `json:"codes"`
 	Tracks    []uint8        `json:"tracks"`
 	Profile   SpatialProfile `json:"profile"`
+	Markers   []EventMarker  `json:"markers,omitempty"`
 }
 
 // Runner owns the mutable state, the RNG, the clock, the telemetry history, and
@@ -80,6 +81,7 @@ type Runner struct {
 
 	history []Telemetry
 	kymo    *KymoRing
+	markers []EventMarker
 
 	maxTicksPerCall int
 }
@@ -124,6 +126,7 @@ func (r *Runner) resetLocked(pause bool) {
 	r.module.Init(r.state, r.rng)
 	r.history = make([]Telemetry, 0, 256)
 	r.kymo = NewKymoRing(r.cfg.KymoLimit)
+	r.markers = nil
 	r.acc = 0
 	if pause {
 		r.playing = false
@@ -316,6 +319,7 @@ func (r *Runner) Restore(snap Snapshot) error {
 	}
 	r.history = make([]Telemetry, 0, 256)
 	r.kymo = NewKymoRing(r.cfg.KymoLimit)
+	r.markers = nil
 	r.sampleLocked()
 	r.playing = false
 	return nil
@@ -387,7 +391,90 @@ func (r *Runner) StateView() StateView {
 		Codes:     frame.Codes,
 		Tracks:    frame.Tracks,
 		Profile:   frame.Profile,
+		Markers:   append([]EventMarker(nil), r.markers...),
 	}
+}
+
+// CargoWindow returns cargo and field data inside [xMin, xMax].
+func (r *Runner) CargoWindow(xMin, xMax float32) CargoWindow {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return InspectCargoWindow(r.state, xMin, xMax)
+}
+
+// CargoDetail returns causal details for one mitochondrion index.
+func (r *Runner) CargoDetail(idx int) (CargoDetail, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return InspectCargoByIndex(r.state, idx)
+}
+
+// Markers returns a copy of timeline event markers.
+func (r *Runner) Markers() []EventMarker {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return append([]EventMarker(nil), r.markers...)
+}
+
+// AddMarker appends an event marker (capped at 64 entries).
+func (r *Runner) AddMarker(label, kind string) EventMarker {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	m := EventMarker{Time: r.state.Time, Step: r.state.Step, Label: label, Kind: kind}
+	r.markers = append(r.markers, m)
+	if len(r.markers) > 64 {
+		copy(r.markers, r.markers[len(r.markers)-64:])
+		r.markers = r.markers[:64]
+	}
+	return m
+}
+
+// LaserSever breaks microtubule lanes inside [xMinUM, xMaxUM].
+func (r *Runner) LaserSever(xMinUM, xMaxUM float32) (int, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	p, ok := r.module.(Perturbable)
+	if !ok {
+		return 0, errors.New("engine: module does not support perturbations")
+	}
+	broken := p.LaserSever(r.state, xMinUM, xMaxUM)
+	r.sampleLocked()
+	return broken, nil
+}
+
+// TetanicBurst injects a high-frequency synaptic burst at the active NMJ.
+func (r *Runner) TetanicBurst(intensity float32) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	p, ok := r.module.(Perturbable)
+	if !ok {
+		return errors.New("engine: module does not support perturbations")
+	}
+	p.TetanicBurst(r.state, intensity)
+	r.sampleLocked()
+	return nil
+}
+
+// SetSchedule installs a deterministic intervention timeline on the module.
+func (r *Runner) SetSchedule(events []InterventionEvent) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	p, ok := r.module.(Perturbable)
+	if !ok {
+		return errors.New("engine: module does not support schedules")
+	}
+	return p.SetSchedule(events)
+}
+
+// Schedule returns the installed intervention timeline.
+func (r *Runner) Schedule() []InterventionEvent {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	p, ok := r.module.(Perturbable)
+	if !ok {
+		return nil
+	}
+	return p.Schedule()
 }
 
 // View calls fn with the live state under a read lock.

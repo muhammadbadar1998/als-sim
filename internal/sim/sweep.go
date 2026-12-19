@@ -11,8 +11,8 @@ import (
 )
 
 const (
-	// SweepMaxReplicates caps uncertainty sweeps. The validation phase uses 10.
-	SweepMaxReplicates = 20
+	// SweepMaxReplicates caps uncertainty sweeps.
+	SweepMaxReplicates = 100
 	// SweepDefaultThreshold is the distal ATP survival threshold.
 	SweepDefaultThreshold = 1.5
 	// SweepDefaultNMJThreshold is the NMJ health survival threshold.
@@ -64,8 +64,8 @@ func (c SweepConfig) Normalize() SweepConfig {
 	if c.DurationS < 1 {
 		c.DurationS = 1
 	}
-	if c.DurationS > 600 {
-		c.DurationS = 600
+	if c.DurationS > 1200 {
+		c.DurationS = 1200
 	}
 	if c.Seed == 0 {
 		c.Seed = 1

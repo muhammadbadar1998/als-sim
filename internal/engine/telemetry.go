@@ -120,6 +120,32 @@ func ObserveState(s *State) Telemetry {
 		meanStress = stressSum / float32(len(s.Fields.Stress))
 	}
 
+	var caSum float32
+	for _, v := range s.Fields.Ca {
+		caSum += v
+	}
+	meanCa := float32(0)
+	if len(s.Fields.Ca) > 0 {
+		meanCa = caSum / float32(len(s.Fields.Ca))
+	}
+	effLen := s.Geometry.LengthUM - s.Obs.RetractedUM
+	if effLen < s.Geometry.BinUM {
+		effLen = s.Geometry.BinUM
+	}
+	distalCa := float32(0)
+	if len(s.Fields.Ca) > 0 {
+		distalCa = s.Fields.Ca[s.BinOf(effLen)]
+	}
+
+	var rosSum float32
+	for _, v := range s.Fields.ROS {
+		rosSum += v
+	}
+	meanROS := float32(0)
+	if len(s.Fields.ROS) > 0 {
+		meanROS = rosSum / float32(len(s.Fields.ROS))
+	}
+
 	var sizeSum float32
 	for _, v := range s.Cargo.Size {
 		sizeSum += v
@@ -137,6 +163,10 @@ func ObserveState(s *State) Telemetry {
 	s.Obs.TrueJamFraction = float32(trueJamFraction)
 	s.Obs.AttachedFraction = attachFraction
 	s.Obs.MeanStress = meanStress
+	s.Obs.MeanCa = meanCa
+	s.Obs.DistalCa = distalCa
+	s.Obs.MeanROS = meanROS
+	s.Obs.EffectiveLengthUM = effLen
 	s.Obs.MeanSize = meanSize
 
 	tel := Telemetry{
@@ -157,6 +187,14 @@ func ObserveState(s *State) Telemetry {
 		MotorATP:           s.Obs.MotorATP,
 		AttachedFraction:   float64(attachFraction),
 		MeanStress:         float64(meanStress),
+		MeanCa:             float64(meanCa),
+		DistalCa:           float64(distalCa),
+		MeanROS:            float64(meanROS),
+		RetractedUM:        float64(s.Obs.RetractedUM),
+		EffectiveLengthUM:  float64(effLen),
+		ActiveSTMN2:        float64(s.Obs.ActiveSTMN2),
+		ActiveSNPHAnchor:   float64(s.Obs.ActiveSNPHAnchor),
+		ActiveSNPHRelease:  float64(s.Obs.ActiveSNPHRelease),
 		MeanSize:           float64(meanSize),
 		DemandStopped:      demand,
 		GlycolysisATP:      float64(s.GlycolysisATP),
@@ -186,6 +224,10 @@ func ObserveState(s *State) Telemetry {
 		{Key: "motor_atp", Label: "Motor ATP use", Unit: "ATP", Value: tel.MotorATP},
 		{Key: "motor_attach", Label: "Motor attachment", Unit: "fraction", Value: tel.AttachedFraction},
 		{Key: "mean_stress", Label: "Mean stress", Unit: "a.u.", Value: tel.MeanStress},
+		{Key: "mean_ca", Label: "Mean Ca2+", Unit: "uM", Value: tel.MeanCa},
+		{Key: "distal_ca", Label: "Distal Ca2+", Unit: "uM", Value: tel.DistalCa},
+		{Key: "mean_ros", Label: "Mean ROS", Unit: "a.u.", Value: tel.MeanROS},
+		{Key: "retracted_um", Label: "NMJ retraction", Unit: "um", Value: tel.RetractedUM},
 		{Key: "mean_size", Label: "Mean mitochondrial size", Unit: "relative", Value: tel.MeanSize},
 		{Key: "demand_stopped", Label: "Demand-stopped mitochondria", Unit: "count", Value: float64(tel.DemandStopped)},
 		{Key: "glycolysis_atp", Label: "Glycolysis ATP production", Unit: "ATP/s", Value: tel.GlycolysisATP},

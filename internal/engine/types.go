@@ -73,6 +73,10 @@ type FieldSoA struct {
 	Lactate    []float32
 	Stress     []float32
 	StressTemp []float32
+	Ca         []float32
+	CaTemp     []float32
+	ROS        []float32
+	ROSTemp    []float32
 	Occupancy  []int16
 }
 
@@ -89,6 +93,14 @@ type Observables struct {
 	MotorATP           float64 `json:"motor_atp"`
 	AttachedFraction   float32 `json:"attached_fraction"`
 	MeanStress         float32 `json:"mean_stress"`
+	MeanCa             float32 `json:"mean_ca"`
+	DistalCa           float32 `json:"distal_ca"`
+	MeanROS            float32 `json:"mean_ros"`
+	RetractedUM        float32 `json:"retracted_um"`
+	EffectiveLengthUM  float32 `json:"effective_length_um"`
+	ActiveSTMN2        float32 `json:"active_stmn2"`
+	ActiveSNPHAnchor   float32 `json:"active_snph_anchor"`
+	ActiveSNPHRelease  float32 `json:"active_snph_release"`
 	MeanSize           float32 `json:"mean_size"`
 	Fused              int32   `json:"fused"`
 	Fissioned          int32   `json:"fissioned"`
@@ -160,6 +172,14 @@ type Telemetry struct {
 	MotorATP           float64  `json:"motor_atp"`
 	AttachedFraction   float64  `json:"attached_fraction"`
 	MeanStress         float64  `json:"mean_stress"`
+	MeanCa             float64  `json:"mean_ca"`
+	DistalCa           float64  `json:"distal_ca"`
+	MeanROS            float64  `json:"mean_ros"`
+	RetractedUM        float64  `json:"retracted_um"`
+	EffectiveLengthUM  float64  `json:"effective_length_um"`
+	ActiveSTMN2        float64  `json:"active_stmn2"`
+	ActiveSNPHAnchor   float64  `json:"active_snph_anchor"`
+	ActiveSNPHRelease  float64  `json:"active_snph_release"`
 	MeanSize           float64  `json:"mean_size"`
 	DemandStopped      int      `json:"demand_stopped"`
 	GlycolysisATP      float64  `json:"glycolysis_atp"`

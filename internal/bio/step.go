@@ -5,19 +5,31 @@ import "github.com/muhammadbadar1998/als-sim/internal/engine"
 // Step advances the ALS biology by one fixed timestep.
 func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 	p := m.p
+	ap := m.evalSchedule(s)
+	s.Obs.ActiveSTMN2 = float32(ap.stmn2)
+	s.Obs.ActiveSNPHAnchor = float32(ap.snphAnchor)
+	s.Obs.ActiveSNPHRelease = float32(ap.snphRelease)
 	dtf := float32(dt)
 	lanes := s.Geometry.Lanes
 	bins := s.Geometry.Bins
 	length := s.Geometry.LengthUM
+	effLen := length - s.Obs.RetractedUM
+	if effLen < s.Geometry.BinUM {
+		effLen = s.Geometry.BinUM
+	}
+	s.Obs.EffectiveLengthUM = effLen
+	effBin := s.BinOf(effLen)
+	useV7ROS := ap.rosLeak > 0 || p.ROSTrackDamage > 0 || p.ROSMitoDamage > 0
+	useV7Ca := ap.caInflux > 0 || p.CaMitoBuffer > 0 || p.MiroCaArrest > 0 || p.CaExcitotoxDamage > 0
 
 	if s.Step%10 == 0 {
-		m.updateTracks(s, rng, dtf*10)
+		m.updateTracks(s, rng, dtf*10, ap.stmn2)
 	}
 
 	act := s.Activity
-	if p.ActivityRate > 0 {
+	if ap.activityRate > 0 {
 		act -= float32(p.ActivityDecay) * dtf
-		if rng.Float64() < p.ActivityRate*dt {
+		if rng.Float64() < ap.activityRate*dt {
 			act += 1
 		}
 		if act < 0 {
@@ -31,7 +43,10 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 	}
 	s.Activity = act
 
-	zone := length - float32(p.DemandZoneUM)
+	zone := effLen - float32(p.DemandZoneUM)
+	if zone < 0 {
+		zone = 0
+	}
 	docked := 0
 	clear(s.Fields.Occupancy)
 	for i := range s.Cargo.X {
@@ -73,12 +88,45 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 			}
 			s.Cargo.Health[i] = health
 		}
+		if useV7ROS {
+			if ap.rosLeak > 0 && bin < len(s.Fields.ROS) {
+				s.Fields.ROS[bin] += float32(ap.rosLeak) * (1 - health) * s.Cargo.Size[i] * dtf
+			}
+			if p.ROSMitoDamage > 0 && bin < len(s.Fields.ROS) {
+				if rosDmg := float32(p.ROSMitoDamage) * s.Fields.ROS[bin] * dtf; rosDmg > 0 {
+					health -= rosDmg
+					if health < 0 {
+						health = 0
+					}
+					s.Cargo.Health[i] = health
+				}
+			}
+		}
+		if useV7Ca && bin < len(s.Fields.Ca) {
+			ca := s.Fields.Ca[bin]
+			if p.CaMitoBuffer > 0 && ca > 0 && health > 0 {
+				buf := float32(p.CaMitoBuffer) * health * s.Cargo.Size[i] * ca * dtf
+				if buf > ca {
+					buf = ca
+				}
+				s.Fields.Ca[bin] -= buf
+				ca -= buf
+			}
+			if p.CaExcitotoxDamage > 0 && ca > 1.0 {
+				caDmg := float32(p.CaExcitotoxDamage) * (ca - 1.0) * dtf
+				health -= caDmg
+				if health < 0 {
+					health = 0
+				}
+				s.Cargo.Health[i] = health
+			}
+		}
 
 		// Per-cargo SNPH level: damaged mitochondria shed SNPH under healthy
 		// stress-response kinetics, while high SNPHAnchor (ALS lock-in) suppresses shedding.
-		targetSNPH := float32(p.SNPHAnchor)
+		targetSNPH := float32(ap.snphAnchor)
 		if health < float32(p.RecycleThreshold) {
-			targetSNPH *= 1 - float32(p.SNPHDamageShed)*(1-float32(p.SNPHAnchor))
+			targetSNPH *= 1 - float32(p.SNPHDamageShed)*(1-float32(ap.snphAnchor))
 		}
 		if s.Cargo.SNPH[i] > targetSNPH {
 			s.Cargo.SNPH[i] -= 0.2 * dtf * (s.Cargo.SNPH[i] - targetSNPH)
@@ -107,7 +155,7 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 				break
 			}
 			effSNPH := float32(s.Cargo.SNPH[i])
-			release := float32(p.SNPHRelease) * (1 - 0.5*effSNPH) * dtf
+			release := float32(ap.snphRelease) * (1 - 0.5*effSNPH) * dtf
 			if x >= zone && s.Activity > 0 {
 				release *= 1 - float32(p.ActivityAnchorBonus)*s.Activity
 				if release < 0 {
@@ -156,7 +204,16 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 			}
 
 		case engine.CargoAnterograde, engine.CargoRetrograde:
-			if state == engine.CargoAnterograde && x >= length-float32(p.DemandZoneUM) {
+			if p.MiroCaArrest > 0 && bin < len(s.Fields.Ca) && s.Fields.Ca[bin] > 0.25 {
+				if rng.Float64() < p.MiroCaArrest*float64(s.Fields.Ca[bin])*dt {
+					s.Cargo.State[i] = uint8(engine.CargoDemand)
+					s.Cargo.Vel[i] = 0
+					s.Cargo.Timer[i] = 0
+					i++
+					continue
+				}
+			}
+			if state == engine.CargoAnterograde && x >= zone {
 				if s.Activity > 0 && rng.Float64() < p.ActivityStopProb*float64(s.Activity)*dt {
 					s.Cargo.State[i] = uint8(engine.CargoAnchored)
 					s.Cargo.Motor[i] = uint8(engine.MotorNone)
@@ -272,6 +329,15 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 			}
 
 			speed *= 0.35 + 0.65*s.Tracks.Integrity[ti]
+			if p.MotorATPKm > 0 && bin < len(s.Fields.ATP) {
+				localATP := s.Fields.ATP[bin]
+				if localATP <= 0 {
+					speed = 0
+				} else {
+					km := float32(p.MotorATPKm)
+					speed *= localATP / (km + localATP)
+				}
+			}
 			targetX := x + dir*speed*dtf
 			targetBin := s.BinOf(targetX)
 			if targetBin != curBin {
@@ -301,8 +367,8 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 				s.Cargo.Vel[i] = base
 			}
 
-			if x >= length {
-				s.Cargo.X[i] = length
+			if x >= effLen {
+				s.Cargo.X[i] = effLen
 				if health < float32(p.RecycleThreshold) {
 					s.Cargo.State[i] = uint8(engine.CargoRetrograde)
 					s.Cargo.Motor[i] = uint8(engine.MotorDynein)
@@ -345,8 +411,26 @@ func (m *Module) Step(s *engine.State, rng *engine.RNG, dt float64) {
 	m.stepFissionFusion(s, rng, dt)
 	m.stepGlycolysis(s, dtf)
 	m.stepATP(s, dtf)
-	m.stepNMJ(s, dtf)
+	m.stepNMJ(s, dtf, ap.nmjDemand, effBin)
 	m.stepStress(s, dtf)
+	if useV7ROS || hasPositive(s.Fields.ROS) {
+		m.solveCrankNicolson(s.Fields.ROS, p.StressDiffusion, p.StressDecay, float64(s.Geometry.BinUM), dt)
+	}
+	if useV7Ca || hasPositive(s.Fields.Ca) {
+		if ap.caInflux > 0 && effBin >= 0 && effBin < len(s.Fields.Ca) {
+			s.Fields.Ca[effBin] += float32(ap.caInflux) * s.Activity * dtf
+		}
+		m.solveCrankNicolson(s.Fields.Ca, 50.0, 0.5, float64(s.Geometry.BinUM), dt)
+	}
+}
+
+func hasPositive(arr []float32) bool {
+	for _, v := range arr {
+		if v > 1e-6 {
+			return true
+		}
+	}
+	return false
 }
 
 func (m *Module) spawnFresh(s *engine.State, rng *engine.RNG) {
@@ -543,15 +627,15 @@ func (m *Module) stepFissionFusion(s *engine.State, rng *engine.RNG, dt float64)
 	}
 }
 
-func (m *Module) updateTracks(s *engine.State, rng *engine.RNG, elapsed float32) {
+func (m *Module) updateTracks(s *engine.State, rng *engine.RNG, elapsed float32, effSTMN2 float64) {
 	p := m.p
-	kCat := p.TrackCatastrophe * (1 + 2*(1-p.STMN2))
+	kCat := p.TrackCatastrophe * (1 + 2*(1-effSTMN2))
 	kSpont := 0.0
-	if p.STMN2 < 0.25 {
-		deficit := (0.25 - p.STMN2) / 0.25
+	if effSTMN2 < 0.25 {
+		deficit := (0.25 - effSTMN2) / 0.25
 		kSpont = 0.25 * p.TrackCatastrophe * deficit * deficit
 	}
-	kRep := p.TrackRepair * p.STMN2
+	kRep := p.TrackRepair * effSTMN2
 	threshold := float32(p.BreakThreshold)
 	lanes := s.Geometry.Lanes
 	bins := s.Geometry.Bins
@@ -568,14 +652,23 @@ func (m *Module) updateTracks(s *engine.State, rng *engine.RNG, elapsed float32)
 		m.load[lane*bins+bin]++
 	}
 	for i := range s.Tracks.Integrity {
+		bin := i % bins
+		kRepLocal := kRep
+		if p.ATPRepairKm > 0 && bin < len(s.Fields.ATP) {
+			atp := float64(s.Fields.ATP[bin])
+			if atp <= 0 {
+				kRepLocal = 0
+			} else {
+				kRepLocal *= atp / (p.ATPRepairKm + atp)
+			}
+		}
 		if s.Tracks.Broken[i] != 0 {
-			bin := i % bins
-			repDelta := kRep * float64(elapsed)
+			repDelta := kRepLocal * float64(elapsed)
 			if bin > 0 && m.load[i-1] > 0 {
 				repDelta *= 1.5
 			}
 			s.Tracks.Repair[i] += float32(repDelta)
-			if s.Tracks.Repair[i] >= 1 || rng.Float64() < kRep*float64(elapsed) {
+			if s.Tracks.Repair[i] >= 1 || rng.Float64() < kRepLocal*float64(elapsed) {
 				s.Tracks.Broken[i] = 0
 				s.Tracks.Integrity[i] = 0.50
 				s.Tracks.Repair[i] = 0
@@ -583,11 +676,15 @@ func (m *Module) updateTracks(s *engine.State, rng *engine.RNG, elapsed float32)
 				s.Tracks.Integrity[i] *= 1 - 0.02*elapsed
 			}
 		} else {
+			kCatLocal := kCat
+			if p.ROSTrackDamage > 0 && bin < len(s.Fields.ROS) {
+				kCatLocal *= 1 + 2*float64(s.Fields.ROS[bin])
+			}
 			breakRate := kSpont
 			load := float32(m.load[i])
 			if load >= threshold {
 				excess := load / threshold
-				breakRate += kCat * float64(excess*excess)
+				breakRate += kCatLocal * float64(excess*excess)
 			}
 			if rng.Float64() < breakRate*float64(elapsed) {
 				s.Tracks.Broken[i] = 1
@@ -595,11 +692,17 @@ func (m *Module) updateTracks(s *engine.State, rng *engine.RNG, elapsed float32)
 				s.Tracks.Repair[i] = 0
 				s.Obs.BreakEvents++
 			} else {
-				s.Tracks.Integrity[i] += float32(kRep*float64(elapsed)) * (1 - s.Tracks.Integrity[i])
+				s.Tracks.Integrity[i] += float32(kRepLocal*float64(elapsed)) * (1 - s.Tracks.Integrity[i])
 			}
 		}
 		if len(s.Fields.Stress) > 0 {
 			s.Tracks.Integrity[i] -= float32(p.StressTrackDamage) * s.Fields.Stress[i%len(s.Fields.Stress)] * elapsed
+		}
+		if p.ROSTrackDamage > 0 && bin < len(s.Fields.ROS) {
+			s.Tracks.Integrity[i] -= float32(p.ROSTrackDamage) * s.Fields.ROS[bin] * elapsed
+		}
+		if p.CaExcitotoxDamage > 0 && bin < len(s.Fields.Ca) && s.Fields.Ca[bin] > 1.0 {
+			s.Tracks.Integrity[i] -= float32(p.CaExcitotoxDamage) * (s.Fields.Ca[bin] - 1.0) * elapsed
 		}
 		s.Tracks.Integrity[i] = engine.Clamp01(s.Tracks.Integrity[i])
 	}
@@ -673,12 +776,11 @@ func (m *Module) stepATP(s *engine.State, dt float32) {
 	}
 }
 
-func (m *Module) stepNMJ(s *engine.State, dt float32) {
-	last := len(s.Fields.ATP) - 1
-	if last < 0 {
+func (m *Module) stepNMJ(s *engine.State, dt float32, nmjDemand float64, last int) {
+	if last < 0 || last >= len(s.Fields.ATP) {
 		return
 	}
-	s.Fields.ATP[last] -= float32(m.p.NMJDemand) * dt
+	s.Fields.ATP[last] -= float32(nmjDemand) * dt
 	if s.Fields.ATP[last] < 0 {
 		s.Fields.ATP[last] = 0
 	}
@@ -691,6 +793,26 @@ func (m *Module) stepNMJ(s *engine.State, dt float32) {
 	}
 	s.Obs.DyingBack = engine.Clamp01(s.Obs.DyingBack)
 	s.Obs.NMJHealth = engine.Clamp01(s.Obs.NMJHealth)
+	if m.p.NMJRetractRate > 0 {
+		maxRet := 0.50 * s.Geometry.LengthUM
+		irrev := 0.35 * s.Geometry.LengthUM
+		if s.Obs.DyingBack > 0.50 {
+			s.Obs.RetractedUM += float32(m.p.NMJRetractRate) * dt
+			if s.Obs.RetractedUM > maxRet {
+				s.Obs.RetractedUM = maxRet
+			}
+		} else if s.Obs.RetractedUM > 0 && s.Obs.RetractedUM < irrev && s.Obs.NMJHealth > 0.70 {
+			s.Obs.RetractedUM -= float32(0.25*m.p.NMJRetractRate) * dt
+			if s.Obs.RetractedUM < 0 {
+				s.Obs.RetractedUM = 0
+			}
+		}
+		effLen := s.Geometry.LengthUM - s.Obs.RetractedUM
+		if effLen < s.Geometry.BinUM {
+			effLen = s.Geometry.BinUM
+		}
+		s.Obs.EffectiveLengthUM = effLen
+	}
 	s.Obs.DistalATP = s.Fields.ATP[last]
 }
 

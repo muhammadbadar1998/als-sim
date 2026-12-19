@@ -66,8 +66,11 @@ import {
   refreshValidation,
   renderCalibration,
   renderRepro,
+  runAutoCalibrate,
   runScorecard,
 } from './validation.js';
+import { applyTwinState, initMicroscope, refreshMicroscope } from './microscope.js';
+import { initDiscovery } from './discovery.js';
 import {
   applyExploreGroup,
   cancelAblation,
@@ -111,7 +114,8 @@ import {
   replayRun,
   useRunInValidation,
 } from './runs.js';
-import { initGuideChips, loadWork, setupAboutToggle } from './guide.js';
+import { applyGuideGroup, initGuideChips, loadWork, setupAboutToggle } from './guide.js';
+import { initAcademy, openAcademy } from './academy.js';
 
 export function selectTab(name) {
   state.tab = name;
@@ -164,6 +168,7 @@ function wireHooks() {
     loadExplore,
     loadWork,
     applyExploreGroup,
+    applyGuideGroup,
     setDemoBusy,
     subscribeDemo,
     clearCompare,
@@ -179,6 +184,8 @@ function wireHooks() {
     setEDALinks,
     closeEDAStream,
     subscribeEDA,
+    refreshMicroscope,
+    applyTwinState,
   });
 }
 
@@ -188,10 +195,16 @@ function init() {
   initTabs();
   initExploreChips();
   initGuideChips();
+  initAcademy();
   initShortcuts();
+  if ($('btn-open-academy')) {
+    $('btn-open-academy').addEventListener('click', openAcademy);
+  }
   initControls();
   initQuickControls();
   initSpatialInspect();
+  initMicroscope();
+  initDiscovery();
   initHeatmapInspect();
   initParamFilters();
 
@@ -236,6 +249,12 @@ function init() {
   $('btn-validation-refresh').addEventListener('click', refreshValidation);
   if ($('btn-scorecard-run')) {
     $('btn-scorecard-run').addEventListener('click', runScorecard);
+  }
+  if ($('btn-auto-calibrate')) {
+    $('btn-auto-calibrate').addEventListener('click', () => runAutoCalibrate(false));
+  }
+  if ($('btn-auto-calibrate-apply')) {
+    $('btn-auto-calibrate-apply').addEventListener('click', () => runAutoCalibrate(true));
   }
   $('btn-validation-run').addEventListener('click', runValidationComparison);
   $('btn-validation-report').addEventListener('click', downloadValidationReport);
