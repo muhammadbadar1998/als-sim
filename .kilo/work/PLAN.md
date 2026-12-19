@@ -699,3 +699,13 @@ Branch: `feat/v8-scientific-rigor-mitophagy-masterclass` (from merged PR #43 `or
 - [x] Track A3: Upgraded `RunDiscovery` with Holm-Bonferroni adjusted pairwise contrasts, Student `t`, BCa bootstrap 95% CIs, and Cohen's `d` (rendered in `discovery.js` and Markdown export).
 - [x] Track A4: Pre-registered and executed `v8-H1..v8-H3` (`8001+`) verbatim in `RESULTS.md`; refreshed `MODEL_CARD.md` (`v0.4.0`) and `ASSUMPTIONS.md`.
 - [x] Track B: Upgraded live dashboard Academy (`academy.js`) to 8 chapters (clickable 8-node causal loop SVG, v1-v8 timeline, mitophagy sandbox toggle, 5 Predict-then-Launch missions, 12 flashcards, 16-question exam, 28-term glossary) and created standalone `als_complete_masterclass.html`.
+
+
+## v9 Frontier Discovery Campaign ("Operation Wall Maria", 2026-12-18)
+
+Branch: `exp/v9-frontier-discoveries` (from `feat/v8-scientific-rigor-mitophagy-masterclass` `20074af`, PR #44 open). Frozen v8 engine (`internal/engine/` and `internal/bio/` untouched; golden invariant preserved).
+
+- [x] Pre-registered `v9-H1..v9-H5` in `HYPOTHESES.md` (held-out seeds `9001..9425`, Holm-Bonferroni `alpha=0.05`, 5,000-rep BCa 95% CIs, Cohen's `d`).
+- [x] Executed `v9-H1..v9-H5` (`1,440` runs in `915.3 s`) plus post-hoc `v9-Chase` (`345` runs in `251.9 s`, seeds `9501..9535`); appended verbatim tables, verdicts, and citations (Kleele 2021, Zala 2013, Lee 2012, Benatar 2018) to `RESULTS.md`.
+- [x] Discovery Workbench parity (`internal/dashboard/web/index.html`, `js/discovery.js`): added `retracted` metric, 5 v9 frontier parameter axes, and 3 quick-launch templates (`v9-H1`, `v9-H2`, `v9-H3`).
+- [x] Built standalone interactive monograph `als_v9_frontier_discoveries.html` embedding verbatim observed JSON (`10` interactive SVG charts, dark/light toggle, zero external CDNs).

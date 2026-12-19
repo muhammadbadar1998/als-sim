@@ -769,6 +769,11 @@
             <h2>Generalized Discovery Workbench</h2>
             <span class="hint">1D/2D sweeps over any parameter or virtual timeline axis, Kaplan-Meier survival, Bliss synergy, and regime detection.</span>
           </div>
+          <div class="btnrow">
+            <button class="btn btn-compact" type="button" data-disc-template="v9-biogenesis-mitophagy">Biogenesis x Mitophagy (v9-H1)</button>
+            <button class="btn btn-compact" type="button" data-disc-template="v9-fission-mitophagy">Asym Fission x Mitophagy (v9-H2)</button>
+            <button class="btn btn-compact" type="button" data-disc-template="v9-glycolysis-mct1">Glycolysis x MCT1 (v9-H3)</button>
+          </div>
           <form id="disc-form" class="formgrid">
             <label for="disc-x">X axis parameter
               <select id="disc-x">
@@ -782,6 +787,11 @@
                 <option value="ros_damage_leak">ros_damage_leak</option>
                 <option value="ca_influx_rate">ca_influx_rate</option>
                 <option value="atp_repair_km">atp_repair_km</option>
+                <option value="mitophagy_rate">mitophagy_rate (1/s)</option>
+                <option value="spawn_rate">spawn_rate (1/s)</option>
+                <option value="fission_asymmetry">fission_asymmetry</option>
+                <option value="glycolysis_rate">glycolysis_rate (mM/s)</option>
+                <option value="lactate_clearance">lactate_clearance (1/s)</option>
               </select>
             </label>
             <label for="disc-y">Y axis (optional 2D)
@@ -791,6 +801,11 @@
                 <option value="snph_coupled">SNPH coupled</option>
                 <option value="ros_damage_leak">ros_damage_leak</option>
                 <option value="nmj_demand">nmj_demand</option>
+                <option value="mitophagy_rate">mitophagy_rate (1/s)</option>
+                <option value="spawn_rate">spawn_rate (1/s)</option>
+                <option value="fission_asymmetry">fission_asymmetry</option>
+                <option value="glycolysis_rate">glycolysis_rate (mM/s)</option>
+                <option value="lactate_clearance">lactate_clearance (1/s)</option>
               </select>
             </label>
             <label for="disc-x-min">X min<input id="disc-x-min" type="number" step="0.01" value="0.02"></label>
@@ -814,6 +829,7 @@
               <select id="disc-metric">
                 <option value="atp" selected>Distal ATP (mM)</option>
                 <option value="survival">Survival fraction</option>
+                <option value="retracted">NMJ retraction (um)</option>
                 <option value="track">Track integrity</option>
                 <option value="jam">True jam fraction</option>
                 <option value="median_surv">Median survival (s)</option>
