@@ -33,8 +33,23 @@
 
   <main id="main">
     <section class="tabpanel" id="tab-live" role="tabpanel" aria-labelledby="tab-live-btn">
+      <section class="panel live-coach" id="live-coach" hidden aria-label="Guided mission coach">
+        <div class="live-coach-head">
+          <div>
+            <span class="badge-inline">Guided Mission</span>
+            <strong id="coach-title">Mission Coach</strong>
+          </div>
+          <div class="btnrow">
+            <button id="coach-play" class="btn btn-compact primary" type="button">Play</button>
+            <button id="coach-back" class="btn btn-compact" type="button">Back to Learn</button>
+            <button id="coach-close" class="btn btn-compact" type="button" aria-label="Hide coach">Hide</button>
+          </div>
+        </div>
+        <ol class="coach-steps" id="coach-steps"></ol>
+      </section>
+
       <div class="toolbar">
-        <button id="btn-play" class="btn primary" type="button">Pause</button>
+        <button id="btn-play" class="btn primary" type="button">Play</button>
         <button id="btn-step" class="btn" type="button">Step</button>
         <button id="btn-reset" class="btn" type="button">Reset</button>
         <label class="field inline" for="speed">Speed <span id="speed-label" class="mono">1.0x</span>
@@ -55,15 +70,15 @@
         <span class="clock mono" id="clock">t 0.00 s - step 0</span>
       </div>
 
-      <p class="status-line" id="live-state" aria-live="polite">Loading simulation</p>
+      <p class="status-line" id="live-state" aria-live="polite">Paused at t = 0.00 s. Press Play (Space) or pick a preset to begin.</p>
 
       <div class="stat-row kpi-primary">
-        <article class="stat survival" id="survival"><span class="stat-label" id="survival-label">NMJ status</span><span class="stat-value mono" id="survival-text">Checking</span></article>
-        <article class="stat"><span class="stat-label">Distal NMJ ATP</span><span class="stat-value mono" id="stat-atp">0.000</span></article>
-        <article class="stat"><span class="stat-label">NMJ health</span><span class="stat-value mono" id="stat-nmj">0.000</span></article>
-        <article class="stat"><span class="stat-label">True jam fraction</span><span class="stat-value mono" id="stat-truejam">0.000</span></article>
-        <article class="stat"><span class="stat-label">Stationary fraction</span><span class="stat-value mono" id="stat-stationary">0.000</span></article>
-        <article class="stat"><span class="stat-label">Mean track integrity</span><span class="stat-value mono" id="stat-int">0.000</span></article>
+        <article class="stat survival" id="survival" title="The muscle plug (NMJ) survives when Distal ATP >= 1.50 mM AND NMJ health >= 0.50."><span class="stat-label" id="survival-label">NMJ status</span><span class="stat-value mono" id="survival-text">Checking</span></article>
+        <article class="stat" title="Energy fuel at the far muscle end (x = L). Below 1.50 mM, dying-back starts."><span class="stat-label">Distal NMJ ATP</span><span class="stat-value mono" id="stat-atp">0.000</span></article>
+        <article class="stat" title="Structural health of the neuromuscular junction (0 to 1). Drops when ATP starves."><span class="stat-label">NMJ health</span><span class="stat-value mono" id="stat-nmj">0.000</span></article>
+        <article class="stat" title="Fraction of mitochondria stuck behind broken rails or occupied lanes right now."><span class="stat-label">True jam fraction</span><span class="stat-value mono" id="stat-truejam">0.000</span></article>
+        <article class="stat" title="Fraction of mitochondria parked stationary on rails by the SNPH brake."><span class="stat-label">Stationary fraction</span><span class="stat-value mono" id="stat-stationary">0.000</span></article>
+        <article class="stat" title="Average condition of all microtubule lanes (1.0 = intact, 0.0 = shattered). Governed by STMN2."><span class="stat-label">Mean track integrity</span><span class="stat-value mono" id="stat-int">0.000</span></article>
       </div>
 
       <section class="panel cargo-breakdown" id="cargo-breakdown" aria-label="Causal cargo state breakdown">

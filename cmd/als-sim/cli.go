@@ -80,6 +80,7 @@ func runServe(args []string, stdout, stderr io.Writer) int {
 	moduleID := fs.String("module", string(engine.ModuleALS), "simulation module identifier")
 	logFormat := fs.String("log-format", "json", "log format: json or text")
 	logLevel := fs.String("log-level", "info", "log level: debug, info, warn, error")
+	autoPlay := fs.Bool("autoplay", false, "start simulation playing immediately on startup")
 	showVersion := fs.Bool("version", false, "print version and exit")
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -97,7 +98,7 @@ func runServe(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
-	runner, err := engine.NewRunner(module, engine.DefaultConfig(*seed))
+	runner, err := engine.NewRunner(module, serveRunnerConfig(*seed, *autoPlay))
 	if err != nil {
 		logger.Error("runner failed", "component", "main", "event", "startup_error", "err", err)
 		return 1
@@ -149,6 +150,12 @@ func runServe(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	return 0
+}
+
+func serveRunnerConfig(seed int64, autoPlay bool) engine.Config {
+	cfg := engine.DefaultConfig(seed)
+	cfg.StartPlaying = autoPlay
+	return cfg
 }
 
 func runSingle(args []string, stdout, stderr io.Writer) int {

@@ -1,6 +1,8 @@
 import { $, hooks, postJSON, setStatus, state } from './state.js';
 import { canvasPalette } from './theme.js';
 
+const STORAGE_KEY = 'als-academy-v2';
+
 const PART_INFO = {
   soma: 'Soma (cell body, x = 0 um): control room in the spine that makes new mitochondria and recycles old ones.',
   axon: 'Axon (0 to 2000+ um): a microscopic cable lined with parallel microtubule lanes stretching up to 1 meter in humans.',
@@ -10,6 +12,252 @@ const PART_INFO = {
   snph: 'SNPH (Syntaphilin): parking brake clamping mitochondria to rails. Partial braking (~0.22) balances delivery and distal retention.',
   mitoqc: 'Mitophagy (PINK1/Parkin): on-site recycling crew that removes worn-out mitochondria before they trigger a ROS chain reaction.',
 };
+
+const STAGES = [
+  'Stage 1: The 1-Meter Power Cable',
+  'Stage 2: Reading the Live Lab',
+  'Stage 3: Surprising Paradoxes (v7-v9)',
+  'Stage 4: Thinking Like a Scientist',
+];
+
+const BITES = [
+  {
+    id: 'b01', num: '01', stage: 0, title: 'Why Motor Neurons Starve at the Tip',
+    hook: 'Imagine one power plant in your spine wired to a ski resort a mile away. When fuel stops arriving, the resort goes dark long before the plant breaks down.',
+    diagram: 'cable',
+    bio: 'Motor neuron axons can reach 1 meter long. The far muscle plug is the neuromuscular junction (NMJ); losing fuel there triggers dying-back degeneration.',
+    sim: 'Survival rule: Distal ATP >= 1.50 mM AND NMJ health >= 0.50.',
+    predQ: 'When energy delivery slows along the axon, which part fails first?',
+    predOpts: ['The far muscle tip (NMJ)', 'The cell body (soma) in the spine'],
+    predAns: 0,
+    predExp: 'Distance magnifies every transport delay. The NMJ burns ATP nonstop and shrinks backward before the soma dies.',
+    feynmanQ: 'In one sentence, why does a nerve cell lose its muscle connection before dying itself?',
+    feynmanAns: 'Its far muscle tip depends on long-distance ATP delivery, so transport delays starve the tip first.',
+    coach: {
+      title: 'Watch the Baseline Axon',
+      preset: 'baseline',
+      steps: [
+        'Press Play below (or Space) and watch green batteries travel left (soma) to right (NMJ).',
+        'Check Distal NMJ ATP and NMJ status at the top: it survives above 1.50 mM ATP and 0.50 health.',
+        'Notice the distance bar spans 0 um (spine) to 2000 um (muscle tip).',
+      ],
+    },
+  },
+  {
+    id: 'b02', num: '02', stage: 0, title: 'TDP-43 & STMN2 (The Road-Repair Crew)',
+    hook: 'DNA is the master manual, RNA is a trimmed photocopy, and a protein is the tool built from it. In ALS, the editor who trims that photocopy leaves the office.',
+    diagram: 'splicing',
+    bio: 'In >97% of ALS cases, nuclear TDP-43 mislocalizes. Without it, STMN2 RNA is cut wrong, leaving microtubule rails unable to repair themselves.',
+    sim: 'Slider stmn2 (0 to 1) scales track repair and curbs catastrophe breaks.',
+    predQ: 'When TDP-43 leaves the nucleus, what happens to STMN2 protein levels?',
+    predOpts: ['STMN2 drops sharply because splicing breaks', 'STMN2 doubles to compensate'],
+    predAns: 0,
+    predExp: 'Cryptic splicing creates a dead-end RNA draft, starving axons of STMN2 track maintenance.',
+    feynmanQ: 'Link TDP-43, STMN2, and microtubule tracks in one sentence.',
+    feynmanAns: 'Losing nuclear TDP-43 breaks STMN2 RNA splicing, so microtubule rails stop repairing and fracture.',
+    coach: {
+      title: 'Watch Track Integrity Drop (STMN2 Loss)',
+      preset: 'stmn2-loss',
+      steps: [
+        'Press Play and look at Mean track integrity compared to baseline.',
+        'Look for amber/red broken segments appearing across the parallel lanes.',
+        'Switch to 4x or 16x speed to see how breaks accumulate over time.',
+      ],
+    },
+  },
+  {
+    id: 'b03', num: '03', stage: 0, title: 'Kinesin, Dynein & the SNPH Brake',
+    hook: 'Two motor crews share the highway: eastbound trucks carry fresh batteries out, westbound tow trucks haul old ones home. SNPH is the emergency parking brake.',
+    diagram: 'motors',
+    bio: 'Kinesin walks anterograde (0 -> L), dynein returns retrograde (L -> 0), and syntaphilin (SNPH) docks mitochondria onto rails (Kang et al., Cell 2008).',
+    sim: 'snph_anchor + snph_release govern how much of the fleet stays parked.',
+    predQ: 'If you clamp the SNPH parking brake to 0.95, what happens to the NMJ?',
+    predOpts: ['Batteries freeze mid-axon and distal ATP crashes', 'Extra batteries teleport to the muscle'],
+    predAns: 0,
+    predExp: 'Locked batteries turn into roadblocks mid-axon, choking supply to the distal tip.',
+    feynmanQ: 'Why does the cell have a parking brake (SNPH) at all if movement matters?',
+    feynmanAns: 'Without anchoring, batteries rush past busy spots and get washed back before delivering local ATP.',
+    coach: {
+      title: 'Compare Locked Brake (ALS-like)',
+      preset: 'stmn2-loss-snph-brake',
+      steps: [
+        'Press Play and watch Stationary fraction climb high while Motile shrinks.',
+        'Look at the kymograph: vertical amber stripes mean parked organelles, not moving delivery.',
+        'Watch Distal NMJ ATP trend toward the 1.50 mM starvation line.',
+      ],
+    },
+  },
+  {
+    id: 'b04', num: '04', stage: 1, title: 'Read a Kymograph in 10 Seconds',
+    hook: 'Instead of watching a live movie frame by frame, stack every frame as a thin horizontal row, newest at the bottom. Instant speed radar.',
+    diagram: 'kymo',
+    bio: 'A kymograph plots axon position (x) left-to-right against time (y) top-to-bottom. Every streak is one organelle trajectory.',
+    sim: 'Diagonal = moving (right: kinesin, left: dynein). Vertical = parked or jammed.',
+    predQ: 'On a kymograph (time going downward), what does a straight vertical amber line mean?',
+    predOpts: ['An organelle parked stationary in one spot', 'The fastest eastbound mitochondrion'],
+    predAns: 0,
+    predExp: 'Zero horizontal change over time draws a vertical line. Diagonal lines show speed and direction.',
+    feynmanQ: 'How can you tell a healthy axon from a frozen one in a single glance at a kymograph?',
+    feynmanAns: 'Healthy axons show criss-crossing diagonal streaks; frozen axons show mostly vertical stripes.',
+    coach: {
+      title: 'Read Live Kymograph Streaks',
+      preset: 'dual-rescue',
+      steps: [
+        'Press Play at 4x speed to fill the kymograph quickly.',
+        'Spot diagonal green (to NMJ) and blue (to soma) streaks.',
+        'Use the scrubber slider after a few seconds to rewind and sync the KPI cards.',
+      ],
+    },
+  },
+  {
+    id: 'b05', num: '05', stage: 1, title: 'Parked vs True Traffic Jams',
+    hook: 'A car parked legally in a driveway is not a traffic jam. A pile-up behind a collapsed bridge is. This simulator tracks them separately.',
+    diagram: 'jam',
+    bio: 'Stationary fraction counts SNPH-docked organelles. True jam fraction counts motile cargo actively blocked by broken lanes or occupied neighbors.',
+    sim: 'Check the Causal cargo state breakdown bar right under the KPIs.',
+    predQ: 'Which color in the cargo breakdown bar reflects organelles blocked by broken rails?',
+    predOpts: ['Jammed (block)', 'Demand-stopped'],
+    predAns: 0,
+    predExp: 'Lane switching lets cargo dodge single breaks, so true jams spike only when neighboring lanes fail or lock up too.',
+    feynmanQ: 'Explain the difference between Stationary fraction and True jam fraction.',
+    feynmanAns: 'Stationary organelles are intentionally docked by SNPH; jammed organelles want to move but hit a physical block.',
+  },
+  {
+    id: 'b06', num: '06', stage: 1, title: 'Feedback Loops: Ca2+/Miro1 & ROS Runaway',
+    hook: 'One smoking engine in a tunnel fills the air with soot that ruins the next engine. Without a tow truck, the whole tunnel stalls.',
+    diagram: 'ros',
+    bio: 'Damaged mitochondria leak ROS, oxidizing neighbors and rails (RIRR). Synaptic firing drives Ca2+ influx; healthy mitochondria buffer it while Miro1 pauses kinesin.',
+    sim: 'Mitophagy removes depolarized units before ROS runs away (v8).',
+    predQ: 'With ROS leak turned ON and zero mitophagy, what did v7 Chase-1A find?',
+    predOpts: ['A sharp extinction cliff at leak = 0.020', 'Mitochondria grew stronger from ROS'],
+    predAns: 0,
+    predExp: 'Without clearance, ROS damage feeds itself until every battery dies and the axon collapses.',
+    feynmanQ: 'Why do coupled loops make ALS collapse suddenly instead of smoothly?',
+    feynmanAns: 'Positive feedback turns a small local fault into a self-amplifying chain reaction once clearance falls behind.',
+    coach: {
+      title: 'Inspect Organelles in the Microscope',
+      micro: true,
+      steps: [
+        'Press Play for a few seconds so ROS and Ca2+ fields diffuse.',
+        'Look at the Zoomable Microscope panel: crimson haze = ROS, cyan glow = synaptic Ca2+.',
+        'Click any mitochondrion inside the microscope to inspect its health, SNPH, and state reason.',
+      ],
+    },
+  },
+  {
+    id: 'b07', num: '07', stage: 2, title: 'Goldilocks Partial Braking (0.22 vs 0.02)',
+    hook: 'If brakes lock you up, you might assume ripping out the brakes completely is best. It works briefly, then batteries rush right past the finish line.',
+    diagram: 'goldilocks',
+    bio: 'In Zhu & Sheng (JBC 2011), deleting snph completely failed to extend ALS mouse survival. In our model, partial anchoring (~0.22) balances flow and retention.',
+    sim: 'v7-H4 (n=40, 120 s): SNPH 0.22 beat KO 0.02 (+1.79 mM) and locked 0.82 (+17.05 mM).',
+    predQ: 'After 300 s burn-in equilibration with v8 mitophagy, how did the acute 0.22 peak change?',
+    predOpts: ['It broadened into a 0.02..0.52 plateau (still crushing 0.82)', '0.82 suddenly became the winner'],
+    predAns: 0,
+    predExp: 'v8-H3 honesty check: equilibrated mitophagy widens the safe band to 0.02..0.52 (39.3-42.5 mM vs 22.9 mM at 0.82).',
+    feynmanQ: 'Why does partial SNPH braking outperform locking the brake at 0.82-0.95?',
+    feynmanAns: 'It clears mid-axon traffic jams while keeping enough anchoring for mitochondria to stay and power the NMJ.',
+    coach: {
+      title: 'Twin Axons: Release vs Dual Rescue',
+      twin: true,
+      steps: [
+        'Both universes start on seed 7 (identical random layout, fair comparison).',
+        'Press Play or watch Twin delta: Dual rescue keeps track integrity higher than Release alone.',
+        'Compare Jam density and Distal ATP side by side as tracks age.',
+      ],
+    },
+  },
+  {
+    id: 'b08', num: '08', stage: 2, title: 'The Healthy-but-Starved Illusion (v9-H1)',
+    hook: 'If a fleet manager scraps every truck with a scratch, the remaining trucks look spotless on inspection, yet no groceries reach town.',
+    diagram: 'illusion',
+    bio: 'Over 900 s (v9-H1 Part 2), moderate mitophagy (0.05) cuts retraction -82.11 um vs 0.0. Hyper-mitophagy (0.20) looks amazing on average health (0.47) and ROS (0.028).',
+    sim: 'Yet fleet count collapses 79.4% (908 -> 187), rebounding retraction to 234.3 um!',
+    predQ: 'Why can high average mitochondrial health still coincide with severe NMJ retraction?',
+    predOpts: ['Too few total mitochondria survive to deliver enough ATP', 'Healthy mitochondria produce negative ATP'],
+    predAns: 0,
+    predExp: 'Average quality ignores quantity. Clearing 79% of the fleet starves the tip unless biogenesis keeps pace.',
+    feynmanQ: 'What hidden number must you check whenever average organelle health suddenly rises?',
+    feynmanAns: 'Check total mitochondrial count, because aggressive clearance can leave a clean but nearly empty axon.',
+  },
+  {
+    id: 'b09', num: '09', stage: 2, title: 'The L* ~ 2.2 mm Washout Shock & MCT1 Shield',
+    hook: 'Evicting an old garrison works in a short fort where reinforcements arrive fast. On a massive frontier wall, pulling them back leaves the gate empty.',
+    diagram: 'lstar',
+    bio: 'v9-Chase-1 (constant density 0.4 mito/um): Dual022 rescues at 2000 um (-29.04 um) but flips sign past L* ~ 2,193 um, adding +46 to +117 um of retraction at 2500-4000 um.',
+    sim: 'Pairing Dual022 with MCT1-coupled axonal glycolysis (g=4, clr=1) abolishes retraction to 0.0 um (25/25 survival).',
+    predQ: 'What happens if you activate axonal glycolysis (g=4) while knocking out glial MCT1 (lactate_clearance=0.01)?',
+    predOpts: ['It loses +82.01 um of protection to lactate choke', 'Protection doubles automatically'],
+    predAns: 0,
+    predExp: 'Lee et al. (Nature 2012) showed glial MCT1 clears/exchanges lactate. Without it, local glycolysis chokes on its own byproduct.',
+    feynmanQ: 'Why did the exact same Dual022 therapy rescue 2000 um axons yet worsen 3500 um axons?',
+    feynmanAns: 'It released resident distal batteries faster than soma replacements could cross the longer distance, creating a gap unless glycolysis bridged it.',
+  },
+  {
+    id: 'b10', num: '10', stage: 3, title: 'Input Anchors vs Emergent Predictions',
+    hook: 'Getting 10/10 on a test only proves understanding if you did not write the answer key directly into your calculator.',
+    diagram: 'anchor',
+    bio: 'v8 splits validation_targets.csv into 4 Input Anchors (density, ATP/PCr diffusion, STMN2 depletion) and 6 Emergent Phenotypes (motility, speed, fission/fusion, recovery, 300 s homeostasis).',
+    sim: 'Check Parameters & Calibration -> Validation Targets to see each Anchor/Emergent badge.',
+    predQ: 'Which target is an EMERGENT phenotype rather than a direct input anchor?',
+    predOpts: ['healthy_homeostasis_300s', 'atp_diffusion (set to 86 um^2/s)'],
+    predAns: 0,
+    predExp: 'Survival and organelle health at 300 s must arise naturally from the physics equations, not a hardcoded slider.',
+    feynmanQ: 'Why do honest models separate Input Anchors from Emergent targets?',
+    feynmanAns: 'Anchors only set known starting values; emergent targets prove the underlying mechanics reproduce real behaviors.',
+    coach: {
+      title: 'Inspect the 10/10 Calibrated Preset',
+      preset: 'v7-calibrated-9of9',
+      steps: [
+        'Press Play to observe the 4-lane calibrated axon (1,360 mitochondria matched to density).',
+        'Open Parameters & Calibration to see all 4 Anchor + 6 Emergent targets.',
+        'Check each parameter evidence badge (literature_range vs model_proxy).',
+      ],
+    },
+  },
+  {
+    id: 'b11', num: '11', stage: 3, title: 'Paired Seeds, CIs & Holm-Bonferroni',
+    hook: 'To test two race cars fairly, run them on the exact same weather and track. And if you flip 20 coins looking for luck, raise the bar for calling it skill.',
+    diagram: 'stats',
+    bio: 'Common Random Numbers (CRN) pair Universe A and B on identical seeds to shrink noise. Holm-Bonferroni adjusts p-values across multiple comparisons; BCa CIs handle skewed data.',
+    sim: 'Every Discovery Workbench sweep auto-computes Holm-adjusted p, Cohen d, and BCa 95% CIs.',
+    predQ: 'If you run 20 unrelated tests at raw p < 0.05, roughly how many false alarms happen by chance?',
+    predOpts: ['About 1 false positive', 'Exactly zero'],
+    predAns: 0,
+    predExp: '1 in 20 equals 5%. Holm-Bonferroni tightens the cutoff so chance spikes do not masquerade as discoveries.',
+    feynmanQ: 'Why pair two drug conditions on the exact same random seed?',
+    feynmanAns: 'Identical starting randomness cancels out luck, isolating only the true effect of the treatment.',
+  },
+  {
+    id: 'b12', num: '12', stage: 3, title: 'Pre-Symptomatic Biomarker Windows (v9-H5)',
+    hook: 'Waiting until the bridge visibly collapses costs twice as much steel as reinforcing it when the early tremor gauge ticks up.',
+    diagram: 'window',
+    bio: 'Benatar et al. (Ann. Neurol. 2018) found serum/CSF NfL spikes ~12 months before clinical ALS onset. In v9-H5, triggering just 0.5 mM early (2.0 vs 1.5 mM) doubles preserved track integrity.',
+    sim: 'At 2.0 mM: tracks 0.51 vs 0.26 (+0.250, p_holm=3.37e-5). At 2.5 mM: 25/25 survival.',
+    predQ: 'In v9-H5, what improved dramatically when shifting the trigger from 1.5 to 2.0 mM?',
+    predOpts: ['Mean track integrity (0.26 to 0.51, p_holm=3.37e-5)', 'Axon length shrunk by half'],
+    predAns: 0,
+    predExp: 'Early intervention saves rails before ATP-starved repair enters a vicious decline.',
+    feynmanQ: 'What makes a pre-symptomatic biomarker valuable even before muscles look weak?',
+    feynmanAns: 'It flags falling reserve early enough to rescue microtubule tracks before irreversible collapse.',
+  },
+];
+
+const FLASHCARDS = [
+  ['fc01', 'TDP-43', 'Nuclear RNA editor lost in >97% of ALS; its absence breaks STMN2 splicing.'],
+  ['fc02', 'STMN2', 'Stathmin-2: protects and repairs microtubule tracks along the axon.'],
+  ['fc03', 'SNPH', 'Syntaphilin: parking brake clamping mitochondria onto microtubule rails.'],
+  ['fc04', 'NMJ', 'Neuromuscular junction: synapse where motor neuron activates muscle.'],
+  ['fc05', 'ATP', 'Universal energy molecule; NMJ survives when ATP >= 1.50 mM and health >= 0.50.'],
+  ['fc06', 'Kinesin vs Dynein', 'Kinesin walks toward the NMJ (+); dynein returns worn cargo to the soma (-).'],
+  ['fc07', 'Miro1 / Ca2+', 'Calcium sensor that pauses kinesin near active synapses to focus energy supply.'],
+  ['fc08', 'RIRR (ROS)', 'ROS-induced ROS release: damaged mitochondria leak exhaust that damages neighbors.'],
+  ['fc09', 'Mitophagy', 'Clearance of depolarized mitochondria before they poison neighbors with ROS.'],
+  ['fc10', 'Asymmetric Fission', 'Splitting a mitochondrion into one healthier daughter and one damaged half for recycling (Kleele 2021).'],
+  ['fc11', 'L* Washout Shock', 'Past ~2,193 um (model units), abrupt SNPH release evicts distal batteries faster than soma replacement.'],
+  ['fc12', 'MCT1 Lactate Choke', 'Without glial MCT1 lactate clearance, local axonal glycolysis loses 82.0 um of protection.'],
+  ['fc13', 'Anchor vs Emergent', 'Anchors are direct input parameters; emergent targets must arise from the equations.'],
+  ['fc14', 'Holm-Bonferroni', 'Multiplicity correction preventing false alarms when testing many contrasts at once.'],
+];
 
 const CAUSAL_NODES = [
   { id: 'tdp', label: 'TDP-43 / STMN2', x: 75, y: 55, desc: 'Nuclear TDP-43 keeps STMN2 spliced cleanly. Losing TDP-43 drains STMN2, cutting microtubule repair and raising breakage.' },
@@ -41,127 +289,9 @@ const TIMELINE = [
   { ver: 'v1-v3', title: 'Toy Engine & Dashboard', text: 'Pure-Go Struct-of-Arrays axon corridor, ChaCha8 seeded RNG, live kymograph, and initial STMN2 x SNPH hypothesis.' },
   { ver: 'v4-v5', title: 'Stationary Pool & Evidence Classes', text: 'Mid-axon SNPH docking discovered (H5 dominant mechanism); every parameter tagged with literature_range vs model_proxy.' },
   { ver: 'v6', title: 'Crank-Nicolson PDEs & Spatial Hash', text: 'Implicit stable ATP/PCr/lactate/stress diffusion, reversible CK buffer, lateral lane switching, O(N) fission/fusion.' },
-  { ver: 'v7', title: 'Microscope, Discovery & Falsification', text: '60fps offscreen kymograph, zoomable 100-400 um Microscope, Twin Axons, Laser Sever, 1D/2D Discovery + KM + Bliss. Caught unbuffered ROS cliff and falsified slow pulsed SNPH.' },
-  { ver: 'v8', title: 'Mitophagy, 10/10 Rigor & Masterclass', text: 'Added axonal mitophagy, health-conserving asymmetric fission, 4 anchors + 6 emergent (10/10), Holm/BCa contrasts in Discovery, dt convergence, and this 8-chapter Masterclass.' },
-];
-
-const CHAPTERS = [
-  {
-    id: 'biozero', num: '01', title: 'Cell Biology from Zero',
-    sub: 'DNA to RNA to TDP-43 to the 1-meter power cable',
-    body: [
-      'Every living cell runs on instructions written in DNA (the master blueprint). To build a tool, the cell copies one page of DNA into RNA (a working draft), trims out filler sections (splicing), and reads it to build a protein (the actual machine).',
-      'In a motor neuron, a nuclear protein called TDP-43 acts like an editor trimming RNA drafts properly. In over 97% of ALS cases, TDP-43 slips out of the nucleus into the outer jelly (cytoplasm). Without the editor, the RNA draft for STMN2 gets cut short and becomes useless.',
-      'Why does that break a muscle? Because a motor neuron has an outrageous shape: its cell body (soma) lives in your spine, while its cable (axon) can stretch 1 meter down to your foot. The plug where it meets muscle is the neuromuscular junction (NMJ).',
-      'Everything at that plug runs on ATP (cellular electricity/currency). When fuel stops arriving at the far end, the NMJ unplugs and shrinks backward long before the cell body dies (dying-back neuropathy).',
-    ],
-    analogy: 'Imagine a city power plant (soma) linked to a distant ski resort (NMJ) by a 1-mile rail line. If the HQ editor forgets to print track-repair manuals (STMN2), the resort loses power long before HQ collapses.',
-    callout: 'Survival rule in this simulator: the NMJ survives when Distal ATP >= 1.50 mM AND NMJ health >= 0.50.',
-  },
-  {
-    id: 'supply', num: '02', title: 'The Axonal Supply Chain',
-    sub: 'Tracks, batteries, two-way motors, and the parking brake',
-    body: [
-      'Microtubules are parallel railway lanes running from soma to NMJ (8 lanes by default; 4 in the 10/10 calibrated preset to match published per-lane density). STMN2 slows track breakdown and speeds repair.',
-      'Mitochondria are mobile rechargeable battery packs that produce ATP as they travel. Kinesin motors walk outward to the NMJ (anterograde), while dynein motors tow worn-out mitochondria back to the soma (retrograde) for recycling.',
-      'If a lane snaps, mitochondria can try lateral lane switching onto a neighboring intact lane. If neighbors are blocked or broken too, organelles pile up into a true traffic jam.',
-      'SNPH (syntaphilin) is the parking brake that clamps mitochondria onto the rail where local energy is needed (Kang et al., Cell 2008). Too tight (0.95) locks batteries mid-axon; too loose (0.02) fails to retain enough at the NMJ. Partial braking (~0.22) balances both.',
-      'Two backup energy loops sit in the code: the phosphocreatine (PCr) shuttle (fast-diffusing reserve battery) and local glycolysis (emergency backup generator that emits lactate).',
-    ],
-    analogy: 'Electric delivery vans (mitochondria) on a multi-lane highway. Kinesin drives east, dynein drives west, STMN2 patches potholes, lane switching goes around cones, and SNPH is the emergency parking brake.',
-    callout: 'Try dragging SNPH up to 0.90 in the sandbox below: diagonal traffic streaks instantly freeze into vertical parked bars.',
-  },
-  {
-    id: 'loops', num: '03', title: 'Coupled Feedback Loops',
-    sub: 'Click any node below to trace real ALS feedback chains',
-    body: [
-      'Real neurons are webs of feedback loops, not one-way pipes. v7 and v8 connect five critical loops you can toggle on and inspect:',
-      '1. Synaptic Ca2+ & Miro1 arrest (Wang & Schwarz, Cell 2009): Heavy firing floods the NMJ with calcium. Healthy mitochondria soak it up, and Miro1 pauses kinesin so fuel stops where demand spikes. Excess Ca2+ oxidizes rails.',
-      '2. ROS-induced ROS release (Zorov et al., Physiol Rev 2014): Sick mitochondria leak toxic exhaust (ROS) that damages nearby batteries and rails, creating a self-amplifying zombie cascade.',
-      '3. Axonal mitophagy & asymmetric fission (Twig et al., EMBO J 2008; Ashrafi et al., JCB 2014; Evans & Holzbaur, JCB 2020): v8 splits damaged organelles asymmetrically (keeping one healthy daughter and isolating damage in the other) and removes depolarized units locally before ROS runs away.',
-      '4. ATP-coupled repair & Michaelis-Menten motors: Patching tracks and driving motors both require ATP, so low energy slows its own rescue.',
-      '5. Irreversible NMJ retraction & FF vs S vulnerability: Starved terminals shrink physically. Fast-fatigable (FF) neurons (long, high-firing, high-demand) fail far sooner than slow/oculomotor (S) neurons.',
-    ],
-    analogy: 'Without a tow truck and scrapyard (mitophagy), one leaking junker rusts the entire highway. With mitophagy on, damaged vans get pulled off-road before triggering a pile-up.',
-    callout: 'Click any box inside the interactive causal loop diagram below to highlight its exact incoming and outgoing effects.',
-  },
-  {
-    id: 'history', num: '04', title: 'How ALS Axon Lab Evolved',
-    sub: 'From first prototype to v8 scientific rigor',
-    body: [
-      'You do not have to read 40 pull requests to catch up. Every major upgrade answered a concrete flaw caught by testing, calibration, or falsification:',
-      'Whenever an experiment broke an expectation (for example unbuffered ROS killing healthy axons in v7, or the 9/9 calibrated preset hitting a senescence cliff at 480 s), we left the old failed result on record in RESULTS.md and upgraded the biophysics in the next version rather than hiding it.',
-    ],
-    analogy: 'Like crash-testing a car from v1 to v8: you keep every crash video on file so you know exactly why the airbag (mitophagy) and crumple zone (10/10 emergent validation) were added.',
-    callout: 'Review the v1 to v8 cards below to see what each version added and why.',
-  },
-  {
-    id: 'math', num: '05', title: 'How the Math & Code Work',
-    sub: 'Plain-English tour of the pure-Go engine',
-    body: [
-      'Struct-of-Arrays (SoA) for speed: Instead of allocating one heap object per mitochondrion, the engine stores parallel flat arrays (X[], Lane[], Health[], SNPH[], Size[]). That delivers 0 B/op and 0 allocs/tick at both 800 and 5000 mitochondria.',
-      'Fixed timestep (dt = 0.01 s): Every tick advances simulated time by 1/100th of a second regardless of how fast your CPU runs. Wall-clock speed only controls how many ticks play per second. TestTimestepConvergence checks dt = 0.005, 0.010, and 0.020 s.',
-      'Crank-Nicolson PDE diffusion: ATP, PCr, stress, ROS, and Ca2+ diffuse along 5 um bins using an unconditionally stable tridiagonal matrix solver so concentrations never explode numerically.',
-      'ChaCha8 deterministic RNG: Every random coin flip (catastrophe, docking, fission, mitophagy) comes from a seeded cryptographic stream. Same config + same seed always produces the exact same SHA-style state signature.',
-    ],
-    analogy: 'Like a chess replay file: if two scientists start from the exact same board and seed, every single move over 90,000 ticks matches bit-for-bit.',
-    callout: 'Purity rule: internal/engine and internal/bio import zero net/http and zero dashboard code.',
-  },
-  {
-    id: 'rigor', num: '06', title: 'Scientific Rigor & Statistics Bootcamp',
-    sub: 'How to read claims and spot weak science immediately',
-    body: [
-      '1. Common Random Numbers (paired CRN): Comparing Universe A and B on the exact same seeds cancels out lucky starting layouts, shrinking error bars dramatically.',
-      '2. 95% CI & BCa Bootstrap: A confidence interval estimates where the true mean difference sits. If it crosses zero, the effect is unresolved at that sample size. BCa handles skewed data cleanly.',
-      '3. Holm-Bonferroni correction: If you run 20 tests at p < 0.05, you get ~1 false alarm by pure luck. Discovery Workbench automatically applies Holm adjustment to every pairwise contrast table.',
-      '4. Anchor vs Emergent validation (v8 10/10): Setting ATP diffusion to 86 um^2/s directly is an INPUT ANCHOR (not a prediction!). Healthy motile fraction, velocity, fission/fusion rate, STMN2 recovery, and 300 s homeostasis are EMERGENT outcomes.',
-      '5. Pre-registration & Falsification: Every hypothesis (v7-H1..H5, v8-H1..H3) is locked into HYPOTHESES.md BEFORE running the simulations. When slow pulsed SNPH failed to beat static 0.22, we recorded it honestly as falsified.',
-      '6. Time-to-event (Kaplan-Meier) & Bliss Synergy: KM tracks exact median survival time before collapse; Bliss checks if combining STMN2 + SNPH beats the sum of each alone.',
-    ],
-    analogy: 'Checking 10/10 without separating anchors from emergent outcomes is like grading yourself on questions where you already wrote down the answer key.',
-    callout: 'Every parameter in Parameters & Calibration carries an evidence badge (literature_range, reference_informed, model_proxy, output_unit, or configuration_range).',
-  },
-  {
-    id: 'missions', num: '07', title: 'Predict, Run & Explain Missions',
-    sub: 'Lock in a prediction first, then test it on the live Go engine',
-    body: [
-      'Active prediction beats passive reading. For each mission below, pick what you think will happen, then click Launch to jump directly into Live Lab, Twin Axons, the Microscope, or Auto-Calibrate 10/10.',
-    ],
-    analogy: 'Real scientists state a prediction before looking at the screen so hindsight bias cannot fool them.',
-    callout: 'Finish a mission prediction to reveal the mechanism explanation and unlock the live launch button.',
-  },
-  {
-    id: 'mastery', num: '08', title: 'Flashcards, Exam & Glossary',
-    sub: '12 flippable flashcards, 16-question exam, and 28 plain-English terms',
-    body: [
-      'Flip flashcards below to drill the core vocabulary, then check your mastery with the 16-question exam (2 questions per chapter) and use the searchable glossary anytime you encounter a term in the dashboard.',
-    ],
-    analogy: 'Short spaced recall locks terminology in permanently far faster than re-reading notes.',
-    callout: 'Your exam progress updates live in the top-right mastery meter.',
-  },
-];
-
-const MISSIONS = [
-  { id: 'm1', title: 'Mission 1: The Locked Brake', q: 'In ALS-like (STMN2=0.10, SNPH=0.95), what dominates the kymograph?', opts: ['Vertical amber parked stripes + dropping NMJ ATP', 'Fast green diagonal highways with rising ATP'], ans: 0, exp: 'High SNPH freezes mitochondria mid-axon so distal ATP crashes below 1.50 mM.', action: { preset: 'stmn2-loss-snph-brake', label: 'Load ALS-like preset' } },
-  { id: 'm2', title: 'Mission 2: Goldilocks 0.22', q: 'Compare complete SNPH KO (0.02) vs partial SNPH (0.22) at 120 s calibrated:', opts: ['0.22 beats 0.02 by keeping distal retention', '0.02 always crushes 0.22'], ans: 0, exp: 'v7-H4 (n=40): 0.22 hit 20.29 mM vs 18.49 mM at 0.02 (+1.79 mM, t=+2.18) and 3.24 mM at 0.82.', action: { preset: 'v7-goldilocks-022', label: 'Load Goldilocks 0.22' } },
-  { id: 'm3', title: 'Mission 3: Twin Axons (Same Seed)', q: 'In Twin Axons (Release vs Dual rescue on seed 7), what changes first?', opts: ['Dual keeps track integrity higher and fewer jams', 'Both universes have identical random drift'], ans: 0, exp: 'Restoring STMN2 repairs broken rails so Dual sustains lower jams and higher chronic ATP.', action: { twin: true, label: 'Start Twin Axons' } },
-  { id: 'm4', title: 'Mission 4: Zoomable Microscope', q: 'Inside the 200 um microscope, what signals a toxic ROS hotspot?', opts: ['Crimson background haze + low organelle health', 'Bright blue arrow pointing right'], ans: 0, exp: 'Red haze shows diffused ROS; cyan glow shows synaptic Ca2+. Click any organelle to read its SNPH and state reason.', action: { micro: true, label: 'Open Microscope' } },
-  { id: 'm5', title: 'Mission 5: Honest 10/10 Calibration', q: 'Why does v8 split 10 targets into 4 anchors + 6 emergent?', opts: ['To distinguish hard-coded inputs from model predictions', 'Just to rename the table'], ans: 0, exp: 'Density and diffusion are inputs (anchors); motile pool, velocity, recovery, and 300 s homeostasis emerge from simulation rules.', action: { preset: 'v7-calibrated-9of9', label: 'Load v8 10/10 preset' } },
-];
-
-const FLASHCARDS = [
-  ['TDP-43', 'Nuclear RNA editor lost in >97% of ALS; its absence breaks STMN2 splicing.'],
-  ['STMN2', 'Stathmin-2: protects and repairs microtubule tracks along the axon.'],
-  ['SNPH', 'Syntaphilin: parking brake clamping mitochondria onto microtubule rails.'],
-  ['NMJ', 'Neuromuscular junction: synapse where motor neuron activates muscle.'],
-  ['ATP', 'Universal energy molecule; NMJ survives when ATP >= 1.50 mM and health >= 0.50.'],
-  ['Kinesin vs Dynein', 'Kinesin walks toward the NMJ (+); dynein returns worn cargo to the soma (-).'],
-  ['Miro1 / Ca2+', 'Calcium sensor that pauses kinesin near active synapses to focus energy supply.'],
-  ['RIRR (ROS)', 'ROS-induced ROS release: damaged mitochondria leak exhaust that damages neighbors.'],
-  ['Mitophagy', 'Clearance of depolarized mitochondria before they poison neighbors with ROS.'],
-  ['Asymmetric Fission', 'Splitting a mitochondrion into one healthier daughter and one damaged half for recycling.'],
-  ['Anchor vs Emergent', 'Anchors are direct input parameters; emergent targets must arise from the equations.'],
-  ['Holm-Bonferroni', 'Multiplicity correction preventing false alarms when testing many contrasts at once.'],
+  { ver: 'v7', title: 'Microscope, Discovery & Falsification', text: '60fps offscreen kymograph, zoomable Microscope, Twin Axons, Laser Sever, 1D/2D Discovery + KM + Bliss. Caught ROS cliff and falsified slow pulsed SNPH.' },
+  { ver: 'v8', title: 'Mitophagy & 10/10 Rigor', text: 'Axonal mitophagy, health-conserving asymmetric fission, 4 anchors + 6 emergent (10/10), Holm/BCa contrasts, dt convergence.' },
+  { ver: 'v9', title: 'Five Laws & L* Discovery', text: '1,785 matched-seed runs uncovered L* ~ 2,193 um washout shock, 0.0 um glycolytic/MCT1 rescue, fission 2x2 ROS reversal, 900 s illusion, and 2.0 mM trigger cliff.' },
 ];
 
 const GLOSSARY = [
@@ -185,6 +315,8 @@ const GLOSSARY = [
   ['Asymmetric fission', 'fission_asymmetry', 'Conserves mean health while isolating damage.', 'Splitting good battery cells from bad.'],
   ['PCr shuttle', 'pcr_shuttle', 'Fast-diffusing energy reserve buffer.', 'Express battery courier.'],
   ['Glycolysis / Lactate', 'glycolysis_rate', 'Backup local ATP generator with lactate.', 'Small portable generator.'],
+  ['MCT1 Lactate Choke', 'lactate_clearance', 'Glial lactate export needed so glycolysis does not stall.', 'Exhaust vent for a backup generator.'],
+  ['L* Washout Shock', 'axon_length', 'Past ~2,193 um, abrupt SNPH release drains distal batteries faster than soma refill.', 'Pulling back guards before backup arrives.'],
   ['NMJ retraction', 'nmj_retract_rate', 'Irreversible physical pullback of terminal.', 'Unplugging and shortening the cable.'],
   ['FF vs S neuron', 'preset', 'Fast-fatigable (vulnerable) vs Slow/oculomotor.', 'Heavy long-haul vs nimble courier.'],
   ['Kymograph', '#kymo', 'Space-vs-time streak plot of organelle motion.', 'Time-lapse highway photo.'],
@@ -201,32 +333,88 @@ const QUIZ = [
   [1, 'Which motor pulls mitochondria outward toward the muscle (NMJ)?', ['Kinesin (anterograde).', 'Dynein (retrograde).', 'SNPH.'], 0, 'Kinesin moves anterograde; dynein returns cargo to the soma.'],
   [1, 'What is the everyday analogy for SNPH?', ['A parking brake clamping mitochondria to rails.', 'A track repair crew.', 'An emergency backup generator.'], 0, 'SNPH docks mitochondria into the stationary pool (Kang et al., Cell 2008).'],
   [2, 'What happens when ROS leak runs with zero mitophagy?', ['Damaged organelles poison neighbors in an autocatalytic RIRR runaway.', 'Microtubules double in strength.', 'ATP stops decaying.'], 0, 'Chase-1A showed a sharp extinction cliff at leak = 0.020 without mitophagy.'],
-  [2, 'How does v8 asymmetric fission improve physical rigor?', ['It conserves mean health while segregating damage into one daughter for mitophagy.', 'It gives every daughter free bonus health forever.', 'It deletes all healthy mitochondria.'], 0, 'Twig et al. (EMBO J 2008) showed depolarizing fission isolates damaged halves.'],
-  [3, 'Why did we keep the falsified v7 pulsed SNPH result in RESULTS.md?', ['Honest science records negative/falsified findings rather than hiding them.', 'Because git refused to delete it.', 'To slow down CI.'], 0, 'Falsifying slow pulsed chronotherapy pinpointed Jensen inequality and jam spikes.'],
-  [3, 'What caused the v7 9/9 Dual rescue collapse at 480 s?', ['Mitochondrial senescence (fission/fusion 0.0006, fast health_decay) despite intact tracks.', 'Track integrity falling to zero.', 'Browser memory leak.'], 0, 'Chase-4 proved tracks stayed at 0.936 while mean mito health fell 0.178 -> 0.016.'],
+  [2, 'How does v8 asymmetric fission improve physical rigor?', ['It conserves mean health while segregating damage into one daughter for mitophagy.', 'It gives every daughter free bonus health forever.', 'It deletes all healthy mitochondria.'], 0, 'Twig et al. (EMBO J 2008) & Kleele et al. (Nature 2021).'],
+  [3, 'Why can Dual022 worsen retraction past L* ~ 2,193 um?', ['It evicts docked distal batteries faster than soma replacements can arrive.', 'It doubles axon length instantly.', 'It removes all STMN2.'], 0, 'v9-Chase-1: -29.0 um at 2000 um flips to +46..+117 um at 2500-4000 um.'],
+  [3, 'What abolished 100% of the 3500 um washout shock in v9-Chase-2?', ['Pairing Dual022 with MCT1-coupled axonal glycolysis (g=4, clr=1).', 'Turning off STMN2 completely.', 'Setting SNPH to 0.95.'], 0, 'Retraction dropped from 254.5 um to 0.0 um (15/15 survival, ATP 4.15 mM).'],
   [4, 'Why does BenchmarkStep800 show 0 allocs/tick?', ['Flat Struct-of-Arrays (SoA) slices avoid per-organelle heap objects.', 'It skips running the simulation.', 'It runs inside JavaScript.'], 0, 'SoA keeps hot loops cache-friendly and GC-free.'],
   [4, 'What does Crank-Nicolson solve in the engine?', ['Unconditionally stable PDE diffusion of ATP, PCr, stress, ROS, and Ca2+.', 'Random seed generation.', 'HTML button layout.'], 0, 'Implicit tridiagonal solves prevent numerical blow-up at large D or dt.'],
   [5, 'Which target is an INPUT ANCHOR rather than an emergent phenotype?', ['atp_diffusion (set directly to 86 um^2/s).', 'motile_fraction_healthy.', 'healthy_homeostasis_300s.'], 0, 'Anchors set inputs directly; emergent targets must arise from simulation dynamics.'],
   [5, 'Why apply Holm-Bonferroni correction in Discovery sweeps?', ['To control false alarms when testing many pairwise contrasts simultaneously.', 'To force p-values smaller.', 'To replace seeds.'], 0, 'Multiple testing inflates false positives unless adjusted.'],
   [6, 'In Twin Axons, why run Universe A and B on identical seeds?', ['To cancel out random layout luck (common random numbers).', 'To render half the pixels.', 'To skip ATP diffusion.'], 0, 'Pairing on identical seeds isolates only the intervention effect.'],
   [6, 'On a kymograph (x = position, y = time down), vertical amber lines mean:', ['Mitochondria parked stationary by SNPH.', 'Fast delivery toward the NMJ.', 'Deleted mitochondria.'], 0, 'Diagonal streaks = movement; vertical lines = parked or jammed.'],
-  [7, 'What did v7-H4 prove about the partial-SNPH Goldilocks peak?', ['It survived 9/9 calibration at 120 s (0.22 beat 0.02 by +1.79 mM and 0.82 by +17.05 mM).', 'It vanished when calibrated.', 'Only KO 0.02 survived.'], 0, 'Both 0.12 and 0.22 beat KO and high brake on matched seeds.'],
-  [7, 'In Chase-5, how did slow 120 s pulsed SNPH compare with its time-averaged static anchor?', ['It lost across every duty cycle (up to -3.76 mM, t=-3.39) and raised jams.', 'It doubled ATP over static equivalent.', 'They were always identical.'], 0, 'Alternating ON/OFF bursts create transient jam spikes and lose via Jensen inequality.'],
+  [7, 'In v9-H2 (asymmetric fission), when does high asymmetry raise ROS?', ['When mitophagy is knocked out (OPTN/TBK1-null, mr=0.0).', 'When mitophagy is active (mr=0.05).', 'Never.'], 0, '2x2 reversal: +0.004 without mitophagy vs -0.027 with mr=0.05 (p_holm=1.11e-24).'],
+  [7, 'In v9-H5, what happened when moving the closed-loop trigger from 1.5 to 2.0 mM?', ['Mean track integrity jumped from 0.26 to 0.51 (p_holm=3.37e-5).', 'Tracks dropped to 0.00.', 'No change in tracks.'], 0, 'Pre-symptomatic intervention prevents ATP-starved repair decline.'],
 ];
 
-let activeChap = 0;
+const CHALLENGES = [
+  { id: 'c1', title: '1. Freeze the Highway', goal: 'Set SNPH >= 0.85 to see vertical amber parked bars.', test: () => toy.snph >= 0.85 },
+  { id: 'c2', title: '2. Open the Goldilocks Lane', goal: 'Set SNPH in [0.15, 0.35] and STMN2 >= 0.65.', test: () => toy.snph >= 0.15 && toy.snph <= 0.35 && toy.stmn2 >= 0.65 },
+  { id: 'c3', title: '3. Trigger a ROS Haze', goal: 'Raise ROS >= 0.25 with Mitophagy OFF.', test: () => toy.ros >= 0.25 && !mitophagyOn },
+  { id: 'c4', title: '4. Rescue with Mitophagy', goal: 'Turn Mitophagy ON while ROS >= 0.25.', test: () => toy.ros >= 0.25 && mitophagyOn },
+];
+
+// Persistent Leitner state: boxes map card/bite id -> 1 (shaky), 2 (reinforce), 3 (solid).
+let store = { boxes: {}, feynman: {}, activeBite: 0 };
+function loadStore() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        store.boxes = parsed.boxes || {};
+        store.feynman = parsed.feynman || {};
+        if (Number.isInteger(parsed.activeBite) && parsed.activeBite >= 0 && parsed.activeBite < BITES.length) {
+          store.activeBite = parsed.activeBite;
+        }
+      }
+    }
+  } catch (e) { /* ignore storage errors */ }
+}
+function saveStore() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) { /* ignore */ }
+}
+
+let mode = 'path'; // 'path' | 'review' | 'sandbox' | 'reference'
 let selectedPart = 'axon';
 let selectedCausal = 'mitoqc';
 let mitophagyOn = true;
-const quizChoice = new Map();
-const missionChoice = new Map();
-const flippedCards = new Set();
+let predChoice = new Map();
+let feynmanOpen = new Set();
+let quizChoice = new Map();
+let reviewFlipped = false;
 let glossaryQuery = '';
+const completedChallenges = new Set();
 let toy = { stmn2: 0.7, snph: 0.3, ros: 0.06 };
 let toyRaf = null;
 let toyEntities = [];
 let toyKymoRows = [];
 let toyTick = 0;
+
+function biteBox(id) { return Number(store.boxes[id]) || 0; }
+function setBox(id, box) { store.boxes[id] = box; saveStore(); }
+
+function reviewQueue() {
+  const q = [];
+  FLASHCARDS.forEach(([id, front, back]) => {
+    const b = biteBox(id);
+    if (b < 3) q.push({ id, kind: 'Card', front, back, box: b || 1 });
+  });
+  BITES.forEach((bit) => {
+    const b = biteBox(bit.id);
+    if (b === 1 || b === 2) {
+      q.push({ id: bit.id, kind: 'Bite ' + bit.num, front: bit.feynmanQ, back: bit.feynmanAns, box: b });
+    }
+  });
+  QUIZ.forEach((item, qi) => {
+    const id = 'qz' + qi;
+    const b = biteBox(id);
+    if (b === 1 || b === 2) {
+      q.push({ id, kind: 'Exam Q' + (qi + 1), front: item[1], back: item[2][item[3]] + ' - ' + item[4], box: b });
+    }
+  });
+  q.sort((a, b) => a.box - b.box);
+  return q;
+}
 
 function resetToy() {
   toyEntities = Array.from({ length: 24 }, (_, i) => ({
@@ -259,7 +447,6 @@ function stepToy() {
       e.health = 1.0;
     }
     if (mitophagyOn && e.health < 0.28 && Math.random() < 0.08) {
-      // Respawn healthy replacement at soma (x ~ 0.04).
       e.x = 0.04; e.dir = 1; e.health = 0.98; e.docked = false; e.jammed = false;
       continue;
     }
@@ -272,6 +459,27 @@ function stepToy() {
   if (toyTick % 2 === 0) {
     toyKymoRows.push(toyEntities.map((e) => ({ x: e.x, c: e.jammed ? 'jam' : (e.docked ? 'dock' : (e.dir > 0 ? 'ant' : 'ret')) })));
     if (toyKymoRows.length > 52) toyKymoRows.shift();
+  }
+  checkChallenges();
+}
+
+function checkChallenges() {
+  let changed = false;
+  CHALLENGES.forEach((c) => {
+    if (!completedChallenges.has(c.id) && c.test()) {
+      completedChallenges.add(c.id);
+      changed = true;
+    }
+  });
+  if (changed && mode === 'sandbox') {
+    CHALLENGES.forEach((c) => {
+      const el = document.querySelector('[data-challenge-id="' + c.id + '"]');
+      if (el && completedChallenges.has(c.id)) {
+        el.classList.add('is-done');
+        const st = el.querySelector('.ch-badge');
+        if (st) st.textContent = 'DONE';
+      }
+    });
   }
 }
 
@@ -336,7 +544,7 @@ function startToyLoop() {
   if (toyRaf) return;
   const frame = () => {
     const root = $('academy-root');
-    if (root && !root.hidden && state.tab === 'guide' && state.guide === 'academy') {
+    if (root && !root.hidden && mode === 'sandbox' && state.tab === 'guide' && state.guide === 'academy') {
       stepToy();
       drawToyCanvas();
     }
@@ -345,9 +553,102 @@ function startToyLoop() {
   toyRaf = requestAnimationFrame(frame);
 }
 
-async function launchLiveDemo(d) {
+function svgEl(tag, attrs, text) {
+  const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, String(v));
+  if (text !== undefined) n.textContent = String(text);
+  return n;
+}
+
+function buildMiniDiagram(kind) {
+  const svg = svgEl('svg', { viewBox: '0 0 360 110', class: 'academy-mini-svg', 'aria-hidden': 'true' });
+  const bg = '#0f172a';
+  svg.appendChild(svgEl('rect', { x: 0, y: 0, width: 360, height: 110, rx: 10, fill: bg }));
+  if (kind === 'cable' || kind === 'motors') {
+    svg.appendChild(svgEl('rect', { x: 14, y: 24, width: 48, height: 62, rx: 8, fill: '#1e293b', stroke: '#56b4e9' }));
+    svg.appendChild(svgEl('text', { x: 38, y: 59, 'text-anchor': 'middle', fill: '#e2e8f0', 'font-size': 10 }, 'SOMA'));
+    svg.appendChild(svgEl('rect', { x: 298, y: 24, width: 48, height: 62, rx: 8, fill: '#1e293b', stroke: '#46c99a' }));
+    svg.appendChild(svgEl('text', { x: 322, y: 59, 'text-anchor': 'middle', fill: '#e2e8f0', 'font-size': 10 }, 'NMJ'));
+    [40, 55, 70].forEach((y) => svg.appendChild(svgEl('line', { x1: 62, y1: y, x2: 298, y2: y, stroke: '#475569', 'stroke-width': 2 })));
+    svg.appendChild(svgEl('rect', { x: 108, y: 34, width: 28, height: 12, rx: 5, fill: '#46c99a' }));
+    svg.appendChild(svgEl('text', { x: 122, y: 26, 'text-anchor': 'middle', fill: '#46c99a', 'font-size': 9 }, 'Kinesin ->'));
+    svg.appendChild(svgEl('rect', { x: 215, y: 64, width: 28, height: 12, rx: 5, fill: '#56b4e9' }));
+    svg.appendChild(svgEl('text', { x: 229, y: 92, 'text-anchor': 'middle', fill: '#56b4e9', 'font-size': 9 }, '<- Dynein'));
+    if (kind === 'motors') {
+      svg.appendChild(svgEl('rect', { x: 165, y: 49, width: 28, height: 12, rx: 5, fill: '#e69f00' }));
+      svg.appendChild(svgEl('text', { x: 179, y: 43, 'text-anchor': 'middle', fill: '#e69f00', 'font-size': 9 }, 'SNPH'));
+    }
+  } else if (kind === 'splicing') {
+    [['DNA', 22, '#56b4e9'], ['RNA', 102, '#e69f00'], ['STMN2', 188, '#46c99a'], ['Rails', 274, '#e2e8f0']].forEach(([lbl, x, col], i) => {
+      svg.appendChild(svgEl('rect', { x, y: 34, width: 64, height: 38, rx: 8, fill: '#1e293b', stroke: col }));
+      svg.appendChild(svgEl('text', { x: x + 32, y: 57, 'text-anchor': 'middle', fill: col, 'font-size': 11, 'font-weight': 700 }, lbl));
+      if (i < 3) svg.appendChild(svgEl('text', { x: x + 72, y: 57, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': 14 }, '>'));
+    });
+    svg.appendChild(svgEl('text', { x: 134, y: 90, 'text-anchor': 'middle', fill: '#df6b55', 'font-size': 10 }, 'TDP-43 lost -> broken draft'));
+  } else if (kind === 'kymo') {
+    svg.appendChild(svgEl('rect', { x: 24, y: 14, width: 312, height: 78, fill: '#111827', stroke: '#475569' }));
+    svg.appendChild(svgEl('line', { x1: 50, y1: 18, x2: 190, y2: 88, stroke: '#46c99a', 'stroke-width': 3 }));
+    svg.appendChild(svgEl('line', { x1: 270, y1: 18, x2: 155, y2: 88, stroke: '#56b4e9', 'stroke-width': 3 }));
+    svg.appendChild(svgEl('line', { x1: 220, y1: 18, x2: 220, y2: 88, stroke: '#e69f00', 'stroke-width': 4 }));
+    svg.appendChild(svgEl('text', { x: 180, y: 104, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': 10 }, 'Diagonal = moving • Vertical amber = parked'));
+  } else if (kind === 'goldilocks') {
+    svg.appendChild(svgEl('path', { d: 'M 36 82 Q 112 10 180 42 T 326 88', fill: 'none', stroke: '#46c99a', 'stroke-width': 3 }));
+    svg.appendChild(svgEl('circle', { cx: 112, cy: 33, r: 6, fill: '#e69f00' }));
+    svg.appendChild(svgEl('text', { x: 112, y: 20, 'text-anchor': 'middle', fill: '#e69f00', 'font-size': 10 }, '0.22 best'));
+    svg.appendChild(svgEl('text', { x: 40, y: 98, fill: '#94a3b8', 'font-size': 9 }, '0.02 KO'));
+    svg.appendChild(svgEl('text', { x: 292, y: 98, fill: '#df6b55', 'font-size': 9 }, '0.95 locked'));
+  } else if (kind === 'lstar') {
+    svg.appendChild(svgEl('line', { x1: 30, y1: 56, x2: 330, y2: 56, stroke: '#94a3b8', 'stroke-width': 1 }));
+    svg.appendChild(svgEl('rect', { x: 55, y: 56, width: 42, height: 22, rx: 3, fill: '#46c99a' }));
+    svg.appendChild(svgEl('rect', { x: 120, y: 36, width: 42, height: 20, rx: 3, fill: '#df6b55' }));
+    svg.appendChild(svgEl('rect', { x: 185, y: 18, width: 42, height: 38, rx: 3, fill: '#df6b55' }));
+    svg.appendChild(svgEl('rect', { x: 265, y: 56, width: 48, height: 4, rx: 2, fill: '#56b4e9' }));
+    svg.appendChild(svgEl('text', { x: 76, y: 94, 'text-anchor': 'middle', fill: '#46c99a', 'font-size': 9 }, '2mm ok'));
+    svg.appendChild(svgEl('text', { x: 175, y: 94, 'text-anchor': 'middle', fill: '#df6b55', 'font-size': 9 }, '2.5-3.5mm shock'));
+    svg.appendChild(svgEl('text', { x: 289, y: 94, 'text-anchor': 'middle', fill: '#56b4e9', 'font-size': 9 }, '+Glyc 0um'));
+  } else if (kind === 'illusion') {
+    svg.appendChild(svgEl('rect', { x: 36, y: 32, width: 120, height: 50, rx: 8, fill: '#1e293b', stroke: '#46c99a' }));
+    svg.appendChild(svgEl('text', { x: 96, y: 54, 'text-anchor': 'middle', fill: '#46c99a', 'font-size': 11, 'font-weight': 700 }, 'Health 0.47'));
+    svg.appendChild(svgEl('text', { x: 96, y: 70, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': 9 }, 'Looks spotless'));
+    svg.appendChild(svgEl('rect', { x: 204, y: 32, width: 120, height: 50, rx: 8, fill: '#1e293b', stroke: '#df6b55' }));
+    svg.appendChild(svgEl('text', { x: 264, y: 54, 'text-anchor': 'middle', fill: '#df6b55', 'font-size': 11, 'font-weight': 700 }, 'Count 187'));
+    svg.appendChild(svgEl('text', { x: 264, y: 70, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': 9 }, '-79% fleet gone'));
+  } else if (kind === 'window') {
+    svg.appendChild(svgEl('polyline', { fill: 'none', stroke: '#46c99a', 'stroke-width': 3, points: '35,84 105,78 165,58 220,30 325,24' }));
+    svg.appendChild(svgEl('line', { x1: 140, y1: 14, x2: 140, y2: 92, stroke: '#df6b55', 'stroke-dasharray': '4,3' }));
+    svg.appendChild(svgEl('text', { x: 140, y: 103, 'text-anchor': 'middle', fill: '#df6b55', 'font-size': 9 }, '1.5 mM clinical'));
+    svg.appendChild(svgEl('text', { x: 245, y: 20, fill: '#46c99a', 'font-size': 9 }, '2.0-2.5 mM saves rails'));
+  } else {
+    svg.appendChild(svgEl('rect', { x: 40, y: 28, width: 118, height: 52, rx: 8, fill: '#1e293b', stroke: '#56b4e9' }));
+    svg.appendChild(svgEl('text', { x: 99, y: 58, 'text-anchor': 'middle', fill: '#56b4e9', 'font-size': 11 }, kind === 'anchor' ? '4 Anchors' : (kind === 'jam' ? 'Parked' : (kind === 'ros' ? 'ROS Leak' : 'Same Seed A'))));
+    svg.appendChild(svgEl('rect', { x: 202, y: 28, width: 118, height: 52, rx: 8, fill: '#1e293b', stroke: '#df6b55' }));
+    svg.appendChild(svgEl('text', { x: 261, y: 58, 'text-anchor': 'middle', fill: '#df6b55', 'font-size': 11 }, kind === 'anchor' ? '6 Emergent' : (kind === 'jam' ? 'True Jam' : (kind === 'ros' ? 'Mitophagy' : 'Same Seed B'))));
+  }
+  return svg;
+}
+
+function showCoach(coach) {
+  const panel = $('live-coach');
+  const title = $('coach-title');
+  const list = $('coach-steps');
+  if (!panel || !title || !list) return;
+  title.textContent = coach.title;
+  list.textContent = '';
+  coach.steps.forEach((step) => {
+    const li = document.createElement('li');
+    const lbl = document.createElement('label');
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    lbl.append(chk, document.createTextNode(' ' + step));
+    li.appendChild(lbl);
+    list.appendChild(li);
+  });
+  panel.hidden = false;
+}
+
+async function launchWithCoach(coach) {
   try {
-    if (d.twin) {
+    if (coach.twin) {
       hooks.selectTab('live');
       const tp = $('twin-panel');
       if (tp) tp.hidden = false;
@@ -355,26 +656,30 @@ async function launchLiveDemo(d) {
         preset_a: 'stmn2-loss-snph-release', preset_b: 'dual-rescue', seed: 7, speed: 8,
       });
       hooks.applyTwinState(view);
-      setStatus('live-state', 'Academy launched Twin Axons: Release vs Dual rescue (seed 7).', 'ok');
+      showCoach(coach);
+      setStatus('live-state', 'Twin Axons loaded: Release vs Dual rescue (seed 7).', 'ok');
       return;
     }
-    if (d.micro) {
+    if (coach.micro) {
       hooks.selectTab('live');
       const mp = $('microscope-panel');
       if (mp) mp.open = true;
       hooks.refreshMicroscope(true);
-      setStatus('live-state', 'Academy opened Zoomable Microscope. Click any mitochondrion to inspect.', 'ok');
+      showCoach(coach);
+      setStatus('live-state', 'Microscope ready. Press Play when you want to watch ROS and Ca2+ evolve.', 'ok');
       return;
     }
-    const res = await postJSON('/api/presets/' + encodeURIComponent(d.preset), {});
+    const res = await postJSON('/api/presets/' + encodeURIComponent(coach.preset), {});
+    await postJSON('/api/control', { action: 'pause' });
     if (res.values) state.values = res.values;
-    if (res.status) hooks.applyStatus(res.status);
+    if (res.status) hooks.applyStatus({ ...res.status, playing: false });
     hooks.syncQuickControls();
     hooks.renderCalibration();
     hooks.selectTab('live');
-    setStatus('live-state', 'Academy loaded preset: ' + d.label + '.', 'ok');
+    showCoach(coach);
+    setStatus('live-state', 'Loaded ' + coach.preset + ' (paused). Follow the 3 steps above and press Play.', 'ok');
   } catch (e) {
-    setStatus('academy-status', 'Could not launch live demo: ' + (e.message || e), 'error');
+    setStatus('academy-status', 'Could not launch live coach: ' + (e.message || e), 'error');
   }
 }
 
@@ -386,46 +691,22 @@ function buildCausalSVG(onSelect) {
   svg.setAttribute('viewBox', '0 0 740 225');
   svg.setAttribute('class', 'academy-causal-svg');
   svg.setAttribute('aria-label', 'Clickable 8-node ALS causal feedback loop diagram');
-
   const nodeMap = new Map(CAUSAL_NODES.map((n) => [n.id, n]));
   CAUSAL_EDGES.forEach(([from, to]) => {
-    const a = nodeMap.get(from);
-    const b = nodeMap.get(to);
+    const a = nodeMap.get(from), b = nodeMap.get(to);
     const active = from === selectedCausal || to === selectedCausal;
-    const line = document.createElementNS(ns, 'line');
-    line.setAttribute('x1', String(a.x + 52));
-    line.setAttribute('y1', String(a.y + 20));
-    line.setAttribute('x2', String(b.x + 52));
-    line.setAttribute('y2', String(b.y + 20));
-    line.setAttribute('stroke', active ? '#46c99a' : '#64748b');
-    line.setAttribute('stroke-width', active ? '2.8' : '1.3');
-    line.setAttribute('opacity', active ? '1' : '0.35');
-    svg.appendChild(line);
+    svg.appendChild(svgEl('line', {
+      x1: a.x + 52, y1: a.y + 20, x2: b.x + 52, y2: b.y + 20,
+      stroke: active ? '#46c99a' : '#64748b', 'stroke-width': active ? 2.8 : 1.3, opacity: active ? 1 : 0.35,
+    }));
   });
-
   CAUSAL_NODES.forEach((n) => {
-    const g = document.createElementNS(ns, 'g');
-    g.setAttribute('class', 'academy-node');
-    g.setAttribute('data-causal-node', n.id);
+    const g = svgEl('g', { class: 'academy-node', 'data-causal-node': n.id });
     const active = n.id === selectedCausal;
-    const rect = document.createElementNS(ns, 'rect');
-    rect.setAttribute('x', String(n.x));
-    rect.setAttribute('y', String(n.y));
-    rect.setAttribute('width', '104');
-    rect.setAttribute('height', '40');
-    rect.setAttribute('rx', '8');
-    rect.setAttribute('fill', active ? '#0f766e' : '#1e293b');
-    rect.setAttribute('stroke', active ? '#46c99a' : '#64748b');
-    rect.setAttribute('stroke-width', active ? '2.5' : '1');
-    const txt = document.createElementNS(ns, 'text');
-    txt.setAttribute('x', String(n.x + 52));
-    txt.setAttribute('y', String(n.y + 24));
-    txt.setAttribute('text-anchor', 'middle');
-    txt.setAttribute('fill', '#f8fafc');
-    txt.setAttribute('font-size', '11');
-    txt.setAttribute('font-family', 'ui-monospace, monospace');
-    txt.textContent = n.label;
-    g.append(rect, txt);
+    g.append(
+      svgEl('rect', { x: n.x, y: n.y, width: 104, height: 40, rx: 8, fill: active ? '#0f766e' : '#1e293b', stroke: active ? '#46c99a' : '#64748b', 'stroke-width': active ? 2.5 : 1 }),
+      svgEl('text', { x: n.x + 52, y: n.y + 24, 'text-anchor': 'middle', fill: '#f8fafc', 'font-size': 11, 'font-family': 'ui-monospace, monospace' }, n.label)
+    );
     g.addEventListener('click', () => onSelect(n.id));
     svg.appendChild(g);
   });
@@ -433,196 +714,262 @@ function buildCausalSVG(onSelect) {
   return wrap;
 }
 
-function quizScore() {
-  let right = 0;
-  QUIZ.forEach((q, i) => { if (quizChoice.get(i) === q[3]) right++; });
-  return right;
-}
+function renderPath(shell) {
+  const cur = BITES[store.activeBite] || BITES[0];
+  const strip = document.createElement('div');
+  strip.className = 'academy-steps academy-bite-strip';
+  BITES.forEach((b, i) => {
+    const box = biteBox(b.id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.biteIdx = String(i);
+    btn.className = 'academy-step' + (i === store.activeBite ? ' is-active' : '') + (box === 3 ? ' is-done' : (box === 1 ? ' is-shaky' : ''));
+    const num = document.createElement('span');
+    num.className = 'academy-step-num';
+    num.textContent = b.num + (box === 3 ? ' solid' : (box === 1 ? ' review' : ''));
+    const ttl = document.createElement('span');
+    ttl.textContent = b.title.split('(')[0].trim();
+    btn.append(num, ttl);
+    btn.addEventListener('click', () => { store.activeBite = i; saveStore(); renderAcademy(); });
+    strip.appendChild(btn);
+  });
+  shell.appendChild(strip);
 
-function renderAcademy() {
-  const root = $('academy-root');
-  if (!root) return;
-  root.textContent = '';
+  const card = document.createElement('div');
+  card.className = 'panel academy-bite-card';
+  const stageTag = document.createElement('div');
+  stageTag.className = 'hint mono';
+  stageTag.textContent = STAGES[cur.stage] + '  |  Bite ' + cur.num + ' / ' + BITES.length;
+  const h = document.createElement('h3');
+  h.textContent = cur.title;
+  card.append(stageTag, h);
 
-  const shell = document.createElement('div');
-  shell.className = 'academy-shell';
+  const topGrid = document.createElement('div');
+  topGrid.className = 'academy-bite-grid';
+  const left = document.createElement('div');
+  const hook = document.createElement('div');
+  hook.className = 'academy-analogy';
+  hook.textContent = 'Everyday picture: ' + cur.hook;
+  const bio = document.createElement('p');
+  bio.textContent = cur.bio;
+  const sim = document.createElement('div');
+  sim.className = 'academy-callout';
+  sim.textContent = 'In this lab: ' + cur.sim;
+  left.append(hook, bio, sim);
+  topGrid.append(left, buildMiniDiagram(cur.diagram));
+  card.appendChild(topGrid);
 
-  // Hero + mastery meter.
-  const hero = document.createElement('div');
-  hero.className = 'panel academy-hero';
-  const ht = document.createElement('div');
-  const h2 = document.createElement('h2');
-  h2.textContent = 'Zero-to-Hero ALS & Simulator Masterclass (8 Chapters)';
-  const hp = document.createElement('p');
-  hp.className = 'hint';
-  hp.textContent = 'Zero biology background needed. Interactive causal diagram, v1-v8 history, math tour, rigor bootcamp, Predict-then-Launch missions, flashcards, 16-question exam, and 28-term glossary.';
-  ht.append(h2, hp);
-  const sb = document.createElement('div');
-  sb.className = 'academy-score-box';
-  const sc = quizScore();
-  const prog = document.createElement('progress');
-  prog.max = QUIZ.length;
-  prog.value = sc;
-  const sl = document.createElement('span');
-  sl.className = 'mono hint';
-  sl.id = 'academy-score';
-  sl.textContent = sc + '/' + QUIZ.length + ' exam';
-  sb.append(prog, sl);
-  hero.append(ht, sb);
-  shell.appendChild(hero);
-
-  const stLine = document.createElement('p');
-  stLine.className = 'status-line';
-  stLine.id = 'academy-status';
-  stLine.setAttribute('aria-live', 'polite');
-  shell.appendChild(stLine);
-
-  // 8-chapter stepper.
-  const steps = document.createElement('div');
-  steps.className = 'academy-steps academy-steps-8';
-  CHAPTERS.forEach((m, i) => {
+  // Predict Before You Peek
+  const pred = document.createElement('div');
+  pred.className = 'academy-quiz-item';
+  const pq = document.createElement('p');
+  pq.className = 'academy-quiz-q';
+  pq.textContent = 'Predict first: ' + cur.predQ;
+  const pOpts = document.createElement('div');
+  pOpts.className = 'academy-quiz-opts';
+  const picked = predChoice.get(cur.id);
+  cur.predOpts.forEach((opt, oi) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'academy-step' + (i === activeChap ? ' is-active' : '');
-    b.dataset.academyMod = String(i);
-    const modDone = QUIZ.map((q, qi) => ({ q, qi })).filter((x) => x.q[0] === i).every((x) => quizChoice.get(x.qi) === x.q[3]);
-    if (modDone) b.classList.add('is-done');
-    const sn = document.createElement('span');
-    sn.className = 'academy-step-num';
-    sn.textContent = 'CH ' + m.num + (modDone ? ' (done)' : '');
-    const st = document.createElement('span');
-    st.textContent = m.title;
-    b.append(sn, st);
-    b.addEventListener('click', () => { activeChap = i; renderAcademy(); });
-    steps.appendChild(b);
-  });
-  shell.appendChild(steps);
-
-  // Active chapter panel.
-  const mod = CHAPTERS[activeChap];
-  const lesson = document.createElement('div');
-  lesson.className = 'panel academy-lesson';
-  const lh = document.createElement('h3');
-  lh.textContent = mod.num + '. ' + mod.title;
-  const lsub = document.createElement('p');
-  lsub.className = 'hint';
-  lsub.textContent = mod.sub;
-  lesson.append(lh, lsub);
-  mod.body.forEach((para) => {
-    const p = document.createElement('p');
-    p.textContent = para;
-    lesson.appendChild(p);
-  });
-  const ana = document.createElement('div');
-  ana.className = 'academy-analogy';
-  ana.textContent = 'Analogy: ' + mod.analogy;
-  const cal = document.createElement('div');
-  cal.className = 'academy-callout';
-  cal.textContent = mod.callout;
-  lesson.append(ana, cal);
-
-  // Chapter 3: interactive clickable 8-node causal loop diagram.
-  if (activeChap === 2) {
-    const svgEl = buildCausalSVG((id) => { selectedCausal = id; renderAcademy(); });
-    const info = document.createElement('p');
-    info.className = 'hint';
-    info.id = 'academy-causal-info';
-    const cur = CAUSAL_NODES.find((n) => n.id === selectedCausal);
-    const links = CAUSAL_EDGES.filter(([f, t]) => f === selectedCausal || t === selectedCausal).map(([f, t, lbl]) => f + ' -> ' + t + ' (' + lbl + ')').join(' | ');
-    info.textContent = cur.label + ': ' + cur.desc + ' Links: ' + links;
-    lesson.append(svgEl, info);
-  }
-
-  // Chapter 4: v1 -> v8 timeline.
-  if (activeChap === 3) {
-    const tl = document.createElement('div');
-    tl.className = 'academy-timeline';
-    TIMELINE.forEach((item) => {
-      const card = document.createElement('div');
-      card.className = 'academy-tl-card';
-      const v = document.createElement('div');
-      v.className = 'mono hint';
-      v.textContent = item.ver;
-      const t = document.createElement('strong');
-      t.textContent = item.title;
-      const p = document.createElement('div');
-      p.textContent = item.text;
-      card.append(v, t, p);
-      tl.appendChild(card);
+    b.className = 'academy-opt' + (picked != null ? (oi === cur.predAns ? ' is-correct' : (oi === picked ? ' is-wrong' : '')) : '');
+    b.textContent = opt;
+    if (picked != null) b.disabled = true;
+    b.addEventListener('click', () => {
+      predChoice.set(cur.id, oi);
+      if (oi !== cur.predAns) setBox(cur.id, 1);
+      renderAcademy();
     });
-    lesson.appendChild(tl);
+    pOpts.appendChild(b);
+  });
+  pred.append(pq, pOpts);
+  if (picked != null) {
+    const ex = document.createElement('p');
+    ex.className = 'academy-explain';
+    ex.textContent = (picked === cur.predAns ? 'Right instinct. ' : 'Good catch to test! (Added to Spaced Review.) ') + cur.predExp;
+    pred.appendChild(ex);
   }
+  card.appendChild(pred);
 
-  // Chapter 7: 5 Predict -> Run -> Explain missions.
-  if (activeChap === 6) {
-    const mg = document.createElement('div');
-    mg.className = 'academy-mission-grid';
-    MISSIONS.forEach((ms) => {
-      const card = document.createElement('div');
-      card.className = 'academy-mission-card';
-      const title = document.createElement('strong');
-      title.textContent = ms.title;
-      const q = document.createElement('div');
-      q.textContent = ms.q;
-      const picked = missionChoice.get(ms.id);
-      ms.opts.forEach((opt, oi) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'academy-opt' + (picked != null ? (oi === ms.ans ? ' is-correct' : (oi === picked ? ' is-wrong' : '')) : '');
-        b.textContent = opt;
-        b.addEventListener('click', () => { missionChoice.set(ms.id, oi); renderAcademy(); });
-        card.appendChild(b);
-      });
-      if (picked != null) {
-        const ex = document.createElement('p');
-        ex.className = 'academy-explain';
-        ex.textContent = (picked === ms.ans ? 'Spot on. ' : 'Check live! ') + ms.exp;
-        const go = document.createElement('button');
-        go.type = 'button';
-        go.className = 'btn btn-compact primary';
-        go.textContent = ms.action.label;
-        go.addEventListener('click', () => launchLiveDemo(ms.action));
-        card.append(ex, go);
-      }
-      mg.appendChild(card);
-    });
-    lesson.appendChild(mg);
+  // Feynman 1-Line Check
+  const fey = document.createElement('div');
+  fey.className = 'academy-feynman';
+  const fq = document.createElement('label');
+  fq.setAttribute('for', 'feynman-input');
+  fq.innerHTML = '';
+  fq.textContent = 'Explain it in 1 plain sentence: ' + cur.feynmanQ;
+  const fi = document.createElement('textarea');
+  fi.id = 'feynman-input';
+  fi.rows = 2;
+  fi.placeholder = 'Write your own simple explanation (or say it out loud)...';
+  fi.value = store.feynman[cur.id] || '';
+  fi.addEventListener('input', () => { store.feynman[cur.id] = fi.value; saveStore(); });
+  const fRow = document.createElement('div');
+  fRow.className = 'btnrow';
+  const peek = document.createElement('button');
+  peek.type = 'button';
+  peek.id = 'btn-feynman-peek';
+  peek.className = 'btn btn-compact';
+  const isOpen = feynmanOpen.has(cur.id);
+  peek.textContent = isOpen ? 'Hide model answer' : 'Compare with model answer';
+  peek.addEventListener('click', () => {
+    if (feynmanOpen.has(cur.id)) feynmanOpen.delete(cur.id);
+    else feynmanOpen.add(cur.id);
+    renderAcademy();
+  });
+  const shaky = document.createElement('button');
+  shaky.type = 'button';
+  shaky.id = 'btn-mark-shaky';
+  shaky.className = 'btn btn-compact';
+  shaky.textContent = 'Still shaky (review)';
+  shaky.addEventListener('click', () => {
+    setBox(cur.id, 1);
+    setStatus('academy-status', 'Added Bite ' + cur.num + ' to Spaced Review.', null);
+    renderAcademy();
+  });
+  const solid = document.createElement('button');
+  solid.type = 'button';
+  solid.id = 'btn-mark-solid';
+  solid.className = 'btn btn-compact primary';
+  solid.textContent = 'Got it (solid)';
+  solid.addEventListener('click', () => {
+    setBox(cur.id, 3);
+    if (store.activeBite < BITES.length - 1) store.activeBite++;
+    saveStore();
+    renderAcademy();
+  });
+  fRow.append(peek, shaky, solid);
+  fey.append(fq, fi, fRow);
+  if (isOpen) {
+    const ans = document.createElement('p');
+    ans.className = 'academy-explain';
+    ans.id = 'feynman-model';
+    ans.textContent = 'Model answer: ' + cur.feynmanAns;
+    fey.appendChild(ans);
   }
+  card.appendChild(fey);
 
   const nav = document.createElement('div');
   nav.className = 'academy-nav';
   const prev = document.createElement('button');
-  prev.type = 'button';
-  prev.className = 'btn btn-compact';
-  prev.textContent = 'Previous chapter';
-  prev.disabled = activeChap === 0;
-  prev.addEventListener('click', () => { activeChap = Math.max(0, activeChap - 1); renderAcademy(); });
+  prev.type = 'button'; prev.className = 'btn btn-compact'; prev.textContent = 'Previous bite';
+  prev.disabled = store.activeBite === 0;
+  prev.addEventListener('click', () => { store.activeBite--; saveStore(); renderAcademy(); });
+  const mid = document.createElement('div');
+  if (cur.coach) {
+    const go = document.createElement('button');
+    go.type = 'button';
+    go.id = 'btn-try-coach';
+    go.className = 'btn btn-compact primary';
+    go.textContent = 'Try Live with Coach';
+    go.addEventListener('click', () => launchWithCoach(cur.coach));
+    mid.appendChild(go);
+  }
   const next = document.createElement('button');
-  next.type = 'button';
-  next.className = 'btn btn-compact primary';
-  next.textContent = activeChap === CHAPTERS.length - 1 ? 'Jump to Glossary' : 'Next chapter';
+  next.type = 'button'; next.className = 'btn btn-compact';
+  next.textContent = store.activeBite === BITES.length - 1 ? 'Open Spaced Review' : 'Next bite';
   next.addEventListener('click', () => {
-    if (activeChap < CHAPTERS.length - 1) { activeChap++; renderAcademy(); }
-    else { const g = $('academy-glossary'); if (g) g.scrollIntoView({ behavior: 'smooth' }); }
+    if (store.activeBite < BITES.length - 1) { store.activeBite++; saveStore(); }
+    else mode = 'review';
+    renderAcademy();
   });
-  nav.append(prev, next);
-  lesson.appendChild(nav);
-  shell.appendChild(lesson);
+  nav.append(prev, mid, next);
+  card.appendChild(nav);
+  shell.appendChild(card);
+}
 
-  // Interactive Mini-Axon & Mitophagy Sandbox.
+function renderReview(shell) {
+  const queue = reviewQueue();
+  const b1 = queue.filter((x) => x.box === 1).length;
+  const b2 = queue.filter((x) => x.box === 2).length;
+  const b3 = Object.values(store.boxes).filter((v) => v === 3).length;
+
+  const panel = document.createElement('div');
+  panel.className = 'panel';
+  const head = document.createElement('div');
+  head.className = 'panel-head';
+  const h = document.createElement('h3');
+  h.textContent = 'Spaced Active-Recall Queue (Leitner Boxes)';
+  const stats = document.createElement('span');
+  stats.className = 'mono hint';
+  stats.textContent = 'Box 1 (now): ' + b1 + ' | Box 2 (soon): ' + b2 + ' | Box 3 (solid): ' + b3;
+  head.append(h, stats);
+  panel.appendChild(head);
+
+  if (!queue.length) {
+    const empty = document.createElement('p');
+    empty.className = 'academy-callout';
+    empty.textContent = 'All caught up! Every flashcard and missed bite is marked solid in Box 3.';
+    panel.appendChild(empty);
+    shell.appendChild(panel);
+    return;
+  }
+
+  const item = queue[0];
+  const card = document.createElement('div');
+  card.className = 'academy-review-card';
+  const meta = document.createElement('div');
+  meta.className = 'mono hint';
+  meta.textContent = item.kind + ' • Box ' + item.box + ' • ' + queue.length + ' remaining';
+  const front = document.createElement('h3');
+  front.textContent = item.front;
+  card.append(meta, front);
+  if (reviewFlipped) {
+    const back = document.createElement('p');
+    back.className = 'academy-explain';
+    back.textContent = item.back;
+    const row = document.createElement('div');
+    row.className = 'btnrow';
+    const again = document.createElement('button');
+    again.type = 'button'; again.className = 'btn btn-compact';
+    again.textContent = 'Still shaky (keep in Box 1)';
+    again.addEventListener('click', () => { setBox(item.id, 1); reviewFlipped = false; renderAcademy(); });
+    const good = document.createElement('button');
+    good.type = 'button'; good.className = 'btn btn-compact primary';
+    good.textContent = item.box === 1 ? 'Got it (move to Box 2)' : 'Got it (mark solid!)';
+    good.addEventListener('click', () => { setBox(item.id, item.box === 1 ? 2 : 3); reviewFlipped = false; renderAcademy(); });
+    row.append(again, good);
+    card.append(back, row);
+  } else {
+    const flip = document.createElement('button');
+    flip.type = 'button'; flip.id = 'btn-review-flip'; flip.className = 'btn primary';
+    flip.textContent = 'Reveal answer';
+    flip.addEventListener('click', () => { reviewFlipped = true; renderAcademy(); });
+    card.appendChild(flip);
+  }
+  panel.appendChild(card);
+  shell.appendChild(panel);
+}
+
+function renderSandbox(shell) {
   const sand = document.createElement('div');
   sand.className = 'panel';
   const sh = document.createElement('div');
   sh.className = 'panel-head';
   const stitle = document.createElement('h3');
-  stitle.textContent = 'Interactive Mini-Axon, Mitophagy & Kymograph Sandbox';
+  stitle.textContent = 'Interactive Mini-Axon, Mitophagy & Break-It Challenges';
   const rst = document.createElement('button');
-  rst.type = 'button';
-  rst.className = 'btn btn-compact';
-  rst.textContent = 'Reset sandbox';
+  rst.type = 'button'; rst.className = 'btn btn-compact'; rst.textContent = 'Reset sandbox';
   rst.addEventListener('click', () => { resetToy(); drawToyCanvas(); });
   sh.append(stitle, rst);
   sand.appendChild(sh);
+
+  const cg = document.createElement('div');
+  cg.className = 'academy-challenge-grid';
+  CHALLENGES.forEach((c) => {
+    const done = completedChallenges.has(c.id);
+    const box = document.createElement('div');
+    box.className = 'academy-tl-card' + (done ? ' is-done' : '');
+    box.dataset.challengeId = c.id;
+    const top = document.createElement('div');
+    top.style.display = 'flex'; top.style.justifyContent = 'space-between'; top.style.gap = '6px';
+    const ttl = document.createElement('strong'); ttl.textContent = c.title;
+    const badge = document.createElement('span'); badge.className = 'mono hint ch-badge'; badge.textContent = done ? 'DONE' : 'TRY';
+    top.append(ttl, badge);
+    const goal = document.createElement('div'); goal.className = 'hint'; goal.textContent = c.goal;
+    box.append(top, goal);
+    cg.appendChild(box);
+  });
+  sand.appendChild(cg);
 
   const controls = document.createElement('div');
   controls.className = 'academy-toy-controls';
@@ -636,8 +983,13 @@ function renderAcademy() {
     sp.className = 'mono';
     sp.textContent = label + ': ' + toy[k].toFixed(2);
     const inp = document.createElement('input');
+    inp.id = 'academy-toy-' + k;
     inp.type = 'range'; inp.min = String(min); inp.max = String(max); inp.step = String(step); inp.value = String(toy[k]);
-    inp.addEventListener('input', () => { toy[k] = Number(inp.value); sp.textContent = label + ': ' + toy[k].toFixed(2); });
+    inp.addEventListener('input', () => {
+      toy[k] = Number(inp.value);
+      sp.textContent = label + ': ' + toy[k].toFixed(2);
+      checkChallenges();
+    });
     lbl.append(sp, inp);
     controls.appendChild(lbl);
   });
@@ -645,10 +997,8 @@ function renderAcademy() {
   toggleRow.className = 'academy-toggle-row';
   const mqLabel = document.createElement('label');
   const mqChk = document.createElement('input');
-  mqChk.type = 'checkbox';
-  mqChk.id = 'academy-mitoqc-toggle';
-  mqChk.checked = mitophagyOn;
-  mqChk.addEventListener('change', () => { mitophagyOn = mqChk.checked; drawToyCanvas(); });
+  mqChk.type = 'checkbox'; mqChk.id = 'academy-mitoqc-toggle'; mqChk.checked = mitophagyOn;
+  mqChk.addEventListener('change', () => { mitophagyOn = mqChk.checked; checkChallenges(); drawToyCanvas(); });
   mqLabel.append(mqChk, document.createTextNode(' Enable axonal mitophagy quality control (v8)'));
   toggleRow.appendChild(mqLabel);
   sand.append(controls, toggleRow);
@@ -661,9 +1011,7 @@ function renderAcademy() {
   const parts = document.createElement('div');
   parts.className = 'academy-part-row';
   const partOut = document.createElement('p');
-  partOut.className = 'hint';
-  partOut.id = 'academy-part-info';
-  partOut.textContent = PART_INFO[selectedPart];
+  partOut.className = 'hint'; partOut.id = 'academy-part-info'; partOut.textContent = PART_INFO[selectedPart];
   Object.keys(PART_INFO).forEach((k) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'chip chip-compact';
@@ -677,97 +1025,46 @@ function renderAcademy() {
   });
   sand.append(parts, partOut);
   shell.appendChild(sand);
+}
 
-  // 12 Flippable Flashcards.
-  const fPanel = document.createElement('div');
-  fPanel.className = 'panel';
-  const fh = document.createElement('h3');
-  fh.textContent = '12 Flippable Flashcards (Click to Reveal)';
-  const fg = document.createElement('div');
-  fg.className = 'academy-flash-grid';
-  FLASHCARDS.forEach(([front, back], fi) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    const flipped = flippedCards.has(fi);
-    b.className = 'academy-flashcard' + (flipped ? ' is-flipped' : '');
-    b.dataset.flashIdx = String(fi);
-    const top = document.createElement('span');
-    top.className = 'mono hint';
-    top.textContent = flipped ? 'ANSWER' : 'CARD ' + (fi + 1) + ' (click to flip)';
-    const body = document.createElement('strong');
-    body.textContent = flipped ? back : front;
-    b.append(top, body);
-    b.addEventListener('click', () => {
-      if (flippedCards.has(fi)) flippedCards.delete(fi);
-      else flippedCards.add(fi);
-      renderAcademy();
-    });
-    fg.appendChild(b);
+function renderReference(shell) {
+  const loopPanel = document.createElement('div');
+  loopPanel.className = 'panel';
+  const lh = document.createElement('h3'); lh.textContent = 'Interactive 8-Node Causal Feedback Map';
+  const svgEl = buildCausalSVG((id) => { selectedCausal = id; renderAcademy(); });
+  const info = document.createElement('p'); info.className = 'hint'; info.id = 'academy-causal-info';
+  const cur = CAUSAL_NODES.find((n) => n.id === selectedCausal);
+  const links = CAUSAL_EDGES.filter(([f, t]) => f === selectedCausal || t === selectedCausal).map(([f, t, lbl]) => f + ' -> ' + t + ' (' + lbl + ')').join(' | ');
+  info.textContent = cur.label + ': ' + cur.desc + ' Links: ' + links;
+  loopPanel.append(lh, svgEl, info);
+  shell.appendChild(loopPanel);
+
+  const tlPanel = document.createElement('div');
+  tlPanel.className = 'panel';
+  const th = document.createElement('h3'); th.textContent = 'Model Evolution (v1 to v9)';
+  const tl = document.createElement('div'); tl.className = 'academy-timeline';
+  TIMELINE.forEach((item) => {
+    const card = document.createElement('div'); card.className = 'academy-tl-card';
+    const v = document.createElement('div'); v.className = 'mono hint'; v.textContent = item.ver;
+    const t = document.createElement('strong'); t.textContent = item.title;
+    const p = document.createElement('div'); p.textContent = item.text;
+    card.append(v, t, p); tl.appendChild(card);
   });
-  fPanel.append(fh, fg);
-  shell.appendChild(fPanel);
+  tlPanel.append(th, tl);
+  shell.appendChild(tlPanel);
 
-  // 16-Question Mastery Exam.
-  const qPanel = document.createElement('div');
-  qPanel.className = 'panel';
-  const qh = document.createElement('div');
-  qh.className = 'panel-head';
-  const qt = document.createElement('h3');
-  qt.textContent = '16-Question Mastery Exam (2 per chapter)';
-  const qr = document.createElement('button');
-  qr.type = 'button'; qr.className = 'btn btn-compact'; qr.textContent = 'Retry exam';
-  qr.addEventListener('click', () => { quizChoice.clear(); renderAcademy(); });
-  qh.append(qt, qr);
-  qPanel.appendChild(qh);
-  QUIZ.forEach((item, qi) => {
-    const wrap = document.createElement('div');
-    wrap.className = 'academy-quiz-item';
-    const qText = document.createElement('p');
-    qText.className = 'academy-quiz-q';
-    qText.textContent = 'Q' + (qi + 1) + ' (Ch ' + (item[0] + 1) + '): ' + item[1];
-    const opts = document.createElement('div');
-    opts.className = 'academy-quiz-opts';
-    const picked = quizChoice.get(qi);
-    item[2].forEach((opt, oi) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'academy-opt';
-      if (picked != null) {
-        b.disabled = true;
-        if (oi === item[3]) b.classList.add('is-correct');
-        else if (oi === picked) b.classList.add('is-wrong');
-      }
-      b.textContent = opt;
-      b.addEventListener('click', () => { quizChoice.set(qi, oi); renderAcademy(); });
-      opts.appendChild(b);
-    });
-    wrap.append(qText, opts);
-    if (picked != null) {
-      const ex = document.createElement('p');
-      ex.className = 'academy-explain';
-      ex.textContent = (picked === item[3] ? 'Correct. ' : 'Not quite. ') + item[4];
-      wrap.appendChild(ex);
-    }
-    qPanel.appendChild(wrap);
-  });
-  shell.appendChild(qPanel);
-
-  // Searchable 28-term Glossary.
   const gPanel = document.createElement('div');
   gPanel.className = 'panel'; gPanel.id = 'academy-glossary';
-  const gh = document.createElement('div');
-  gh.className = 'panel-head';
-  const gt = document.createElement('h3');
-  gt.textContent = 'Plain-English Glossary (28 terms)';
+  const gh = document.createElement('div'); gh.className = 'panel-head';
+  const gt = document.createElement('h3'); gt.textContent = 'Plain-English Glossary (30 terms)';
   const gi = document.createElement('input');
   gi.type = 'search'; gi.id = 'academy-glossary-search';
-  gi.placeholder = 'Filter terms (e.g. mitophagy, SNPH, Holm)';
+  gi.placeholder = 'Filter terms (e.g. MCT1, L*, SNPH, Holm)';
   gi.setAttribute('aria-label', 'Filter glossary terms');
   gi.value = glossaryQuery;
   gh.append(gt, gi);
   gPanel.appendChild(gh);
-
-  const gGrid = document.createElement('div');
-  gGrid.className = 'academy-glossary-grid';
+  const gGrid = document.createElement('div'); gGrid.className = 'academy-glossary-grid';
   const fillGlossary = () => {
     gGrid.textContent = '';
     const q = glossaryQuery.trim().toLowerCase();
@@ -782,8 +1079,7 @@ function renderAcademy() {
       const ky = document.createElement('div'); ky.className = 'mono'; ky.textContent = k;
       const df = document.createElement('div'); df.textContent = d;
       const an = document.createElement('div'); an.className = 'hint'; an.textContent = 'Analogy: ' + a;
-      card.append(st, ky, df, an);
-      gGrid.appendChild(card);
+      card.append(st, ky, df, an); gGrid.appendChild(card);
     });
   };
   gi.addEventListener('input', () => { glossaryQuery = gi.value; fillGlossary(); });
@@ -791,20 +1087,130 @@ function renderAcademy() {
   gPanel.appendChild(gGrid);
   shell.appendChild(gPanel);
 
+  const qPanel = document.createElement('div');
+  qPanel.className = 'panel';
+  const qh = document.createElement('div'); qh.className = 'panel-head';
+  const qt = document.createElement('h3'); qt.textContent = '16-Question Mastery Exam (missed items feed Spaced Review)';
+  const qr = document.createElement('button'); qr.type = 'button'; qr.className = 'btn btn-compact'; qr.textContent = 'Retry exam';
+  qr.addEventListener('click', () => { quizChoice.clear(); renderAcademy(); });
+  qh.append(qt, qr); qPanel.appendChild(qh);
+  QUIZ.forEach((item, qi) => {
+    const wrap = document.createElement('div'); wrap.className = 'academy-quiz-item';
+    const qText = document.createElement('p'); qText.className = 'academy-quiz-q';
+    qText.textContent = 'Q' + (qi + 1) + ': ' + item[1];
+    const opts = document.createElement('div'); opts.className = 'academy-quiz-opts';
+    const picked = quizChoice.get(qi);
+    item[2].forEach((opt, oi) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'academy-opt';
+      if (picked != null) {
+        b.disabled = true;
+        if (oi === item[3]) b.classList.add('is-correct');
+        else if (oi === picked) b.classList.add('is-wrong');
+      }
+      b.textContent = opt;
+      b.addEventListener('click', () => {
+        quizChoice.set(qi, oi);
+        setBox('qz' + qi, oi === item[3] ? 3 : 1);
+        renderAcademy();
+      });
+      opts.appendChild(b);
+    });
+    wrap.append(qText, opts);
+    if (picked != null) {
+      const ex = document.createElement('p'); ex.className = 'academy-explain';
+      ex.textContent = (picked === item[3] ? 'Correct. ' : 'Added to Spaced Review. ') + item[4];
+      wrap.appendChild(ex);
+    }
+    qPanel.appendChild(wrap);
+  });
+  shell.appendChild(qPanel);
+}
+
+function renderAcademy() {
+  const root = $('academy-root');
+  if (!root) return;
+  root.textContent = '';
+
+  const shell = document.createElement('div');
+  shell.className = 'academy-shell';
+
+  const solidBites = BITES.filter((b) => biteBox(b.id) === 3).length;
+  const dueCount = reviewQueue().length;
+
+  const hero = document.createElement('div');
+  hero.className = 'panel academy-hero';
+  const ht = document.createElement('div');
+  const h2 = document.createElement('h2');
+  h2.textContent = 'ALS Learning Studio';
+  const hp = document.createElement('p');
+  hp.className = 'hint';
+  hp.textContent = 'One bite at a time: concrete picture first, predict before you peek, explain in 1 line, then watch it live with a step-by-step coach.';
+  ht.append(h2, hp);
+  const sb = document.createElement('div');
+  sb.className = 'academy-score-box';
+  const prog = document.createElement('progress');
+  prog.max = BITES.length; prog.value = solidBites;
+  const sl = document.createElement('span');
+  sl.className = 'mono hint'; sl.id = 'academy-score';
+  sl.textContent = solidBites + '/' + BITES.length + ' solid • ' + dueCount + ' due';
+  const rstBtn = document.createElement('button');
+  rstBtn.type = 'button'; rstBtn.className = 'btn btn-compact'; rstBtn.textContent = 'Reset progress';
+  rstBtn.addEventListener('click', () => {
+    store = { boxes: {}, feynman: {}, activeBite: 0 };
+    predChoice.clear(); feynmanOpen.clear(); quizChoice.clear(); saveStore(); renderAcademy();
+  });
+  sb.append(prog, sl, rstBtn);
+  hero.append(ht, sb);
+  shell.appendChild(hero);
+
+  const stLine = document.createElement('p');
+  stLine.className = 'status-line'; stLine.id = 'academy-status'; stLine.setAttribute('aria-live', 'polite');
+  shell.appendChild(stLine);
+
+  const modeBar = document.createElement('div');
+  modeBar.className = 'academy-mode-bar';
+  [
+    ['path', 'Guided Path (12 bites)'],
+    ['review', 'Spaced Review (' + dueCount + ' due)'],
+    ['sandbox', 'Sandbox Challenges'],
+    ['reference', 'Reference & Exam'],
+  ].forEach(([key, label]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip' + (mode === key ? ' is-active' : '');
+    b.dataset.academyMode = key;
+    b.setAttribute('aria-pressed', mode === key ? 'true' : 'false');
+    b.textContent = label;
+    b.addEventListener('click', () => { mode = key; reviewFlipped = false; renderAcademy(); });
+    modeBar.appendChild(b);
+  });
+  shell.appendChild(modeBar);
+
+  if (mode === 'path') renderPath(shell);
+  else if (mode === 'review') renderReview(shell);
+  else if (mode === 'sandbox') renderSandbox(shell);
+  else renderReference(shell);
+
   root.appendChild(shell);
-  drawToyCanvas();
+  if (mode === 'sandbox') drawToyCanvas();
 }
 
 export function initAcademy() {
+  loadStore();
   resetToy();
   renderAcademy();
   startToyLoop();
   const themeBtn = $('btn-theme');
   if (themeBtn) themeBtn.addEventListener('click', () => setTimeout(drawToyCanvas, 20));
+  const cPlay = $('coach-play');
+  if (cPlay) cPlay.addEventListener('click', () => { const bp = $('btn-play'); if (bp) bp.click(); });
+  const cBack = $('coach-back');
+  if (cBack) cBack.addEventListener('click', () => openAcademy());
+  const cClose = $('coach-close');
+  if (cClose) cClose.addEventListener('click', () => { const p = $('live-coach'); if (p) p.hidden = true; });
 }
 
 export function openAcademy() {
   hooks.selectTab('guide');
   if (hooks.applyGuideGroup) hooks.applyGuideGroup('academy');
-  drawToyCanvas();
+  if (mode === 'sandbox') drawToyCanvas();
 }

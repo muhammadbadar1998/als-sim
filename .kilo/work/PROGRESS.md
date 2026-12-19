@@ -857,3 +857,18 @@ Observed verification outputs:
 - `CGO_ENABLED=0 go build -o bin/als-sim ./cmd/als-sim` -> `build: ok`.
 - Targeted Playwright check (`18186`) -> `v9 discovery & monograph UAT: ok` (`hasRet: 1`, `t1..t3` verified, `Discovery complete (8 runs).`, `ctRows: 3`, `svgCount: 10`, `minSvgChildren: 27`, `lightActive: true`, `mobileOK: true`, `errs: []`).
 - `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok` / `dashboard uat: ok` (`1m43s`).
+
+
+## Paused-by-Default Startup + Cognitive-Science Learning Studio Ledger (2026-12-19)
+
+Branch: `feat/paused-startup-and-cognitive-academy` (from `main` `b45522b`).
+
+Observed verification outputs:
+- Mutation proof on `TestServeDefaultsToPaused` -> FAIL (`expected serve default StartPlaying=false, got true`), restored -> PASS (`0.004s`).
+- `gofmt -l .` -> empty (`gofmt: ok`); `purity` check -> `purity: ok`; `emdashes: 0 top_tabs: 5`.
+- `node --input-type=module --check` on all 15 JS modules -> `esm_strict: ok` (caught missing `)` in `academy.js:623,625`, fixed and re-verified).
+- `bash scripts/verify.sh` -> `verify: ok` (all 8 packages PASS + `-race` PASS + `internal/golden` `3.432s`).
+- `CGO_ENABLED=0 go build -o bin/als-sim ./cmd/als-sim` -> `build: ok`.
+- `BASE_URL=http://127.0.0.1:18188 bash scripts/dashboard_smoke.sh` -> `dashboard smoke: ok`.
+- Targeted Playwright check (`18187`) -> `paused & studio UAT: ok` (`playLabel: "Play"`, `clock0: "t 0.00 s - step 0"`, `biteCount: 12`, persistent `0/12 solid • 15 due` across reload, `coachSteps: 3`, `coachPaused: "Play"`, `clockAfterPlay: "t 0.40 s - step 40"`, `c1Done: 1`, `causalNodes: 8`, `tlCards: 6`, `glossHits: 1`, `mobileOK: true`, `errs: []`).
+- `bash scripts/dashboard_uat.sh` -> `als dashboard UAT: ok` / `dashboard uat: ok` (`1m43s`).

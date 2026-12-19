@@ -709,3 +709,12 @@ Branch: `exp/v9-frontier-discoveries` (from `feat/v8-scientific-rigor-mitophagy-
 - [x] Executed `v9-H1..v9-H5` (`1,440` runs in `915.3 s`) plus post-hoc `v9-Chase` (`345` runs in `251.9 s`, seeds `9501..9535`); appended verbatim tables, verdicts, and citations (Kleele 2021, Zala 2013, Lee 2012, Benatar 2018) to `RESULTS.md`.
 - [x] Discovery Workbench parity (`internal/dashboard/web/index.html`, `js/discovery.js`): added `retracted` metric, 5 v9 frontier parameter axes, and 3 quick-launch templates (`v9-H1`, `v9-H2`, `v9-H3`).
 - [x] Built standalone interactive monograph `als_v9_frontier_discoveries.html` embedding verbatim observed JSON (`10` interactive SVG charts, dark/light toggle, zero external CDNs).
+
+
+## Paused-by-Default Startup + Cognitive-Science Learning Studio (2026-12-19)
+
+Branch: `feat/paused-startup-and-cognitive-academy` (from merged PR #46 `main` `b45522b`). Zero edits to `internal/engine/` or `internal/bio/`.
+
+- [x] `cmd/als-sim/cli.go`: added `-autoplay` flag (default `false`) and `serveRunnerConfig(seed, autoPlay)` so dashboard starts paused at `step 0` (`TestServeDefaultsToPaused` mutation-proven).
+- [x] `internal/dashboard/web/index.html`, `js/live.js`: initial `Play` label and paused prompt, plain-English KPI tooltips, and dismissible `#live-coach` banner wired to `#btn-play`.
+- [x] `internal/dashboard/web/js/academy.js`, `styles.css`: redesigned Academy into 4-mode **ALS Learning Studio** (`Guided Path` 12 micro-bites with inline SVGs + Predict-first + Feynman 1-line check + paused Live Coach launch, `Spaced Review` persistent Leitner boxes, `Sandbox Challenges` with auto-detection, `Reference & Exam` with 8-node causal SVG, v1-v9 timeline, 30-term glossary, 16-question exam feeding Spaced Review).

@@ -84,6 +84,8 @@ export function applyStatus(s) {
   setText($('clock'), 't ' + fix(s.time, 2) + ' s - step ' + s.step);
   const play = $('btn-play');
   if (play) play.textContent = s.playing ? 'Pause' : 'Play';
+  const coachPlay = $('coach-play');
+  if (coachPlay) coachPlay.textContent = s.playing ? 'Pause' : 'Play';
   const seed = $('seed');
   if (seed && document.activeElement !== seed) seed.value = String(s.seed);
   const speed = $('speed');
@@ -909,14 +911,18 @@ export function connectStream() {
   es.onerror = () => setConn('Reconnecting', false);
   es.addEventListener('hello', () => {
     setConn('Live', true);
-    setStatus('live-state', '', null);
     syncKymo();
   });
   es.addEventListener('status', (ev) => {
     try {
-      applyStatus(JSON.parse(ev.data));
+      const st = JSON.parse(ev.data);
+      applyStatus(st);
       const cur = ($('live-state') && $('live-state').textContent) || '';
-      if (cur === 'Loading simulation') setStatus('live-state', '', null);
+      if (!st.playing && Number(st.step) === 0 && (!cur || cur.startsWith('Loading') || cur.startsWith('Paused at t = 0'))) {
+        setStatus('live-state', 'Paused at t = 0.00 s. Press Play (Space) or pick a preset to begin.', null);
+      } else if (st.playing && cur.startsWith('Paused at t = 0')) {
+        setStatus('live-state', '', null);
+      }
     } catch (e) {
       /* ignore malformed frame */
     }

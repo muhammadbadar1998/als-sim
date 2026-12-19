@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/muhammadbadar1998/als-sim/internal/bio"
 	"github.com/muhammadbadar1998/als-sim/internal/dashboard"
 	"github.com/muhammadbadar1998/als-sim/internal/engine"
 	"github.com/muhammadbadar1998/als-sim/internal/sim"
@@ -219,5 +220,32 @@ func TestCLIRunOverrideScheduleFitAndDiscover(t *testing.T) {
 	}
 	if !strings.Contains(mdOut.String(), "snph_coupled") && !strings.Contains(mdOut.String(), "ATP") {
 		t.Fatalf("unexpected discover markdown: %s", mdOut.String())
+	}
+}
+
+func TestServeDefaultsToPaused(t *testing.T) {
+	cfg := serveRunnerConfig(1, false)
+	if cfg.StartPlaying {
+		t.Fatalf("expected serve default StartPlaying=false, got true")
+	}
+	r, err := engine.NewRunner(bio.New(), cfg)
+	if err != nil {
+		t.Fatalf("new runner: %v", err)
+	}
+	if ticks := r.Advance(0.5); ticks != 0 {
+		t.Fatalf("expected paused runner to advance 0 ticks, got %d", ticks)
+	}
+	st := r.Status()
+	if st.Playing || st.Step != 0 {
+		t.Fatalf("expected playing=false step=0, got playing=%v step=%d", st.Playing, st.Step)
+	}
+
+	autoCfg := serveRunnerConfig(1, true)
+	rAuto, err := engine.NewRunner(bio.New(), autoCfg)
+	if err != nil {
+		t.Fatalf("new autoplay runner: %v", err)
+	}
+	if ticks := rAuto.Advance(0.1); ticks == 0 {
+		t.Fatalf("expected autoplay runner to advance ticks, got 0")
 	}
 }
